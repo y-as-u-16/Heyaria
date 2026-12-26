@@ -161,3 +161,11 @@ google-services*.json
 .DS_Store
 /.claude/worktrees/
 /.claude/settings.local.json
+
+# CI で使う dotnet のプロジェクトだけは手で書くので、上の *.csproj から外す
+!/dotnet/**/*.csproj
+/dotnet/**/bin/
+/dotnet/**/obj/
+
+# Unity のエディタ連携パッケージが自動で作る
+/.vscode/
