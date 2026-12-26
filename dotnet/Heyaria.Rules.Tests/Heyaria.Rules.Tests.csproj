@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <IsPackable>false</IsPackable>
+    <RunSettingsFilePath>$(MSBuildProjectDirectory)/test.runsettings</RunSettingsFilePath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../Assets/Heyaria/Tests/Rules/**/*.cs" LinkBase="Tests" />
+    <ProjectReference Include="../Heyaria.Rules/Heyaria.Rules.csproj" />
+    <ProjectReference Include="../Heyaria.Rules.Tests.ApiCheck/Heyaria.Rules.Tests.ApiCheck.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <!-- Unity 側の NUnit は 3.5 系。いまの .NET で動く版のうち、いちばん近い 3.6.0 に固定する。
+         3.6 で増えた Assert.Multiple などは、CI で通っても Unity では使えない -->
+    <PackageReference Include="NUnit" Version="[3.6.0]" />
+    <PackageReference Include="NUnit3TestAdapter" Version="6.4.0" />
+  </ItemGroup>
+
+</Project>
