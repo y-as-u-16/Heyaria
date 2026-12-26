@@ -169,3 +169,6 @@ google-services*.json
 
 # Unity のエディタ連携パッケージが自動で作る
 /.vscode/
+
+# Unity が自動で作る。中身が読めない形で、公開してよいものか確かめられないため入れない
+/ProjectSettings/PackageManager.policy
