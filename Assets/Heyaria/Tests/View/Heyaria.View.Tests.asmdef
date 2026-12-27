@@ -3,7 +3,8 @@
     "rootNamespace": "Heyaria.View.Tests",
     "references": [
         "Heyaria.Rules",
-        "Heyaria.View"
+        "Heyaria.View",
+        "Heyaria.Editor"
     ],
     "includePlatforms": [
         "Editor"

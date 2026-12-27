@@ -76,6 +76,13 @@ namespace Heyaria.Editor
             return Build(new[] { LowWallHeight, WindowTop, WallHeight }, (x, y, height) => SideAt(x, y) == side && IsLongWall(x, y, side) && !IsWindow(x, y, height));
         }
 
+        /// <summary>窓のある壁を、奥になったときに高くするか。</summary>
+        public bool IsTall(WindowOpening window)
+        {
+            var line = window.Line + 0.5f;
+            return window.IsAlongX ? IsLongWall(window.Middle, line, window.Side) : IsLongWall(line, window.Middle, window.Side);
+        }
+
         /// <summary>
         /// 焼き込みのときだけ置く壁。部屋の中の壁も天井の高さまで伸ばし、日の当たる側は、日差しが窓だけから入るようにさらに高くする。
         /// </summary>
@@ -83,7 +90,7 @@ namespace Heyaria.Editor
         {
             return Build(new[] { LowWallHeight, WallHeight, SkyBlockerHeight }, (x, y, height) =>
             {
-                if (plan.KindAt(x, y) != CellKind.Wall) return false;
+                if (plan.KindAt(x, y) != CellKind.Wall || IsWindow(x, y, height)) return false;
 
                 var side = SideAt(x, y);
                 return height < WallHeight ? side == WallSide.None || !IsLongWall(x, y, side) : sunnySides.Contains(side);
@@ -166,9 +173,7 @@ namespace Heyaria.Editor
         {
             if (height < WindowBottom || height > WindowTop) return false;
 
-            var side = SideAt(x, y);
-            var along = side == WallSide.North || side == WallSide.South ? x : y;
-            return plan.Windows.Any(window => window.Contains(side, along));
+            return plan.Windows.Any(window => window.Contains(x, y));
         }
 
         /// <summary>1 マスごとの境目に、窓の端を足した切れ目。両端に、外側を調べるための余分を付ける。</summary>

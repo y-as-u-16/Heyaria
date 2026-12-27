@@ -29,9 +29,29 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
-        public void 間取りの違う部屋には使わない()
+        public void 今の間取りなら表示する()
         {
-            Assert.That(bakedRoom.IsMadeFrom(ViewTestRooms.Layout().Room), Is.False);
+            Assert.That(bakedRoom.TryUse(SampleRoom.Layout.Room), Is.True);
+            Assert.That(bakedRoom.gameObject.activeSelf, Is.True);
+        }
+
+        [Test]
+        public void 窓や入口だけが違っても使わずに隠す()
+        {
+            var room = SampleRoom.Layout.Room;
+            var movedGoal = new[] { new PassageGoal(room.Goals[0].Id, "窓", new[] { new GridPoint(2, 1) }), room.Goals[1] };
+            var movedEntrance = room.Entrance.Offset(1, 0);
+
+            foreach (var changed in new[]
+            {
+                ViewTestRooms.Layout().Room,
+                new Room(room.Id, room.Name, room.Map, room.PassageWidth, room.Entrance, movedGoal),
+                new Room(room.Id, room.Name, room.Map, room.PassageWidth, movedEntrance, room.Goals),
+            })
+            {
+                Assert.That(bakedRoom.TryUse(changed), Is.False);
+                Assert.That(bakedRoom.gameObject.activeSelf, Is.False);
+            }
         }
 
         [Test]

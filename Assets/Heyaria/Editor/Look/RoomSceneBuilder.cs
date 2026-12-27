@@ -86,7 +86,7 @@ namespace Heyaria.Editor
             root.SetParent(parent, false);
             root.localPosition = Vector3.up * (RoomMeshes.LowWallHeight - SeamOverlap);
             AddWalls($"Walls {side}", walls, root, -RoomMeshes.LowWallHeight);
-            foreach (var window in plan.Windows.Where(window => window.Side == side)) AddWindow(window, root, RoomMeshes.LowWallHeight, RoomMeshes.WindowTop, -RoomMeshes.LowWallHeight);
+            foreach (var window in plan.Windows.Where(window => window.Side == side && meshes.IsTall(window))) AddWindow(window, root, RoomMeshes.LowWallHeight, RoomMeshes.WindowTop, -RoomMeshes.LowWallHeight);
             return root;
         }
 
@@ -127,7 +127,8 @@ namespace Heyaria.Editor
 
         private void AddDoormat(Transform parent)
         {
-            const float margin = 0.08f, height = 0.05f;
+            // 家具の影の板（高さ 0.03）より低くしないと、マットの上で影が欠ける
+            const float margin = 0.08f, height = 0.024f;
             var bounds = BoardSpace.BoundsOf(new CellRect(plan.Room.Entrance, plan.Room.PassageWidth, plan.Room.PassageWidth), height);
             var draft = new MeshDraft();
             new RoundedBox(bounds.center, bounds.size - new Vector3(margin, 0f, margin) * 2f, 0.02f).AddTo(draft, 0, 1f);
@@ -136,14 +137,13 @@ namespace Heyaria.Editor
 
         private void AddWindow(WindowOpening window, Transform parent, float bottom, float top, float offsetY)
         {
-            var outward = RoomPlan.OutwardOf(window.Side);
-            var isAlongX = outward.x == 0f;
-            var wall = WallCenterOf(window);
-            Vector3 At(float along, float height) => isAlongX ? new Vector3(along, height, wall) : new Vector3(wall, height, -along);
+            var isAlongX = window.IsAlongX;
+            var wall = window.Line + 0.5f;
+            Vector3 At(float along, float height) => isAlongX ? new Vector3(along, height, -wall) : new Vector3(wall, height, -along);
             Vector3 Size(float along, float height, float deep) => isAlongX ? new Vector3(along, height, deep) : new Vector3(deep, height, along);
 
             var frame = new MeshDraft();
-            var middle = (window.From + window.To) / 2f;
+            var middle = window.Middle;
             var length = window.To - window.From;
             foreach (var along in new[] { window.From + FrameThickness / 2f, middle, window.To - FrameThickness / 2f })
             {
@@ -161,15 +161,6 @@ namespace Heyaria.Editor
             Add($"Glass {window.GoalId} {part}", pane.ToMesh($"Glass {window.GoalId} {part}"), glass, frameObject.transform, 0f);
         }
 
-        /// <summary>窓のある壁の厚みの中央。North と South では Z、West と East では X。</summary>
-        private float WallCenterOf(WindowOpening window)
-        {
-            var cell = plan.Room.Goals.First(goal => goal.Id == window.GoalId).Cells
-                .First(candidate => IsAtWindow(candidate.X, candidate.Y, window.Side));
-            var outward = RoomPlan.OutwardOf(window.Side);
-            return outward.x == 0f ? -(cell.Y + 0.5f) + outward.z : cell.X + 0.5f + outward.x;
-        }
-
         private bool IsFloor(int x, int y)
         {
             var kind = plan.KindAt(x + 0.5f, y + 0.5f);
@@ -179,9 +170,7 @@ namespace Heyaria.Editor
         private bool IsAtWindow(int x, int y, WallSide side)
         {
             var outward = RoomPlan.OutwardOf(side);
-            var along = (outward.x == 0f ? x : y) + 0.5f;
-            var isOuterWall = plan.SideOf(new GridPoint(x + (int)outward.x, y - (int)outward.z)) == side;
-            return isOuterWall && plan.Windows.Any(window => window.Contains(side, along));
+            return plan.Windows.Any(window => window.Contains(x + outward.x + 0.5f, y - outward.z + 0.5f));
         }
 
         private Renderer AddMark(string name, CellRect cells, Material material, Transform parent)

@@ -30,6 +30,9 @@ namespace Heyaria.Editor
         [MenuItem("Heyaria/部屋の見た目を作り直す")]
         public static void Rebuild()
         {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+            var plan = new RoomPlan(LoadRoom());
             LookAssets.CreateMaterials();
             var catalog = SaveFurniture();
             var scene = EditorSceneManager.OpenScene(ScenePath);
@@ -38,7 +41,6 @@ namespace Heyaria.Editor
                 Object.DestroyImmediate(old);
             }
 
-            var plan = new RoomPlan(LoadRoom());
             var bakedRoom = new RoomSceneBuilder(plan, RoomFolder, RoomLayer).Build(RootName);
             CreateFurnitureLight();
             RoomBaker.Bake(plan, bakedRoom.transform, $"{RoomFolder}/Lighting.lighting");
@@ -94,8 +96,8 @@ namespace Heyaria.Editor
             light.transform.rotation = RoomBaker.SunRotation;
             light.color = RoomBaker.SunColor;
             light.intensity = 0.55f;
-            light.shadows = LightShadows.Soft;
-            light.shadowStrength = 0.55f;
+            // 床と壁はこの光を受けないので影が出ない。足元の影は影の板で描く
+            light.shadows = LightShadows.None;
             light.GetUniversalAdditionalLightData().renderingLayers = FurnitureLayer;
         }
 

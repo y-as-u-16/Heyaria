@@ -30,7 +30,7 @@ namespace Heyaria.Editor
             return existing;
         }
 
-        public static void CreateFolderOf(string path)
+        private static void CreateFolderOf(string path)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             AssetDatabase.Refresh();

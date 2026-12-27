@@ -34,6 +34,14 @@ namespace Heyaria.View
         /// <summary>この部屋から作ったものか。JSON を直したあとに作り直していなければ false。</summary>
         public bool IsMadeFrom(Room room) => fingerprint == FingerprintOf(room);
 
+        /// <summary>この部屋に使えれば表示し、使えなければ隠して false を返す。</summary>
+        public bool TryUse(Room room)
+        {
+            var canUse = IsMadeFrom(room);
+            gameObject.SetActive(canUse);
+            return canUse;
+        }
+
         public static string FingerprintOf(Room room)
         {
             var map = room.Map;

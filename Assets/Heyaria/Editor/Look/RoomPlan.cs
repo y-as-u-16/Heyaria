@@ -21,10 +21,11 @@ namespace Heyaria.Editor
         // 1 マスは約 40 cm しかなく、そのままでは窓に見えないので左右に広げる
         private const float Widen = 0.35f;
 
-        public WindowOpening(string goalId, WallSide side, float from, float to)
+        public WindowOpening(string goalId, WallSide side, int line, float from, float to)
         {
             GoalId = goalId;
             Side = side;
+            Line = line;
             From = from - Widen;
             To = to + Widen;
         }
@@ -33,12 +34,24 @@ namespace Heyaria.Editor
 
         public WallSide Side { get; }
 
+        /// <summary>壁のある行（North と South）か、列（West と East）。</summary>
+        public int Line { get; }
+
         /// <summary>壁に沿った向きの始まり。North と South では X、West と East では Y。</summary>
         public float From { get; }
 
         public float To { get; }
 
-        public bool Contains(WallSide side, float along) => side == Side && along > From && along < To;
+        public bool IsAlongX => Side == WallSide.North || Side == WallSide.South;
+
+        public float Middle => (From + To) / 2f;
+
+        /// <summary>壁の中の点が、窓の穴に入っているか。</summary>
+        public bool Contains(float x, float y)
+        {
+            var along = IsAlongX ? x : y;
+            return Mathf.FloorToInt(IsAlongX ? y : x) == Line && along > From && along < To;
+        }
     }
 
     /// <summary>間取りから、どの壁が外に面しているかと、窓を開ける場所を決める。</summary>
@@ -81,10 +94,12 @@ namespace Heyaria.Editor
             foreach (var side in Sides)
             {
                 var step = Outward[side];
-                var along = goal.Cells.Where(cell => SideOf(cell.Offset(step.X, step.Y)) == side).Select(cell => step.X == 0 ? cell.X : cell.Y).ToList();
-                if (along.Count == 0) continue;
+                var walls = goal.Cells.Select(cell => cell.Offset(step.X, step.Y)).Where(cell => SideOf(cell) == side).ToList();
+                if (walls.Count == 0) continue;
 
-                yield return new WindowOpening(goal.Id, side, along.Min(), along.Max() + 1);
+                var line = step.X == 0 ? walls[0].Y : walls[0].X;
+                var along = walls.Select(cell => step.X == 0 ? cell.X : cell.Y).ToList();
+                yield return new WindowOpening(goal.Id, side, line, along.Min(), along.Max() + 1);
                 yield break;
             }
         }

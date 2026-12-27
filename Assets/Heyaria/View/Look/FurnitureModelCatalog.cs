@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Heyaria.View
 {
-    /// <summary>家具の種類の ID から見た目を引く一覧。家具を増やすときは、プレハブを作ってここに足す。</summary>
+    /// <summary>家具の種類の ID から見た目を引く一覧。Editor の FurnitureRecipe から作るので、手では直さない。</summary>
     public sealed class FurnitureModelCatalog : ScriptableObject
     {
         [Serializable]

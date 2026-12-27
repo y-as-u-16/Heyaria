@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Heyaria.Editor;
 using Heyaria.Rules;
 using NUnit.Framework;
 using UnityEditor;
@@ -13,6 +14,9 @@ namespace Heyaria.View.Tests
         private const string CubePath = "Cube.fbx";
         private const float Tolerance = 0.001f;
         private const int MaxTriangles = 10000;
+
+        // ベッドのヘッドボードは手前から奥まであるので、前後を比べるときは除く
+        private const float HeadboardEdge = -2f;
 
         private readonly List<Object> created = new List<Object>();
         private FurnitureModelCatalog models;
@@ -66,14 +70,71 @@ namespace Heyaria.View.Tests
             Assert.That(size.z, Is.GreaterThan(kind.Depth - 0.25f));
         }
 
-        [TestCaseSource(nameof(Kinds))]
-        public void 前後の形が違い正面が分かる(Furniture kind)
+        [TestCase("sofa", 0)]
+        [TestCase("bed", 2)]
+        public void 背もたれや背板は奥にある(string id, int slot)
         {
-            Vector3Int Key(Vector3 p) => Vector3Int.RoundToInt(p * 100f);
-            var positions = MeshOf(kind.Id).vertices;
-            var keys = new HashSet<Vector3Int>(positions.Select(Key));
+            var mesh = MeshOf(id);
 
-            Assert.That(positions.Count(p => !keys.Contains(Key(new Vector3(p.x, p.y, -p.z)))), Is.GreaterThan(positions.Length / 20));
+            Assert.That(HighestAt(mesh, slot, back: true), Is.GreaterThan(HighestAt(mesh, slot, back: false) + 0.2f));
+        }
+
+        [TestCase("table")]
+        [TestCase("fridge")]
+        public void 取っ手は手前にある(string id) => Assert.That(IsHandleInFront(MeshOf(id)), Is.True);
+
+        [Test]
+        public void 一覧の家具はすべて家具のデータにある()
+        {
+            Assert.That(models.FurnitureIds, Is.EquivalentTo(Kinds.Select(kind => kind.Id)));
+        }
+
+        [TestCaseSource(nameof(Kinds))]
+        public void 画面に出した家具もマス目に収まる(Furniture kind)
+        {
+            foreach (var rotation in new[] { Rotation.Deg0, Rotation.Deg90 })
+            {
+                var item = ViewTestRooms.Place("item", kind, 2, 1, rotation);
+                CreateView(item, out var root);
+                var drawn = root.GetComponentInChildren<FurnitureModel>().Body.bounds;
+                var cells = BoardSpace.BoundsOf(item.Footprint, FurnitureShape.HeightOf(kind));
+
+                Assert.That(drawn.min.x, Is.InRange(cells.min.x - Tolerance, cells.min.x + 0.15f));
+                Assert.That(drawn.max.x, Is.InRange(cells.max.x - 0.15f, cells.max.x + Tolerance));
+                Assert.That(drawn.min.z, Is.InRange(cells.min.z - Tolerance, cells.min.z + 0.15f));
+                Assert.That(drawn.max.z, Is.InRange(cells.max.z - 0.15f, cells.max.z + Tolerance));
+                Assert.That(drawn.max.y, Is.InRange(cells.max.y * 0.9f, cells.max.y + Tolerance));
+            }
+        }
+
+        [Test]
+        public void 家具の表示が赤と持ち上げに従う()
+        {
+            var item = ViewTestRooms.Place("sofa-1", Kinds.First(kind => kind.Id == "sofa"), 2, 1);
+            var view = CreateView(item, out var root);
+            var body = root.GetComponentInChildren<FurnitureModel>().Body;
+            var shadow = root.GetComponentsInChildren<Transform>().First(part => part.name == "Shadow");
+
+            view.ShowProblem(true);
+            for (var i = 0; i < 120; i++) view.Follow(item, true, 1f / 60f);
+
+            Assert.That(HexOf(body.sharedMaterials), Is.All.EqualTo(ColorUtility.ToHtmlStringRGB(BlockColors.Problem)));
+            Assert.That(body.bounds.min.y, Is.GreaterThan(0.3f));
+            Assert.That(shadow.position.y, Is.InRange(0f, 0.05f));
+        }
+
+        [Test]
+        public void 作り直し忘れが無い()
+        {
+            foreach (var recipe in FurnitureRecipe.All)
+            {
+                var made = recipe.ToMesh();
+                created.Add(made);
+                var saved = MeshOf(recipe.FurnitureId);
+
+                Assert.That(saved.vertexCount, Is.EqualTo(made.vertexCount), recipe.FurnitureId);
+                Assert.That(Vector3.Distance(saved.bounds.size, made.bounds.size), Is.LessThan(Tolerance), recipe.FurnitureId);
+            }
         }
 
         [TestCaseSource(nameof(Kinds))]
@@ -128,15 +189,47 @@ namespace Heyaria.View.Tests
 
         private Mesh MeshOf(string id) => models.Find(id).GetComponent<MeshFilter>().sharedMesh;
 
+        private static float HighestAt(Mesh mesh, int slot, bool back)
+        {
+            var edge = mesh.bounds.extents.z * 0.6f;
+            var vertices = mesh.vertices;
+            return mesh.GetIndices(slot).Select(index => vertices[index]).Where(p => back ? p.z > edge : p.z < -edge).Where(p => p.x > HeadboardEdge).Max(p => p.y);
+        }
+
+        /// <summary>取っ手は 2 番目のマテリアルで、いちばん手前に出ている。</summary>
+        private static bool IsHandleInFront(Mesh mesh)
+        {
+            var vertices = mesh.vertices;
+            float FrontOf(int slot) => mesh.GetIndices(slot).Select(index => vertices[index]).Where(p => p.y < 1.35f).Min(p => p.z);
+            return FrontOf(1) < FrontOf(0);
+        }
+
         private FurnitureBody Build(FurnitureModelCatalog catalog, Furniture kind, out Transform root)
+        {
+            root = CreateRoot();
+            return CreateBuilder(catalog).Build(kind, Color.gray, root);
+        }
+
+        private FurnitureView CreateView(PlacedFurniture item, out Transform root)
+        {
+            root = CreateRoot();
+            return new FurnitureView(item, Color.gray, CreateBuilder(models), root);
+        }
+
+        private Transform CreateRoot()
+        {
+            var root = new GameObject("Furniture");
+            created.Add(root);
+            return root.transform;
+        }
+
+        private FurnitureBuilder CreateBuilder(FurnitureModelCatalog catalog)
         {
             var cube = Resources.GetBuiltinResource<Mesh>(CubePath);
             var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
             var shadow = new Material(Shader.Find("Heyaria/Contact Shadow"));
-            var parent = new GameObject("Furniture");
-            created.AddRange(new Object[] { parent, material, shadow });
-            root = parent.transform;
-            return new FurnitureBuilder(catalog, new BlockFactory(cube, material), cube, shadow).Build(kind, Color.gray, root);
+            created.AddRange(new Object[] { material, shadow });
+            return new FurnitureBuilder(catalog, new BlockFactory(cube, material), cube, shadow);
         }
     }
 }

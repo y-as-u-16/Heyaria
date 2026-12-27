@@ -10,6 +10,16 @@ if [ ! -x "$unity" ]; then
   exit 1
 fi
 
+# ダイアログを出している Unity は、普通の終了の合図では閉じないことがある
+stop_unity() {
+  kill "$1"
+  for _ in $(seq 1 15); do
+    kill -0 "$1" 2>/dev/null || return 0
+    sleep 2
+  done
+  kill -9 "$1"
+}
+
 # 使い方: run_unity <ログ> <Unity に渡す引数...>
 # 画面ありの Unity は、失敗してもダイアログを出して待ち続けることがあるため、ログを見て止める
 run_unity() {
@@ -28,12 +38,12 @@ run_unity() {
     if grep -qE 'error CS[0-9]+' "$log" 2>/dev/null; then
       echo "失敗: C# のコンパイルエラーがあります。"
       grep -E 'error CS[0-9]+' "$log" | sort -u
-      kill "$pid"
+      stop_unity "$pid"
       break
     fi
     if [ "$seconds" -ge "$unity_time_limit" ]; then
       echo "失敗: ${unity_time_limit} 秒たっても終わらないため、Unity を止めました。"
-      kill "$pid"
+      stop_unity "$pid"
       break
     fi
     sleep 2

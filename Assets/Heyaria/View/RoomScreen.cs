@@ -82,6 +82,8 @@ namespace Heyaria.View
             blocks = new BlockFactory(cube, blockMaterial);
             builder = new FurnitureBuilder(furnitureModels, blocks, cube, shadowMaterial);
             shell = CreateShell(layout.Room);
+            // 起動した瞬間に、手前の壁が沈む動きを見せない
+            shell.Follow(controller.Camera.Rotation, float.PositiveInfinity);
             furniture = layout.Placements
                 .Select((item, index) => (item.Id, View: new FurnitureView(item, BlockColors.OfFurniture(index), builder, transform)))
                 .ToDictionary(pair => pair.Id, pair => pair.View);
@@ -92,9 +94,8 @@ namespace Heyaria.View
         /// <summary>焼き込んだ部屋が今の間取りと違えば使わない。窓や壁が、ルールとずれて見えるのを防ぐ。</summary>
         private IRoomShell CreateShell(Room room)
         {
-            if (bakedRoom != null && bakedRoom.IsMadeFrom(room)) return bakedRoom;
+            if (bakedRoom != null && bakedRoom.TryUse(room)) return bakedRoom;
 
-            if (bakedRoom != null) bakedRoom.gameObject.SetActive(false);
             Debug.LogWarning($"部屋 {room.Id} は光を焼き込んでいないため、単色の床と壁で表示します", this);
             return new RoomShell(room, blocks, transform);
         }

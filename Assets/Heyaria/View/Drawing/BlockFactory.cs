@@ -26,6 +26,8 @@ namespace Heyaria.View
             block.transform.localScale = localBounds.size;
             block.GetComponent<MeshFilter>().sharedMesh = cube;
             var renderer = block.GetComponent<Renderer>();
+            // シーンの光は家具用のレイヤーだけを照らすので、既定のままでは箱に当たらない
+            renderer.renderingLayerMask = uint.MaxValue;
             Paint(renderer, color);
             return renderer;
         }
