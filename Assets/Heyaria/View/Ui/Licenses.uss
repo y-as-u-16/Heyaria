@@ -1,0 +1,57 @@
+/* 取り込む側の Heyaria.tss が勝つため、.decor-button より強く指定する */
+.decor-button.bar-info {
+    flex: 0 0 auto;
+    width: 48px;
+    border-radius: 24px;
+    font-size: 17px;
+    -unity-font-style: bold;
+    background-color: rgba(255, 255, 255, 0.95);
+}
+
+.license {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    color: rgb(59, 55, 51);
+    font-size: 13px;
+    background-color: white;
+}
+
+.license-header {
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 7px 5px 20px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(230, 225, 218);
+}
+
+.license-title {
+    font-size: 17px;
+    -unity-font-style: bold;
+}
+
+.license-body {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+/* 余白を中身に付け、文の左右の余白からも指で送れるようにする */
+.license-body .unity-scroll-view__content-container {
+    padding: 0 20px 24px;
+}
+
+.license-name {
+    margin-top: 24px;
+    font-size: 15px;
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.license-text {
+    margin-top: 10px;
+    white-space: normal;
+}

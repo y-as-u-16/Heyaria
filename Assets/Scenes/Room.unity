@@ -693,6 +693,7 @@ MonoBehaviour:
   furnitureData: {fileID: 4900000, guid: ccc659b88901341ba87aac8da8749621, type: 3}
   roomData: {fileID: 4900000, guid: 2e3cbfeb482a545b5992ef72127a8bf8, type: 3}
   themeData: {fileID: 4900000, guid: 94bbb4c792d94d4a8a262e6d249bf155, type: 3}
+  licenseData: {fileID: 4900000, guid: cbbb2c4cac284ec4a897879b9293981c, type: 3}
   viewCamera: {fileID: 330585545}
   cube: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
   blockMaterial: {fileID: 2100000, guid: bd160fe6c03444340be3bab4c087bba3, type: 2}
