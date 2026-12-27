@@ -73,6 +73,29 @@ namespace Heyaria.View.Tests
             Assert.That(root.Q<Label>(className: "decor-title").text, Is.EqualTo(ViewTestRooms.Box.Name));
         }
 
+        [Test]
+        public void 選ぶのをやめると小物の一覧に戻る()
+        {
+            var layout = Layout(Place("p", Plant, 2, 2));
+            panel.Show(layout, "p");
+
+            panel.Show(layout, null);
+
+            Assert.That(IsShown("decor-tray"), Is.True);
+            Assert.That(IsShown("decor-detail"), Is.False);
+        }
+
+        [Test]
+        public void 色を変えると選んだ色の印が移る()
+        {
+            var layout = Layout(Place("c", Chair, 2, 2));
+            panel.Show(layout, "c");
+            Assert.That(Chosen(), Is.EqualTo(new[] { "white" }));
+
+            panel.Show(layout.Paint("c", "black"), "c");
+            Assert.That(Chosen(), Is.EqualTo(new[] { "black" }));
+        }
+
         private string[] Swatches() => root.Query(className: "decor-swatch").ToList().Select(swatch => swatch.name).ToArray();
 
         private string[] Chosen() => root.Query(className: "chosen").ToList().Select(swatch => swatch.name).ToArray();

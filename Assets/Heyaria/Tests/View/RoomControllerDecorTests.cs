@@ -57,8 +57,7 @@ namespace Heyaria.View.Tests
             Start(Place("a", Chair, 2, 2), Place("b", Chair, 2, 4));
             Tap("a");
 
-            controller.Press(PointOf("b"));
-            controller.DragTo(PointOf("b") + new Vector2(200f, 0f));
+            StartDragging("b");
             controller.Drop();
 
             Assert.That(controller.SelectedId, Is.EqualTo("a"));
@@ -175,14 +174,40 @@ namespace Heyaria.View.Tests
         {
             Start(Place("a", Plant, 2, 2));
             controller.Select("a");
-            controller.Press(PointOf("a"));
-            controller.DragTo(PointOf("a") + new Vector2(200f, 0f));
+            StartDragging("a");
 
             controller.PaintSelected("black");
             controller.CancelDrag();
 
             Assert.That(controller.DraggedId, Is.Null);
             Assert.That(controller.Layout.Get("a").Color, Is.SameAs(Black));
+        }
+
+        [Test]
+        public void 動かしている間に小物を足したらあとで打ち切られても残る()
+        {
+            Start(Place("a", Chair, 2, 2));
+            StartDragging("a");
+
+            controller.AddAccessory(Plant);
+            controller.CancelDrag();
+
+            Assert.That(controller.DraggedId, Is.Null);
+            Assert.That(controller.Layout.Placements.Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void 動かしている間にボタンで回したらあとで打ち切られても回ったまま()
+        {
+            Start(Place("a", Chair, 2, 2));
+            controller.Select("a");
+            StartDragging("a");
+
+            controller.TurnSelected();
+            controller.CancelDrag();
+
+            Assert.That(controller.DraggedId, Is.Null);
+            Assert.That(controller.Layout.Get("a").Rotation, Is.EqualTo(Rotation.Deg90));
         }
 
         [Test]
@@ -204,6 +229,14 @@ namespace Heyaria.View.Tests
         {
             Assert.That(controller.Press(PointOf(id)), Is.True);
             controller.Tap();
+        }
+
+        private void StartDragging(string id)
+        {
+            var start = PointOf(id);
+            Assert.That(controller.Press(start), Is.True);
+            controller.DragTo(start + new Vector2(200f, 0f));
+            Assert.That(controller.DraggedId, Is.EqualTo(id));
         }
 
         private Vector2 PointOf(string id)

@@ -11,7 +11,7 @@ namespace Heyaria.View.Tests
     {
         private const float Frame = 1f / 60f;
 
-        private static readonly Furniture Plant = new Furniture("plant", "植物", 1, 1, limit: 3);
+        private static readonly Furniture Plant = new Furniture("plant", "植物", 1, 1, limit: 3, colors: new[] { new FurnitureColor("white", "ホワイト", "#FFFFFF"), new FurnitureColor("black", "ブラック", "#000000") });
 
         private Transform root;
         private Material material;
@@ -63,6 +63,21 @@ namespace Heyaria.View.Tests
             views.Follow(controller, Frame);
             Assert.That(Names(), Is.EqualTo(new[] { "a", "plant-1" }));
         }
+
+        [Test]
+        public void 色を変えると画面の小物の色も変わる()
+        {
+            controller.AddAccessory(Plant);
+            controller.Select("plant-1");
+            views.Follow(controller, Frame);
+            Assert.That(ColorOf("plant-1"), Is.EqualTo(Color.white));
+
+            controller.PaintSelected("black");
+            views.Follow(controller, Frame);
+            Assert.That(ColorOf("plant-1"), Is.EqualTo(Color.black));
+        }
+
+        private Color ColorOf(string id) => root.Find(id).GetComponentsInChildren<Renderer>().First(renderer => renderer.name != "Shadow").sharedMaterials[0].color;
 
         private string[] Names() => root.Cast<Transform>().Select(child => child.name).ToArray();
     }
