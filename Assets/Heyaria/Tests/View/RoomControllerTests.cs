@@ -200,9 +200,39 @@ namespace Heyaria.View.Tests
             Assert.That(PositionOf("rug"), Is.EqualTo(new GridPoint(2, 1)));
         }
 
-        private void Start(RoomLayout layout)
+        [Test]
+        public void 端末の向きを変えたあとでも指のある所へ動く()
         {
-            controller = new RoomController(layout, Portrait);
+            Start(Layout(Place("a", Box, 2, 2)), Landscape);
+            controller.Resize(Portrait);
+
+            Drag("a", 2, 1);
+
+            Assert.That(PositionOf("a"), Is.EqualTo(new GridPoint(4, 3)));
+        }
+
+        [Test]
+        public void 二本指を広げると配置を変えずに近づきそのあとも指のある所へ動く()
+        {
+            var layout = Layout(Place("a", Box, 2, 2));
+            Start(layout);
+            var before = controller.Camera.Position.y;
+
+            Read(new Finger(1, new Vector2(500f, 1300f)), new Finger(2, new Vector2(700f, 1300f)));
+            Read(new Finger(1, new Vector2(450f, 1300f)), new Finger(2, new Vector2(750f, 1300f)));
+            Read(new Finger(1, new Vector2(450f, 1300f), FingerPhase.Lifted), new Finger(2, new Vector2(750f, 1300f), FingerPhase.Lifted));
+
+            Assert.That(controller.Camera.Position.y, Is.LessThan(before));
+            Assert.That(controller.Layout, Is.SameAs(layout));
+            Drag("a", 2, 1);
+            Assert.That(PositionOf("a"), Is.EqualTo(new GridPoint(4, 3)));
+        }
+
+        private void Start(RoomLayout layout) => Start(layout, Portrait);
+
+        private void Start(RoomLayout layout, Vector2 screen)
+        {
+            controller = new RoomController(layout, screen);
             gestures = new GestureReader(controller, 30f);
         }
 

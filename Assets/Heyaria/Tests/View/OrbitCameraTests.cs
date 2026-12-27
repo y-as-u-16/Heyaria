@@ -134,6 +134,16 @@ namespace Heyaria.View.Tests
             Assert.That(far.Position.y, Is.EqualTo(camera.Position.y / OrbitCamera.MinZoom).Within(0.01f));
         }
 
+        [Test]
+        public void ごく小さい部屋でも視点を回している間に距離が変わらない()
+        {
+            var camera = new OrbitCamera(new Bounds(new Vector3(1.5f, 0f, -1.5f), new Vector3(3f, 0f, 3f)), Landscape);
+
+            var turned = camera.Orbited(new Vector2(10f, 0f));
+
+            Assert.That(turned.Position.y, Is.EqualTo(camera.Position.y).Within(0.001f));
+        }
+
         [TestCaseSource(nameof(Screens))]
         public void いちばん近く低くしても背の高い家具より上にいる(Vector2 screen)
         {

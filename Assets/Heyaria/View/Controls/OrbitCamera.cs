@@ -96,7 +96,7 @@ namespace Heyaria.View
             return new Vector2(vertical * screen.x / screen.y, vertical);
         }
 
-        /// <summary>始めの向きで、部屋の 8 つの角がすべて画面に入る距離。</summary>
+        /// <summary>始めの向きで、部屋の 8 つの角がすべて画面に入る距離。小さい部屋でも <see cref="MinDistance"/> より近づかない。</summary>
         private float FitDistance()
         {
             var slope = EdgeSlope();
@@ -109,7 +109,7 @@ namespace Heyaria.View
                 distance = Mathf.Max(distance, Mathf.Abs(point.x) / slope.x - point.z, Mathf.Abs(point.y) / slope.y - point.z);
             }
 
-            return distance * FitMargin;
+            return Mathf.Max(distance * FitMargin, MinDistance);
         }
     }
 }

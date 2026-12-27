@@ -5,7 +5,7 @@ namespace Heyaria.View
     /// <summary>部屋を読み込めなかったことを画面に出す。</summary>
     internal sealed class LoadErrorMessage : MonoBehaviour
     {
-        private const int LinesPerScreenWidth = 22;
+        private const int CharactersPerShortSide = 22;
 
         private string detail = "";
 
@@ -19,7 +19,7 @@ namespace Heyaria.View
             var style = new GUIStyle(GUI.skin.label)
             {
                 alignment = TextAnchor.MiddleCenter,
-                fontSize = Mathf.Min(Screen.width, Screen.height) / LinesPerScreenWidth,
+                fontSize = Mathf.Min(Screen.width, Screen.height) / CharactersPerShortSide,
                 wordWrap = true,
             };
             // 既定の白い文字は、明るい背景では読めない
