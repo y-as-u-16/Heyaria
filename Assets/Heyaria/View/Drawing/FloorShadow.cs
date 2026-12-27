@@ -6,7 +6,7 @@ namespace Heyaria.View
     /// <summary>家具の足元のやわらかい影。選んでいる間は、光る縁取りに変わる。</summary>
     internal sealed class FloorShadow
     {
-        // 床の印（高さ 0.02）と重なると、面がちらつく
+        // 床の印（梁の下は高さ 0.02）と重なると、面がちらつく
         private const float FlatHeight = 0.03f;
 
         // ラグ（FurnitureShape の高さ 0.06）より低いと、ラグの上の家具の影が隠れる

@@ -37,7 +37,7 @@ namespace Heyaria.View
             detail = Add(panel, new VisualElement(), "decor-detail", HiddenClass);
             var header = Add(detail, new VisualElement(), "decor-header");
             title = Add(header, new Label(), "decor-title");
-            AddButton(header, "閉じる", () => CloseRequested?.Invoke()).AddToClassList("decor-close");
+            AddButton(header, "×", () => CloseRequested?.Invoke()).AddToClassList("decor-close");
             swatches = Add(detail, new VisualElement(), "decor-swatches");
             var actions = Add(detail, new VisualElement(), "decor-actions");
             AddButton(actions, "回す", () => TurnRequested?.Invoke());

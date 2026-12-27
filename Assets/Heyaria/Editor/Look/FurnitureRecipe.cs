@@ -124,7 +124,7 @@ namespace Heyaria.Editor
         {
             const int shade = 0, metal = 1;
             var recipe = new FurnitureRecipe("lamp", 0.7f, LookMaterial.LampShade, LookMaterial.Metal);
-            recipe.Lathe(metal, (0f, 0f), (0.32f, 0f), (0.32f, 0.05f), (0.035f, 0.08f), (0.035f, 2.5f));
+            recipe.Lathe(metal, (0f, 0f), (0.32f, 0f), (0.32f, 0.09f), (0.035f, 0.12f), (0.035f, 2.5f));
             recipe.Lathe(shade, (0.4f, 1.95f), (0.45f, 1.95f), (0.3f, 2.7f), (0f, 2.7f));
             recipe.Lathe(shade, (0.29f, 2.68f), (0.44f, 1.95f));
             return recipe;
