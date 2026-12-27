@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Heyaria.View.Tests
 {
@@ -48,6 +49,10 @@ namespace Heyaria.View.Tests
 
                     Assert.That(property.objectReferenceValue, Is.Not.Null, property.name);
                 }
+
+                var panel = Object.FindAnyObjectByType<UIDocument>().panelSettings;
+                Assert.That(panel, Is.Not.Null, "パネルの設定");
+                Assert.That(panel.themeStyleSheet, Is.Not.Null, "パネルのスタイル");
             }
             finally
             {
