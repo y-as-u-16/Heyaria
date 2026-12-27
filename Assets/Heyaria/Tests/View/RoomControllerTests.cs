@@ -157,6 +157,22 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 二回目の移動を打ち切られたら一回目に置いた場所と赤い表示に戻る()
+        {
+            Start(Layout(Place("a", Box, 2, 2), Place("b", Box, 4, 2)));
+            Drag("a", 2, 0);
+            var to = ToScreen(controller.Camera, TopOf("a") + new Vector3(0f, 0f, -2f), Portrait);
+
+            Read(new Finger(1, ScreenPointOf("a")));
+            Read(new Finger(1, to));
+            Assert.That(controller.Problems.HasFurniture("a"), Is.False);
+            Read(new Finger(1, to, FingerPhase.Canceled));
+
+            Assert.That(PositionOf("a"), Is.EqualTo(new GridPoint(4, 2)));
+            Assert.That(controller.Problems.HasFurniture("a"), Is.True);
+        }
+
+        [Test]
         public void 家具の無い所をなぞると視点だけが変わる()
         {
             var layout = Layout(Place("a", Box, 2, 2));
@@ -172,9 +188,11 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
-        public void ラグの上の家具に触れるとラグでなく家具をつかむ()
+        public void ラグの上の家具に触れるとラグでなく家具をつかむ([Values] bool isRugFirst)
         {
-            Start(Layout(Place("a", Box, 3, 2), Place("rug", Rug, 2, 1)));
+            var box = Place("a", Box, 3, 2);
+            var rug = Place("rug", Rug, 2, 1);
+            Start(isRugFirst ? Layout(rug, box) : Layout(box, rug));
 
             Drag("a", 0, 2);
 
