@@ -8,7 +8,7 @@ namespace Heyaria.View
         public static readonly Color Problem = new Color(0.86f, 0.12f, 0.12f);
         public static readonly Color Floor = new Color(0.80f, 0.74f, 0.64f);
         public static readonly Color FloorUnderBeam = new Color(0.66f, 0.60f, 0.52f);
-        public static readonly Color Wall = new Color(0.93f, 0.92f, 0.90f);
+        public static readonly Color Wall = new Color(0.62f, 0.62f, 0.63f);
         public static readonly Color Entrance = new Color(0.45f, 0.47f, 0.50f);
         public static readonly Color Goal = new Color(0.45f, 0.75f, 0.92f);
         public static readonly Color FurnitureFront = new Color(0.98f, 0.97f, 0.93f);
