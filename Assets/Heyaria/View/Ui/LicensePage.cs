@@ -18,8 +18,10 @@ namespace Heyaria.View
             root = UiParts.Add(parent, new VisualElement(), "license", UiParts.HiddenClass);
             var header = UiParts.Add(root, new VisualElement(), "license-header");
             UiParts.Add(header, new Label("ライセンス"), "license-title");
-            UiParts.AddButton(header, "×", () => root.AddToClassList(UiParts.HiddenClass)).AddToClassList("decor-close");
+            UiParts.AddButton(header, "×", Hide).AddToClassList("decor-close");
             body = UiParts.Add(root, new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden }, "license-body");
+            var decelerationRate = body.scrollDecelerationRate;
+            body.RegisterCallback<PointerDownEvent>(_ => body.scrollDecelerationRate = decelerationRate, TrickleDown.TrickleDown);
             if (notices.Count == 0)
             {
                 AddText("ライセンスの文を読み込めませんでした", "license-text");
@@ -35,6 +37,13 @@ namespace Heyaria.View
         {
             body.scrollOffset = Vector2.zero;
             root.RemoveFromClassList(UiParts.HiddenClass);
+        }
+
+        // はじいた勢いは隠しても残り、次に開くと文が流れる。0 にして止め、次に触れたときに戻す
+        private void Hide()
+        {
+            body.scrollDecelerationRate = 0f;
+            root.AddToClassList(UiParts.HiddenClass);
         }
 
         /// <param name="insets">切り欠きやホームバーを避ける余白。x は左、y は下、z は右、w は上。</param>

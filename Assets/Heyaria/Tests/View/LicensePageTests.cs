@@ -15,6 +15,8 @@ namespace Heyaria.View.Tests
         private const int Year = 2030;
         private const float MinTapSize = 48f;
         private const float PixelRounding = 0.5f;
+        private const float FlickLimitSeconds = 1f;
+        private const float SettleSeconds = 0.1f;
         private static readonly Vector4 Insets = new Vector4(20f, 10f, 25f, 30f);
 
         private RenderTexture screen;
@@ -146,6 +148,26 @@ namespace Heyaria.View.Tests
         }
 
         [UnityTest]
+        public IEnumerator はじいた直後に閉じても次は先頭から始まりまたはじける()
+        {
+            var root = Open(1206, 2622, Shipped());
+            yield return WaitForLayout();
+            Click(root, "i");
+            yield return WaitForLayout();
+            var body = root.Q<ScrollView>();
+            yield return AssertFlickKeepsMoving(body);
+
+            Click(root, "×");
+            yield return WaitForLayout();
+            Click(root, "i");
+            var limit = Time.realtimeSinceStartup + SettleSeconds;
+            while (Time.realtimeSinceStartup < limit) yield return WaitForLayout();
+
+            Assert.That(body.scrollOffset.y, Is.Zero);
+            yield return AssertFlickKeepsMoving(body);
+        }
+
+        [UnityTest]
         public IEnumerator 文が無くても開けて読み込めなかったことを伝える()
         {
             var root = Open(1206, 2622, LicenseNotice.ReadAll(null, Year));
@@ -198,6 +220,28 @@ namespace Heyaria.View.Tests
             using (var down = PointerDownEvent.GetPooled(press)) Send(down, button);
             press.type = EventType.MouseUp;
             using (var up = PointerUpEvent.GetPooled(press)) Send(up, button);
+        }
+
+        private static IEnumerator AssertFlickKeepsMoving(ScrollView body)
+        {
+            var touch = new Touch { fingerId = 0, phase = TouchPhase.Began, position = body.worldBound.center };
+            using (var down = PointerDownEvent.GetPooled(touch)) Send(down, body.contentContainer);
+            touch.phase = TouchPhase.Moved;
+            for (var i = 0; i < 3; i++)
+            {
+                yield return WaitForLayout();
+                touch.position += Vector2.down * 60f;
+                touch.deltaPosition = Vector2.down * 60f;
+                using (var move = PointerMoveEvent.GetPooled(touch)) Send(move, body.contentContainer);
+            }
+
+            touch.phase = TouchPhase.Ended;
+            using (var up = PointerUpEvent.GetPooled(touch)) Send(up, body.contentContainer);
+            var released = body.scrollOffset.y;
+            var limit = Time.realtimeSinceStartup + FlickLimitSeconds;
+            while (body.scrollOffset.y <= released && Time.realtimeSinceStartup < limit) yield return WaitForLayout();
+
+            Assert.That(body.scrollOffset.y, Is.GreaterThan(released));
         }
 
         private static void Send(EventBase message, VisualElement target)
