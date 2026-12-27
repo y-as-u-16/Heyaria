@@ -1,0 +1,145 @@
+using NUnit.Framework;
+using UnityEngine;
+using static Heyaria.View.Tests.ViewTestRooms;
+
+namespace Heyaria.View.Tests
+{
+    public class OrbitCameraTests
+    {
+        private static readonly Bounds Room = new Bounds(new Vector3(8f, 0f, -7f), new Vector3(16f, 0f, 14f));
+        private static readonly Vector2[] Screens = { Portrait, Landscape };
+
+        [TestCaseSource(nameof(Screens))]
+        public void 始めは部屋の四隅が画面に入る(Vector2 screen)
+        {
+            var camera = new OrbitCamera(Room, screen);
+
+            foreach (var corner in new[] { new Vector3(0, 0, 0), new Vector3(16, 0, 0), new Vector3(0, 0, -14), new Vector3(16, 0, -14) })
+            {
+                var point = ToScreen(camera, corner, screen);
+                Assert.That(point.x, Is.InRange(0f, screen.x));
+                Assert.That(point.y, Is.InRange(0f, screen.y));
+            }
+        }
+
+        [Test]
+        public void 画面の向きが変わっても部屋全体が入る()
+        {
+            var camera = new OrbitCamera(Room, Landscape).Resized(Portrait);
+
+            Assert.That(ToScreen(camera, new Vector3(16, 0, -14), Portrait).x, Is.InRange(0f, Portrait.x));
+        }
+
+        [Test]
+        public void 画面の線はUnityのカメラと同じになる()
+        {
+            var camera = new OrbitCamera(Room, Portrait).Orbited(new Vector2(200f, 100f));
+            var gameObject = new GameObject("Camera", typeof(Camera));
+            var texture = new RenderTexture((int)Portrait.x, (int)Portrait.y, 0);
+            try
+            {
+                var unityCamera = gameObject.GetComponent<Camera>();
+                unityCamera.targetTexture = texture;
+                unityCamera.fieldOfView = OrbitCamera.FieldOfView;
+                unityCamera.transform.SetPositionAndRotation(camera.Position, camera.Rotation);
+
+                var expected = unityCamera.ScreenPointToRay(new Vector3(300f, 2000f)).direction;
+
+                Assert.That(Vector3.Angle(camera.RayAt(new Vector2(300f, 2000f)).direction, expected), Is.LessThan(0.05f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(gameObject);
+                Object.DestroyImmediate(texture);
+            }
+        }
+
+        [Test]
+        public void 右へなぞると手前の床が右へ動く()
+        {
+            var camera = new OrbitCamera(Room, Portrait);
+            var front = new Vector3(8f, 0f, -14f);
+
+            var turned = camera.Orbited(new Vector2(100f, 0f));
+
+            Assert.That(ToScreen(turned, front, Portrait).x, Is.GreaterThan(ToScreen(camera, front, Portrait).x));
+        }
+
+        [Test]
+        public void 下へなぞると手前の床が下へ動く()
+        {
+            var camera = new OrbitCamera(Room, Portrait);
+            var front = new Vector3(8f, 0f, -14f);
+
+            var turned = camera.Orbited(new Vector2(0f, -100f));
+
+            Assert.That(ToScreen(turned, front, Portrait).y, Is.LessThan(ToScreen(camera, front, Portrait).y));
+        }
+
+        [TestCase(1e6f)]
+        [TestCase(-1e6f)]
+        public void どれだけなぞっても床の上から見下ろし画面の端まで床に当たる(float distance)
+        {
+            var camera = new OrbitCamera(Room, Portrait).Orbited(new Vector2(0f, distance));
+
+            Assert.That(camera.Position.y, Is.GreaterThan(0f));
+            Assert.That(camera.TryHitFloor(new Vector2(0f, Portrait.y), 0f, out _), Is.True);
+        }
+
+        [Test]
+        public void 指を広げると近づき指の間の床はそのまま残る()
+        {
+            var camera = new OrbitCamera(Room, Portrait);
+            var center = new Vector2(500f, 1400f);
+            camera.TryHitFloor(center, 0f, out var before);
+
+            var zoomed = camera.Pinched(PairAround(center, 100f), PairAround(center, 200f));
+
+            zoomed.TryHitFloor(center, 0f, out var after);
+            Assert.That(Vector3.Distance(before, after), Is.LessThan(0.01f));
+            Assert.That(zoomed.Position.y, Is.EqualTo(camera.Position.y / 2f).Within(0.01f));
+        }
+
+        [Test]
+        public void 二本指を同じ幅で動かすと床がついてくる()
+        {
+            var camera = new OrbitCamera(Room, Portrait);
+            var from = new Vector2(600f, 1300f);
+            var to = new Vector2(650f, 1350f);
+            camera.TryHitFloor(from, 0f, out var before);
+
+            camera.Pinched(PairAround(from, 100f), PairAround(to, 100f)).TryHitFloor(to, 0f, out var after);
+
+            Assert.That(Vector3.Distance(before, after), Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void 拡大と縮小には限りがある()
+        {
+            var camera = new OrbitCamera(Room, Portrait);
+            var center = Portrait / 2f;
+
+            var near = camera.Pinched(PairAround(center, 1f), PairAround(center, 100000f));
+            var far = camera.Pinched(PairAround(center, 100000f), PairAround(center, 0f));
+
+            Assert.That(near.Position.y, Is.EqualTo(camera.Position.y / OrbitCamera.MaxZoom).Within(0.01f));
+            Assert.That(far.Position.y, Is.EqualTo(camera.Position.y / OrbitCamera.MinZoom).Within(0.01f));
+        }
+
+        [Test]
+        public void 二本指で遠くへ動かしても部屋を見失わない()
+        {
+            var camera = new OrbitCamera(Room, Portrait);
+            for (var i = 0; i < 20; i++) camera = camera.Pinched(PairAround(new Vector2(0f, 1300f), 100f), PairAround(new Vector2(1200f, 1300f), 100f));
+
+            camera.TryHitFloor(Portrait / 2f, 0f, out var center);
+
+            Assert.That(center.x, Is.InRange(Room.min.x - 0.01f, Room.max.x + 0.01f));
+        }
+
+        private static FingerPair PairAround(Vector2 center, float span)
+        {
+            return new FingerPair(center - new Vector2(span / 2f, 0f), center + new Vector2(span / 2f, 0f));
+        }
+    }
+}
