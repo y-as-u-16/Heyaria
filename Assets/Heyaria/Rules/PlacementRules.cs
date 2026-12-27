@@ -24,6 +24,17 @@ namespace Heyaria.Rules
         }
 
         /// <summary>
+        /// 通り道をふさいでいる家具の配置 ID。行けない行き先ごとに、すべてどければ行けるようになる、余分な家具の無い組を選ぶ。
+        /// 組が何通りもあるときは、<paramref name="lastMovedId"/> の家具を優先して入れる。
+        /// </summary>
+        public static IReadOnlyList<string> FindBlockers(RoomLayout layout, string lastMovedId = null)
+        {
+            // 後から戻す家具ほど「戻せない」側に残りやすいので、最後に動かした家具を最後に試す
+            var obstacles = FindObstacles(layout).OrderBy(item => item.Id == lastMovedId).ToList();
+            return FindBlockedGoals(layout).SelectMany(goal => FindBlockers(layout.Room, obstacles, goal)).Distinct().ToList().AsReadOnly();
+        }
+
+        /// <summary>
         /// 90 度回す。そのままでは重なるときは、近くの置ける場所へずらす。
         /// 置ける場所が無ければ false を返し、<paramref name="turned"/> は元の配置になる。
         /// </summary>
@@ -78,10 +89,33 @@ namespace Heyaria.Rules
             }
         }
 
+        /// <summary>空の部屋に家具を 1 つずつ戻し、戻すと行き先へ行けなくなるものを集める。</summary>
+        private static IEnumerable<string> FindBlockers(Room room, IEnumerable<PlacedFurniture> obstacles, PassageGoal goal)
+        {
+            var restored = new List<PlacedFurniture>();
+            foreach (var item in obstacles)
+            {
+                if (FindBlockedGoals(room, restored.Append(item)).Contains(goal))
+                {
+                    yield return item.Id;
+                }
+                else
+                {
+                    restored.Add(item);
+                }
+            }
+        }
+
+        private static IEnumerable<PlacedFurniture> FindObstacles(RoomLayout layout) => layout.Placements.Where(item => !item.Furniture.IsWalkable);
+
         private static IEnumerable<PassageGoal> FindBlockedGoals(RoomLayout layout)
         {
-            var obstacles = layout.Placements.Where(item => !item.Furniture.IsWalkable).SelectMany(item => item.Footprint.Cells());
-            return new Walkway(layout.Room, new HashSet<GridPoint>(obstacles)).FindBlockedGoals();
+            return FindBlockedGoals(layout.Room, FindObstacles(layout));
+        }
+
+        private static IEnumerable<PassageGoal> FindBlockedGoals(Room room, IEnumerable<PlacedFurniture> obstacles)
+        {
+            return new Walkway(room, new HashSet<GridPoint>(obstacles.SelectMany(item => item.Footprint.Cells()))).FindBlockedGoals();
         }
     }
 }
