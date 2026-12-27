@@ -33,7 +33,7 @@ Unity を開かずにルールのテストだけを動かすとき（.NET 10 SDK
 dotnet test dotnet/Heyaria.Rules.Tests
 ```
 
-Unity のバッチモードですべてのテストを動かすとき（先に Unity のエディタを閉じる）:
+コマンドですべてのテストを動かすとき（先に Unity のエディタを閉じる。Unity の画面が開き、終わると自動で閉じる）:
 
 ```bash
 ./scripts/test-unity.sh
@@ -56,7 +56,7 @@ Unity のバッチモードですべてのテストを動かすとき（先に U
 
 ## iPhone 向けのビルド
 
-先に Unity のエディタを閉じて実行します。書き出し先は `Builds/`（コミットしない）です。
+先に Unity のエディタを閉じて実行します。書き出す間は Unity の画面が開き、終わると自動で閉じます。書き出し先は `Builds/`（コミットしない）です。
 
 ```bash
 ./scripts/build-ios.sh simulator
