@@ -59,6 +59,9 @@ namespace Heyaria.Rules
             return isInt ? (int)token : throw Error(token, "整数にしてください");
         }
 
+        /// <summary>省くと null になる。</summary>
+        public int? OptionalInteger(string name) => Has(name) ? Integer(name) : (int?)null;
+
         /// <summary>省くと false になる。</summary>
         public bool Flag(string name)
         {
@@ -70,6 +73,12 @@ namespace Heyaria.Rules
         public JsonObjectReader Object(string name) => new JsonObjectReader(Require(name));
 
         public IReadOnlyList<JsonObjectReader> Objects(string name) => Array(name).Select(token => new JsonObjectReader(token)).ToList();
+
+        /// <summary>省くと空になる。</summary>
+        public IReadOnlyList<JsonObjectReader> OptionalObjects(string name) => Has(name) ? Objects(name) : new List<JsonObjectReader>();
+
+        /// <summary>省くと空になる。</summary>
+        public IReadOnlyList<string> OptionalRows(string name) => Has(name) ? Rows(name) : new List<string>();
 
         public IReadOnlyList<string> Rows(string name)
         {
@@ -115,6 +124,8 @@ namespace Heyaria.Rules
             var text = (string)token;
             return string.IsNullOrWhiteSpace(text) ? throw Error(token, "空にできません") : text;
         }
+
+        private bool Has(string name) => source.ContainsKey(name);
 
         private JArray Array(string name)
         {

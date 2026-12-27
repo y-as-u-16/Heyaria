@@ -45,7 +45,7 @@ namespace Heyaria.Rules
             var position = turnedInPlace.Get(placementId).Position;
             foreach (var candidate in NearestFirst(position).Select(cell => turnedInPlace.Move(placementId, cell)))
             {
-                if (FindOverlaps(candidate, candidate.Get(placementId)).Any()) continue;
+                if (HasOverlap(candidate, placementId)) continue;
 
                 turned = candidate;
                 return true;
@@ -54,6 +54,8 @@ namespace Heyaria.Rules
             turned = layout;
             return false;
         }
+
+        internal static bool HasOverlap(RoomLayout layout, string placementId) => FindOverlaps(layout, layout.Get(placementId)).Any();
 
         private static IEnumerable<GridPoint> NearestFirst(GridPoint center)
         {
@@ -108,7 +110,7 @@ namespace Heyaria.Rules
 
         private static IEnumerable<PlacedFurniture> FindObstacles(RoomLayout layout) => layout.Placements.Where(item => !item.Furniture.IsWalkable);
 
-        private static IEnumerable<PassageGoal> FindBlockedGoals(RoomLayout layout)
+        internal static IEnumerable<PassageGoal> FindBlockedGoals(RoomLayout layout)
         {
             return FindBlockedGoals(layout.Room, FindObstacles(layout));
         }

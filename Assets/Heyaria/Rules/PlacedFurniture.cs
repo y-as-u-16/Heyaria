@@ -1,14 +1,23 @@
+using System;
+using System.Linq;
+
 namespace Heyaria.Rules
 {
     /// <summary>部屋に置いた家具 1 つ。同じ種類を 2 つ置けるので、家具の種類とは別の ID を持つ。</summary>
     public sealed class PlacedFurniture
     {
         public PlacedFurniture(string id, Furniture furniture, GridPoint position, Rotation rotation)
+            : this(id, furniture, position, rotation, furniture.Colors.FirstOrDefault())
+        {
+        }
+
+        private PlacedFurniture(string id, Furniture furniture, GridPoint position, Rotation rotation, FurnitureColor color)
         {
             Id = id;
             Furniture = furniture;
             Position = position;
             Rotation = rotation;
+            Color = color;
         }
 
         public string Id { get; }
@@ -20,18 +29,30 @@ namespace Heyaria.Rules
 
         public Rotation Rotation { get; }
 
+        /// <summary>今の色。色を選べない家具は null。</summary>
+        public FurnitureColor Color { get; }
+
         public CellRect Footprint => Rotation.IsSideways()
             ? new CellRect(Position, Furniture.Depth, Furniture.Width)
             : new CellRect(Position, Furniture.Width, Furniture.Depth);
 
-        internal PlacedFurniture MovedTo(GridPoint position) => new PlacedFurniture(Id, Furniture, position, Rotation);
+        internal PlacedFurniture MovedTo(GridPoint position) => new PlacedFurniture(Id, Furniture, position, Rotation, Color);
+
+        /// <exception cref="ArgumentException">その家具では選べない色。</exception>
+        internal PlacedFurniture Painted(string colorId)
+        {
+            var color = Furniture.Colors.FirstOrDefault(item => item.Id == colorId);
+            return color != null
+                ? new PlacedFurniture(Id, Furniture, Position, Rotation, color)
+                : throw new ArgumentException($"家具 \"{Furniture.Id}\" に色 \"{colorId}\" はありません");
+        }
 
         /// <summary>中心を保って 90 度回す。ずらす量の端数は切り捨てるので、4 回まわすと元の位置に戻る。</summary>
         internal PlacedFurniture Turned(TurnDirection direction)
         {
             var before = Footprint;
             var position = Position.Offset((before.Width - before.Depth) / 2, (before.Depth - before.Width) / 2);
-            return new PlacedFurniture(Id, Furniture, position, Rotation.Turned(direction));
+            return new PlacedFurniture(Id, Furniture, position, Rotation.Turned(direction), Color);
         }
     }
 }

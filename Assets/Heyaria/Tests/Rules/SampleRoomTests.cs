@@ -41,5 +41,35 @@ namespace Heyaria.Rules.Tests
             Assert.That(report.CanPlace, Is.True);
             Assert.That(report.BlockedGoals.Select(g => g.Name), Is.EqualTo(new[] { "寝室の窓" }));
         }
+
+        [Test]
+        public void 小物は4種類あり3個までで家具も小物も5色から選べる()
+        {
+            var catalog = RoomDataLoader.LoadCatalog(ReadData("furniture.json"));
+            var accessories = catalog.Furniture.Where(item => item.IsAccessory).ToList();
+
+            Assert.That(accessories.Select(item => item.Name), Is.EqualTo(new[] { "ラグ", "植物", "ランプ", "クッション" }));
+            Assert.That(accessories.Select(item => item.Limit), Is.All.EqualTo(3));
+            Assert.That(catalog.Furniture.Where(item => item.Id != "washer").Select(item => item.Colors.Count), Is.All.EqualTo(5));
+        }
+
+        [TestCase("1ldk-a.json")]
+        [TestCase("1ldk-b.json")]
+        public void サンプルの部屋には小物を上限まで足せて赤くならない(string room)
+        {
+            var layout = Load(room);
+            foreach (var accessory in RoomDataLoader.LoadCatalog(ReadData("furniture.json")).Furniture.Where(item => item.IsAccessory && !item.IsFlat))
+            {
+                while (!AccessoryRules.IsFull(layout, accessory))
+                {
+                    var result = AccessoryRules.Add(layout, accessory, new GridPoint(7, 8));
+                    Assert.That(result.Outcome, Is.EqualTo(AddOutcome.Added), accessory.Name);
+                    layout = result.Layout;
+                }
+            }
+
+            var report = PlacementRules.InspectAll(layout);
+            Assert.That(report.CanPlace && report.IsPassable, Is.True);
+        }
     }
 }
