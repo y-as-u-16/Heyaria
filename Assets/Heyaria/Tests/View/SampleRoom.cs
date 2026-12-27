@@ -4,14 +4,18 @@ using UnityEngine;
 
 namespace Heyaria.View.Tests
 {
-    /// <summary>アプリに入っている部屋。</summary>
+    /// <summary>アプリに入っている部屋と家具のデータ。</summary>
     internal static class SampleRoom
     {
+        private const string FurniturePath = "Assets/Heyaria/Data/furniture.json";
+
+        public static FurnitureCatalog Catalog => RoomDataLoader.LoadCatalog(TextAt(FurniturePath));
+
         public static RoomLayout Layout
         {
             get
             {
-                var isLoaded = RoomLoading.TryLoad(TextAt("Assets/Heyaria/Data/furniture.json"), TextAt("Assets/Heyaria/Data/Rooms/1ldk-a.json"), out var layout, out var error);
+                var isLoaded = RoomLoading.TryLoad(TextAt(FurniturePath), TextAt("Assets/Heyaria/Data/Rooms/1ldk-a.json"), out var layout, out var error);
                 return isLoaded ? layout : throw new System.InvalidOperationException(error);
             }
         }

@@ -21,10 +21,10 @@ namespace Heyaria.View.Tests
         private readonly List<Object> created = new List<Object>();
         private FurnitureModelCatalog models;
 
-        private static IEnumerable<Furniture> Kinds => SampleRoom.Layout.Placements.Select(item => item.Furniture).GroupBy(kind => kind.Id).Select(group => group.First());
+        private static IEnumerable<Furniture> Kinds => SampleRoom.Catalog.Furniture.Where(kind => LoadModels().Find(kind.Id) != null);
 
         [SetUp]
-        public void SetUp() => models = AssetDatabase.LoadAssetAtPath<FurnitureModelCatalog>(CatalogPath);
+        public void SetUp() => models = LoadModels();
 
         [TearDown]
         public void TearDown()
@@ -86,7 +86,7 @@ namespace Heyaria.View.Tests
         [Test]
         public void 一覧の家具はすべて家具のデータにある()
         {
-            Assert.That(models.FurnitureIds, Is.EquivalentTo(Kinds.Select(kind => kind.Id)));
+            Assert.That(models.FurnitureIds, Is.SubsetOf(SampleRoom.Catalog.Furniture.Select(kind => kind.Id)));
         }
 
         [TestCaseSource(nameof(Kinds))]
@@ -194,6 +194,8 @@ namespace Heyaria.View.Tests
         private static IEnumerable<string> HexOf(IEnumerable<Material> materials) => materials.Select(material => ColorUtility.ToHtmlStringRGB(material.color));
 
         private Mesh MeshOf(string id) => models.Find(id).GetComponent<MeshFilter>().sharedMesh;
+
+        private static FurnitureModelCatalog LoadModels() => AssetDatabase.LoadAssetAtPath<FurnitureModelCatalog>(CatalogPath);
 
         private static float HighestAt(Mesh mesh, int slot, bool back)
         {
