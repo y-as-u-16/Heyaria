@@ -22,6 +22,7 @@ namespace Heyaria.View
 
         private readonly Bounds room;
         private readonly Vector2 screen;
+        private readonly Rect area;
         private readonly Vector3 pivot;
         private readonly float yaw;
         private readonly float pitch;
@@ -29,49 +30,53 @@ namespace Heyaria.View
 
         /// <summary>部屋全体が画面に収まる位置から始める。</summary>
         public OrbitCamera(Bounds room, Vector2 screen)
-            : this(room, screen, new Vector3(room.center.x, 0f, room.center.z), 0f, StartPitch, 1f)
+            : this(room, screen, new Rect(Vector2.zero, screen), new Vector3(room.center.x, 0f, room.center.z), 0f, StartPitch, 1f)
         {
         }
 
-        private OrbitCamera(Bounds room, Vector2 screen, Vector3 pivot, float yaw, float pitch, float zoom)
+        private OrbitCamera(Bounds room, Vector2 screen, Rect area, Vector3 pivot, float yaw, float pitch, float zoom)
         {
             this.room = room;
             this.screen = screen;
+            this.area = area;
             this.pivot = pivot;
             this.yaw = Mathf.Repeat(yaw, 360f);
             this.pitch = Mathf.Clamp(pitch, MinPitch, MaxPitch);
-            var fitDistance = FitDistance();
+            var slopes = PhotoFraming.SlopesOf(area, screen, FieldOfView);
+            var fitDistance = FitDistance(slopes);
             this.zoom = Mathf.Clamp(zoom, MinZoom, Mathf.Min(MaxZoom, fitDistance / MinDistance));
             Rotation = Quaternion.Euler(this.pitch, this.yaw, 0f);
-            Position = pivot - Rotation * Vector3.forward * (fitDistance / this.zoom);
+            Position = pivot - Rotation * new Vector3(slopes.center.x, slopes.center.y, 1f) * (fitDistance / this.zoom);
         }
 
         public Vector3 Position { get; }
 
-        /// <summary>画面の中央に見えている床の点。</summary>
+        /// <summary>部屋を見せる範囲の中央に見えている床の点。</summary>
         public Vector3 Pivot => pivot;
 
         public Quaternion Rotation { get; }
 
-        public OrbitCamera Resized(Vector2 newScreen) => new OrbitCamera(room, newScreen, pivot, yaw, pitch, zoom);
+        /// <param name="newScreen">画面の大きさ。</param>
+        /// <param name="newArea">画面のうち、部屋を見せる範囲。左下が (0, 0)。</param>
+        public OrbitCamera Resized(Vector2 newScreen, Rect newArea) => new OrbitCamera(room, newScreen, newArea, pivot, yaw, pitch, zoom);
 
         /// <summary>指の動きに部屋がついてくる向きに回す。</summary>
         public OrbitCamera Orbited(Vector2 movement)
         {
             var degrees = movement * (DegreesPerScreen / Mathf.Min(screen.x, screen.y));
-            return new OrbitCamera(room, screen, pivot, yaw + degrees.x, pitch - degrees.y, zoom);
+            return new OrbitCamera(room, screen, area, pivot, yaw + degrees.x, pitch - degrees.y, zoom);
         }
 
         /// <summary>2 本の指の開き具合で拡大し、指の間にあった床が指の間に残るように中心をずらす。</summary>
         public OrbitCamera Pinched(FingerPair before, FingerPair after)
         {
             var ratio = Mathf.Max(after.Span, MinFingerSpan) / Mathf.Max(before.Span, MinFingerSpan);
-            var zoomed = new OrbitCamera(room, screen, pivot, yaw, pitch, zoom * ratio);
+            var zoomed = new OrbitCamera(room, screen, area, pivot, yaw, pitch, zoom * ratio);
             if (!TryHitFloor(before.Center, 0f, out var from) || !zoomed.TryHitFloor(after.Center, 0f, out var to)) return zoomed;
 
             var moved = pivot + from - to;
             var insideRoom = new Vector3(Mathf.Clamp(moved.x, room.min.x, room.max.x), 0f, Mathf.Clamp(moved.z, room.min.z, room.max.z));
-            return new OrbitCamera(room, screen, insideRoom, yaw, pitch, zoomed.zoom);
+            return new OrbitCamera(room, screen, area, insideRoom, yaw, pitch, zoomed.zoom);
         }
 
         /// <summary>画面のその場所から、奥へまっすぐ伸びる線。</summary>
@@ -99,17 +104,18 @@ namespace Heyaria.View
             return new Vector2(vertical * screen.x / screen.y, vertical);
         }
 
-        /// <summary>始めの向きで、部屋の 8 つの角がすべて画面に入る距離。小さい部屋でも <see cref="MinDistance"/> より近づかない。</summary>
-        private float FitDistance()
+        /// <summary>始めの向きで、部屋の 8 つの角がすべて見せる範囲に入る距離。小さい部屋でも <see cref="MinDistance"/> より近づかない。</summary>
+        private float FitDistance(Rect slopes)
         {
-            var slope = EdgeSlope();
+            var half = slopes.size / 2f;
             var toCamera = Quaternion.Inverse(Quaternion.Euler(StartPitch, 0f, 0f));
             var distance = 0f;
             for (var corner = 0; corner < 8; corner++)
             {
                 var side = new Vector3((corner & 1) == 0 ? -1f : 1f, (corner & 2) == 0 ? -1f : 1f, (corner & 4) == 0 ? -1f : 1f);
                 var point = toCamera * Vector3.Scale(room.extents, side);
-                distance = Mathf.Max(distance, Mathf.Abs(point.x) / slope.x - point.z, Mathf.Abs(point.y) / slope.y - point.z);
+                distance = Mathf.Max(distance, (point.x - slopes.xMax * point.z) / half.x, (slopes.xMin * point.z - point.x) / half.x);
+                distance = Mathf.Max(distance, (point.y - slopes.yMax * point.z) / half.y, (slopes.yMin * point.z - point.y) / half.y);
             }
 
             return Mathf.Max(distance * FitMargin, MinDistance);

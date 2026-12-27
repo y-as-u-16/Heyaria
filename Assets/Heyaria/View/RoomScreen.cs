@@ -16,6 +16,7 @@ namespace Heyaria.View
         private const int FramesPerSecond = 60;
         private const float TapSlopInches = 0.065f;
         private const float FallbackDpi = 160f;
+        private const float MinAreaRatio = 0.25f;
         private const string SaveFileName = "room.json";
         private const string PhotoFileName = "Heyaria.png";
 
@@ -170,7 +171,7 @@ namespace Heyaria.View
             }
         }
 
-        /// <summary>いま見ている向きから、部屋全体を写す。印は写さず、次の <see cref="Draw"/> で画面を元に戻す。</summary>
+        /// <summary>いま見ている向きから、部屋全体を写す。印は写さず、写したらすぐに画面を元に戻す。</summary>
         private void Photograph(RenderTexture target)
         {
             var rotation = controller.Camera.Rotation;
@@ -181,8 +182,15 @@ namespace Heyaria.View
             var area = PhotoFraming.SlopesOf(PhotoCard.RoomArea, PhotoCard.Size, OrbitCamera.FieldOfView);
             viewCamera.transform.SetPositionAndRotation(PhotoFraming.PositionFor(shell.VisibleParts(), rotation, area), rotation);
             viewCamera.targetTexture = target;
-            viewCamera.Render();
-            viewCamera.targetTexture = null;
+            try
+            {
+                viewCamera.Render();
+            }
+            finally
+            {
+                viewCamera.targetTexture = null;
+                Draw();
+            }
         }
 
         /// <summary>焼き込んだ部屋が今の間取りと違えば使わない。窓や壁が、ルールとずれて見えるのを防ぐ。</summary>
@@ -202,13 +210,22 @@ namespace Heyaria.View
 
             screenSize = CurrentScreenSize;
             safeArea = Screen.safeArea;
-            controller.Resize(screenSize);
             var lower = RuntimePanelUtils.ScreenToPanel(uiPanel, safeArea.min);
             var upper = RuntimePanelUtils.ScreenToPanel(uiPanel, screenSize - safeArea.max);
             var insets = new Vector4(lower.x, lower.y, upper.x, upper.y);
             var isLandscape = screenSize.x > screenSize.y;
+            controller.Resize(screenSize, isLandscape ? AreaBetweenPanels(RuntimePanelUtils.ScreenToPanel(uiPanel, Vector2.one).x) : new Rect(Vector2.zero, screenSize));
             panel.Arrange(insets, isLandscape);
             bar.Arrange(insets, isLandscape);
+        }
+
+        /// <summary>横向きで、左のお題とボタン、右のパネルに隠れない範囲。</summary>
+        private Rect AreaBetweenPanels(float unitsPerPixel)
+        {
+            var left = safeArea.xMin + RoomBar.LandscapeWidth / unitsPerPixel;
+            var right = safeArea.xMax - DecorPanel.LandscapeWidth / unitsPerPixel;
+            // エディタの小さな画面では、パネルだけで埋まることがある
+            return right - left < screenSize.x * MinAreaRatio ? new Rect(Vector2.zero, screenSize) : Rect.MinMaxRect(left, 0f, right, screenSize.y);
         }
 
         private bool IsOverPanel(Vector2 position)

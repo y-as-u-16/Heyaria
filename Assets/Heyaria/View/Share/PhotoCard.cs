@@ -28,22 +28,25 @@ namespace Heyaria.View
         public PhotoCard(Theme theme, string appName, PanelSettings screenSettings, Action<RenderTexture> drawRoom)
         {
             picture = new RenderTexture(Size.x, Size.y, DepthBits) { name = "Photo" };
-            DrawRoom(drawRoom);
+            try
+            {
+                DrawRoom(drawRoom);
 
-            // 部屋の絵を部品として重ねると、影の半透明が残って白くにじむ。絵の上に文字だけを描く
-            settings = Object.Instantiate(screenSettings);
-            settings.targetTexture = picture;
-            settings.scaleMode = PanelScaleMode.ConstantPixelSize;
-            settings.scale = 1f;
-            settings.clearColor = false;
+                // 部屋の絵を部品として重ねると、影の半透明が残って白くにじむ。絵の上に文字だけを描く
+                settings = Object.Instantiate(screenSettings);
+                settings.targetTexture = picture;
+                settings.scaleMode = PanelScaleMode.ConstantPixelSize;
+                settings.scale = 1f;
+                settings.clearColor = false;
 
-            panel = new GameObject("Photo");
-            var document = panel.AddComponent<UIDocument>();
-            document.panelSettings = settings;
-            var root = UiParts.Add(document.rootVisualElement, new VisualElement(), "photo");
-            UiParts.Add(root, new Label("お題"), "photo-label");
-            UiParts.Add(root, new Label(theme.Name), "photo-theme");
-            UiParts.Add(root, new Label(appName), "photo-app");
+                panel = new GameObject("Photo");
+                AddTexts(panel.AddComponent<UIDocument>(), theme, appName);
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
         }
 
         /// <summary>文字が描かれたあと（作ってから 2 フレーム後）に呼ぶ。</summary>
@@ -70,6 +73,15 @@ namespace Heyaria.View
             SceneObjects.Destroy(settings);
             picture.Release();
             SceneObjects.Destroy(picture);
+        }
+
+        private void AddTexts(UIDocument document, Theme theme, string appName)
+        {
+            document.panelSettings = settings;
+            var root = UiParts.Add(document.rootVisualElement, new VisualElement(), "photo");
+            UiParts.Add(root, new Label("お題"), "photo-label");
+            UiParts.Add(root, new Label(theme.Name), "photo-theme");
+            UiParts.Add(root, new Label(appName), "photo-app");
         }
 
         private void DrawRoom(Action<RenderTexture> drawRoom)

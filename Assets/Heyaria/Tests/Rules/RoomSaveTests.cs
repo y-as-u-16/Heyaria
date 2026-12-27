@@ -10,7 +10,8 @@ namespace Heyaria.Rules.Tests
         private static readonly FurnitureColor Black = new FurnitureColor("black", "ブラック", "#000000");
         private static readonly Furniture Chair = new Furniture("chair", "いす", 2, 1, colors: new[] { White, Black });
         private static readonly Furniture Plant = new Furniture("plant", "植物", 1, 1, limit: 2, colors: new[] { White, Black });
-        private static readonly FurnitureCatalog Catalog = new FurnitureCatalog(new[] { Chair, Plant, Box });
+        private static readonly Furniture Lamp = new Furniture("lamp", "ランプ", 1, 1, limit: 2);
+        private static readonly FurnitureCatalog Catalog = new FurnitureCatalog(new[] { Chair, Plant, Lamp, Box });
         private static readonly Room SmallRoom = Walled(6, 5);
         private static readonly RoomLayout Initial = Layout(SmallRoom, Place("chair-1", Chair, 1, 1), Place("box-1", Box, 5, 5));
 
@@ -43,6 +44,38 @@ namespace Heyaria.Rules.Tests
 
             Assert.That(Describe(restored), Is.EqualTo(Describe(decorated)));
             Assert.That(restored.Room, Is.SameAs(Initial.Room));
+        }
+
+        [Test]
+        public void 種類の違う小物を交互に置いた順番も元に戻る()
+        {
+            var restored = Read(Json(Item("plant-1", "plant", 1, 3), Item("lamp-1", "lamp", 2, 3), Item("plant-2", "plant", 3, 3)));
+
+            Assert.That(restored.Placements.Skip(2).Select(item => item.Id), Is.EqualTo(new[] { "plant-1", "lamp-1", "plant-2" }));
+        }
+
+        [TestCase(0, 0)]
+        [TestCase(6, 6)]
+        public void 間取りの端ぎりぎりに置いてもそのまま戻る(int x, int y)
+        {
+            var restored = Read(Json(Item("chair-1", "chair", x, y), Item("plant-1", "plant", x, y)));
+
+            Assert.That(restored.Get("chair-1").Position, Is.EqualTo(new GridPoint(x, y)));
+            Assert.That(restored.Get("plant-1").Position, Is.EqualTo(new GridPoint(x, y)));
+        }
+
+        [Test]
+        public void IDが同じでも別の家具になっていたら最初の状態にする()
+        {
+            Assert.That(Describe(Read(Json(Item("chair-1", "box", 2, 3)))), Is.EqualTo(Describe(Initial)));
+        }
+
+        [Test]
+        public void はみ出した小物は上限の数に入れない()
+        {
+            var restored = Read(Json(Item("plant-1", "plant", -1, 3), Item("plant-2", "plant", 2, 3), Item("plant-3", "plant", 3, 3)));
+
+            Assert.That(restored.Placements.Skip(2).Select(item => item.Id), Is.EqualTo(new[] { "plant-2", "plant-3" }));
         }
 
         [Test]

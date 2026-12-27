@@ -11,6 +11,9 @@ namespace Heyaria.View
     /// <summary>画面の下（横向きでは右）のパネル。ふだんは足せる小物を並べ、家具を選ぶと色と操作に替わる。</summary>
     internal sealed class DecorPanel
     {
+        /// <summary>横向きのときに、部屋を避ける幅。パネルの幅と余白の合計。</summary>
+        public const float LandscapeWidth = 214f;
+
         private const long MinMessageMilliseconds = 2200;
         private const long MessageMillisecondsPerLetter = 110;
 

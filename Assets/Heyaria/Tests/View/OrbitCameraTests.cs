@@ -25,9 +25,27 @@ namespace Heyaria.View.Tests
         [Test]
         public void 画面の向きが変わっても部屋全体が入る()
         {
-            var camera = new OrbitCamera(Room, Landscape).Resized(Portrait);
+            var camera = new OrbitCamera(Room, Landscape).Resized(Portrait, WholeOf(Portrait));
 
             Assert.That(ToScreen(camera, new Vector3(16, 0, -14), Portrait).x, Is.InRange(0f, Portrait.x));
+        }
+
+        [Test]
+        public void 左右のパネルの間に部屋が収まり回しても見ている所は間の中央に残る()
+        {
+            var area = Rect.MinMaxRect(550f, 0f, 1850f, Landscape.y);
+
+            var camera = new OrbitCamera(Room, Landscape).Resized(Landscape, area);
+
+            foreach (var corner in new[] { new Vector3(0, 0, 0), new Vector3(16, 0, 0), new Vector3(0, 0, -14), new Vector3(16, 0, -14) })
+            {
+                var point = ToScreen(camera, corner, Landscape);
+                Assert.That(point.x, Is.InRange(area.xMin, area.xMax));
+                Assert.That(point.y, Is.InRange(area.yMin, area.yMax));
+            }
+
+            var turned = camera.Orbited(new Vector2(700f, 100f));
+            Assert.That(Vector2.Distance(ToScreen(turned, turned.Pivot, Landscape), area.center), Is.LessThan(0.5f));
         }
 
         [Test]
@@ -35,7 +53,7 @@ namespace Heyaria.View.Tests
         {
             var camera = new OrbitCamera(Room, Portrait).Orbited(new Vector2(200f, 100f));
 
-            Assert.That(Quaternion.Angle(camera.Resized(Landscape).Rotation, camera.Rotation), Is.LessThan(0.01f));
+            Assert.That(Quaternion.Angle(camera.Resized(Landscape, WholeOf(Landscape)).Rotation, camera.Rotation), Is.LessThan(0.01f));
         }
 
         [Test]
@@ -168,6 +186,8 @@ namespace Heyaria.View.Tests
             Assert.That(center.x, Is.InRange(Room.min.x - 0.01f, Room.max.x + 0.01f));
             Assert.That(center.z, Is.InRange(Room.min.z - 0.01f, Room.max.z + 0.01f));
         }
+
+        private static Rect WholeOf(Vector2 screen) => new Rect(Vector2.zero, screen);
 
         private static FingerPair PairAround(Vector2 center, float span)
         {

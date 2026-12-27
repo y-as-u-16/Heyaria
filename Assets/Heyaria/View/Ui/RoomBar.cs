@@ -8,13 +8,16 @@ namespace Heyaria.View
     /// <summary>画面の上（横向きでは左上）の、お題と「共有」「最初に戻す」。戻す前には必ず確かめる。</summary>
     internal sealed class RoomBar
     {
+        /// <summary>横向きのときに、部屋を避ける幅。お題は部屋の奥の角の外に収まるので、枠の幅より狭い。</summary>
+        public const float LandscapeWidth = 140f;
+
         private readonly VisualElement root;
         private readonly VisualElement confirmation;
 
         public RoomBar(VisualElement parent, Theme theme)
         {
             root = UiParts.Add(parent, new VisualElement { pickingMode = PickingMode.Ignore }, "bar");
-            var card = UiParts.Add(root, new VisualElement { pickingMode = PickingMode.Ignore }, "bar-theme");
+            var card = UiParts.Add(root, new VisualElement(), "bar-theme");
             UiParts.Add(card, new Label("お題") { pickingMode = PickingMode.Ignore }, "bar-theme-label");
             UiParts.Add(card, new Label(theme.Name) { pickingMode = PickingMode.Ignore }, "bar-theme-name");
             var buttons = UiParts.Add(root, new VisualElement { pickingMode = PickingMode.Ignore }, "bar-buttons");

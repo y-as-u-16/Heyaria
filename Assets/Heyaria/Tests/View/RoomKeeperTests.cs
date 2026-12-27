@@ -106,6 +106,50 @@ namespace Heyaria.View.Tests
             Assert.That(failures, Is.EqualTo(2), "一度保存できたあとの失敗は、また知らせる");
         }
 
+        [Test]
+        public void 失敗した配置は変わるまで毎フレーム書き直さない()
+        {
+            var keeper = new RoomKeeper(path);
+            var blue = Load(keeper, SampleRoom.Layout, out _).Paint("sofa-1", "blue");
+            LogAssert.Expect(LogType.Warning, new Regex("保存できませんでした"));
+            DeleteFolder();
+            keeper.Keep(blue);
+
+            Directory.CreateDirectory(folder);
+            keeper.Keep(blue);
+
+            Assert.That(File.Exists(path), Is.False);
+        }
+
+        [Test]
+        public void 書いている途中で失敗しても前の保存が残る()
+        {
+            var keeper = new RoomKeeper(path);
+            var layout = Load(keeper, SampleRoom.Layout, out _);
+            keeper.Keep(layout.Paint("sofa-1", "blue"));
+            LogAssert.Expect(LogType.Warning, new Regex("保存できませんでした"));
+            Directory.CreateDirectory(path + ".new");
+
+            keeper.Keep(layout.Paint("sofa-1", "sage"));
+
+            Assert.That(Load(new RoomKeeper(path), SampleRoom.Layout, out _).Get("sofa-1").Color.Id, Is.EqualTo("blue"));
+        }
+
+        [Test]
+        public void 書きかけのファイルが残っていても前の保存から始まり次も保存できる()
+        {
+            var keeper = new RoomKeeper(path);
+            keeper.Keep(Load(keeper, SampleRoom.Layout, out _).Paint("sofa-1", "blue"));
+            File.WriteAllText(path + ".new", "{ 途中で切れた");
+
+            var reopened = new RoomKeeper(path);
+            var layout = Load(reopened, SampleRoom.Layout, out _);
+            Assert.That(layout.Get("sofa-1").Color.Id, Is.EqualTo("blue"));
+
+            reopened.Keep(layout.Paint("sofa-1", "sage"));
+            Assert.That(Load(new RoomKeeper(path), SampleRoom.Layout, out _).Get("sofa-1").Color.Id, Is.EqualTo("sage"));
+        }
+
         private static RoomLayout Load(RoomKeeper keeper, RoomLayout initial, out bool isUnreadable)
         {
             return keeper.Load(initial, SampleRoom.Catalog, out isUnreadable);

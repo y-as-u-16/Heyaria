@@ -35,6 +35,8 @@ extern "C" void HeyariaOpenShareSheet(const char* imagePath, HeyariaShareCallbac
 
     NSURL* image = [NSURL fileURLWithPath: [NSString stringWithUTF8String: imagePath]];
     UIActivityViewController* sheet = [[UIActivityViewController alloc] initWithActivityItems: @[image] applicationActivities: nil];
+    // 連絡先の写真にする使い方は無く、残すと連絡先を使う許可の説明まで要る
+    sheet.excludedActivityTypes = @[UIActivityTypeAssignToContact];
     sheet.completionWithItemsHandler = ^(UIActivityType activity, BOOL completed, NSArray* items, NSError* error) {
         if (error != nil)
             NSLog(@"共有できませんでした: %@", error);

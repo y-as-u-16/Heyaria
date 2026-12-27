@@ -38,9 +38,11 @@ namespace Heyaria.Rules
             if (root.Text("room") != initial.Room.Id) throw root.Error("room", $"部屋 \"{initial.Room.Id}\" のデータではありません");
 
             var saved = root.Objects("placements").Select(item => Read(item, catalog)).Where(item => item != null).ToList();
-            var accessories = saved.Where(item => item.Furniture.IsAccessory && IsInside(item, initial.Room.Map))
+            var withinLimit = new HashSet<PlacedFurniture>(saved.Where(item => item.Furniture.IsAccessory && IsInside(item, initial.Room.Map))
                 .GroupBy(item => item.Furniture)
-                .SelectMany(sameKind => sameKind.Take(sameKind.Key.Limit));
+                .SelectMany(sameKind => sameKind.Take(sameKind.Key.Limit)));
+            // 置いた順で赤くなる側が変わるので、種類ごとにまとめ直さない
+            var accessories = saved.Where(withinLimit.Contains);
             var fixtures = initial.Placements.Where(item => !item.Furniture.IsAccessory).Select(item => Restore(item, saved, initial.Room.Map));
             return root.Build(() => new RoomLayout(initial.Room, fixtures.Concat(accessories)));
         }

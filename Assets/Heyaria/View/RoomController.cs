@@ -38,7 +38,9 @@ namespace Heyaria.View
         /// <summary>選んでいる家具の配置 ID。選んでいなければ null。</summary>
         public string SelectedId { get; private set; }
 
-        public void Resize(Vector2 screen) => Camera = Camera.Resized(screen);
+        /// <param name="screen">画面の大きさ。</param>
+        /// <param name="area">画面のうち、部屋を見せる範囲。左下が (0, 0)。</param>
+        public void Resize(Vector2 screen, Rect area) => Camera = Camera.Resized(screen, area);
 
         public bool Press(Vector2 position)
         {
