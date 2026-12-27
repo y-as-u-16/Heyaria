@@ -48,6 +48,9 @@ namespace Heyaria.View
 
         public Vector3 Position { get; }
 
+        /// <summary>画面の中央に見えている床の点。</summary>
+        public Vector3 Pivot => pivot;
+
         public Quaternion Rotation { get; }
 
         public OrbitCamera Resized(Vector2 newScreen) => new OrbitCamera(room, newScreen, pivot, yaw, pitch, zoom);

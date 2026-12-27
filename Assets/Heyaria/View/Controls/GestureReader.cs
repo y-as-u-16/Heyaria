@@ -106,20 +106,27 @@ namespace Heyaria.View
                 return;
             }
 
-            if (first.Phase == FingerPhase.Lifted && isOnFurniture)
-            {
-                if (isMoved)
-                {
-                    target.DragTo(first.Position);
-                    target.Drop();
-                }
-                else
-                {
-                    target.Tap();
-                }
-            }
+            if (first.Phase == FingerPhase.Lifted) Release(first.Position, isMoved);
 
             Finish(touching);
+        }
+
+        private void Release(Vector2 position, bool isMoved)
+        {
+            if (!isOnFurniture)
+            {
+                if (!isMoved) target.TapEmpty();
+                return;
+            }
+
+            if (!isMoved)
+            {
+                target.Tap();
+                return;
+            }
+
+            target.DragTo(position);
+            target.Drop();
         }
 
         private void DragFurniture(Finger first, List<Finger> touching)

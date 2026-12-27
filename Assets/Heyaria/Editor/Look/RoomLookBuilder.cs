@@ -82,6 +82,7 @@ namespace Heyaria.Editor
             var model = new SerializedObject(root.GetComponent<FurnitureModel>());
             model.FindProperty("body").objectReferenceValue = renderer;
             model.FindProperty("shadowStrength").floatValue = recipe.ShadowStrength;
+            model.FindProperty("patternAverage").colorValue = recipe.Materials[0].Pattern.Average;
             model.ApplyModifiedPropertiesWithoutUndo();
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{folder}/{recipe.FurnitureId}.prefab");
             Object.DestroyImmediate(root);

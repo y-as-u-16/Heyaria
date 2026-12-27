@@ -36,6 +36,13 @@ namespace Heyaria.Rules
         /// <exception cref="ArgumentException">その ID の家具を置いていない。</exception>
         public RoomLayout Turn(string id, TurnDirection direction) => Replace(Get(id).Turned(direction));
 
+        /// <exception cref="ArgumentException">その ID の家具を置いていないか、その家具では選べない色。</exception>
+        public RoomLayout Paint(string id, string colorId) => Replace(Get(id).Painted(colorId));
+
+        internal RoomLayout Add(PlacedFurniture item) => new RoomLayout(Room, Placements.Append(item));
+
+        internal RoomLayout Remove(string id) => new RoomLayout(Room, Placements.Where(item => item.Id != id));
+
         private RoomLayout Replace(PlacedFurniture changed)
         {
             return new RoomLayout(Room, Placements.Select(item => item.Id == changed.Id ? changed : item));

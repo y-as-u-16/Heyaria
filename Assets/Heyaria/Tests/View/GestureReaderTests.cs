@@ -42,12 +42,33 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
-        public void 家具の無い所のタップでは何も起きない()
+        public void 家具の無い所のタップは家具のタップと区別する()
         {
             reader.Read(new[] { Touching(1, 100, 100) });
             reader.Read(new[] { Lifted(1, 100, 100) });
 
+            Assert.That(recorder.Log, Is.EqualTo(new[] { "press", "tap empty" }));
+        }
+
+        [Test]
+        public void 視点を回したあとに離しても空のタップにならない()
+        {
+            reader.Read(new[] { Touching(1, 100, 100) });
+            reader.Read(new[] { Touching(1, 120, 100) });
+            reader.Read(new[] { Lifted(1, 120, 100) });
+
             Assert.That(recorder.Log, Is.EqualTo(new[] { "press" }));
+        }
+
+        [Test]
+        public void すばやくなぞって離したり打ち切られたりしても空のタップにならない()
+        {
+            reader.Read(new[] { Touching(1, 100, 100) });
+            reader.Read(new[] { Lifted(1, 160, 100) });
+            reader.Read(new[] { Touching(2, 100, 100) });
+            reader.Read(new[] { new Finger(2, new Vector2(100, 100), FingerPhase.Canceled) });
+
+            Assert.That(recorder.Log, Is.EqualTo(new[] { "press", "press" }));
         }
 
         [Test]
@@ -255,6 +276,8 @@ namespace Heyaria.View.Tests
             }
 
             public void Tap() => Log.Add("tap");
+
+            public void TapEmpty() => Log.Add("tap empty");
 
             public void DragTo(Vector2 position) => Log.Add($"drag {position.x}");
 

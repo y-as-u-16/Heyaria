@@ -5,11 +5,14 @@ namespace Heyaria.View
     /// <summary><see cref="GestureReader"/> が見分けた操作を受け取る側。</summary>
     public interface IGestureTarget
     {
-        /// <summary>1 本目の指が触れた。家具の上なら true を返し、そのときだけ Tap から CancelDrag までが続く。</summary>
+        /// <summary>1 本目の指が触れた。家具の上なら true を返し、Tap・DragTo・Drop・CancelDrag が続くのはそのときだけ。</summary>
         bool Press(Vector2 position);
 
         /// <summary>触れた家具を、動かさずに離した。</summary>
         void Tap();
+
+        /// <summary>家具の無い所に触れて、動かさずに離した。</summary>
+        void TapEmpty();
 
         void DragTo(Vector2 position);
 

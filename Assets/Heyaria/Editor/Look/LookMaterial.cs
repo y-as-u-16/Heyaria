@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Heyaria.View;
 using UnityEngine;
 
 namespace Heyaria.Editor
@@ -12,28 +13,21 @@ namespace Heyaria.Editor
         public static readonly LookPattern Floor = new LookPattern("laminate_floor_02", new Color32(0x9B, 0x80, 0x63, 0xFF), 4.25f);
         public static readonly LookPattern Wall = new LookPattern("beige_wall_001", new Color32(0x9D, 0x8B, 0x77, 0xFF), 7.5f);
 
-        private readonly Color average;
-
         private LookPattern(string texture, Color average, float size)
         {
             Texture = texture;
-            this.average = average;
+            Average = average;
             Size = size;
         }
 
         /// <summary>テクスチャの名前。無地なら null。</summary>
         public string Texture { get; }
 
+        /// <summary>画像の平均の色。無地なら白。</summary>
+        public Color Average { get; }
+
         /// <summary>画像 1 枚分の長さ（マス）。</summary>
         public float Size { get; }
-
-        /// <summary>仕上がりの平均が <paramref name="wanted"/> になるように、テクスチャに掛ける色。</summary>
-        public Color TintFor(Color wanted)
-        {
-            var target = wanted.linear;
-            var original = average.linear;
-            return new Color(target.r / original.r, target.g / original.g, target.b / original.b).gamma;
-        }
     }
 
     /// <summary>部屋と家具のマテリアルの一覧。色と質感はここで調整する。</summary>
@@ -50,16 +44,21 @@ namespace Heyaria.Editor
         public static readonly LookMaterial TableWood = new LookMaterial("Table Wood", LookPattern.Wood, new Color32(0xC4, 0xA0, 0x78, 0xFF), 0.35f);
         public static readonly LookMaterial FridgePaint = new LookMaterial("Fridge Paint", LookPattern.Plain, new Color32(0xE4, 0xE2, 0xDC, 0xFF), 0.6f);
         public static readonly LookMaterial Metal = new LookMaterial("Metal", LookPattern.Plain, new Color32(0x45, 0x42, 0x3E, 0xFF), 0.5f);
+        public static readonly LookMaterial RugCloth = new LookMaterial("Rug Cloth", LookPattern.Cloth, new Color32(0xD8, 0xCD, 0xBC, 0xFF), 0.05f);
+        public static readonly LookMaterial PlantPot = new LookMaterial("Plant Pot", LookPattern.Plain, new Color32(0xE4, 0xE2, 0xDC, 0xFF), 0.4f);
+        public static readonly LookMaterial Leaf = new LookMaterial("Leaf", LookPattern.Plain, new Color32(0x6E, 0x8A, 0x5C, 0xFF), 0.35f);
+        public static readonly LookMaterial LampShade = new LookMaterial("Lamp Shade", LookPattern.Cloth, new Color32(0xE4, 0xE2, 0xDC, 0xFF), 0.05f);
+        public static readonly LookMaterial CushionCloth = new LookMaterial("Cushion Cloth", LookPattern.Cloth, new Color32(0xC9, 0xA4, 0x5C, 0xFF), 0.05f);
 
         private LookMaterial(string name, LookPattern pattern, Color color, float smoothness)
         {
             Name = name;
             Pattern = pattern;
-            Tint = pattern.TintFor(color);
+            Tint = PatternTint.For(color, pattern.Average);
             Smoothness = smoothness;
         }
 
-        public static IEnumerable<LookMaterial> All => new[] { Floor, Wall, WindowFrame, Doormat, BedCover, Sheet, SofaCloth, Wood, TableWood, FridgePaint, Metal };
+        public static IEnumerable<LookMaterial> All => new[] { Floor, Wall, WindowFrame, Doormat, BedCover, Sheet, SofaCloth, Wood, TableWood, FridgePaint, Metal, RugCloth, PlantPot, Leaf, LampShade, CushionCloth };
 
         public string Name { get; }
 

@@ -16,6 +16,9 @@ namespace Heyaria.View
             return new Bounds(CenterOf(cells) + Vector3.up * (height / 2f), new Vector3(cells.Width, height, cells.Depth));
         }
 
+        /// <summary>その点があるマス。</summary>
+        public static GridPoint ToCell(Vector3 point) => new GridPoint(Mathf.FloorToInt(point.x), Mathf.FloorToInt(-point.z));
+
         /// <summary>3D 空間でのずれを、マスの X と Y のずれに直す。</summary>
         public static Vector2 ToCells(Vector3 movement) => new Vector2(movement.x, -movement.z);
 

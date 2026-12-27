@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Heyaria.Editor
@@ -18,7 +19,7 @@ namespace Heyaria.Editor
             Materials = materials;
         }
 
-        public static IEnumerable<FurnitureRecipe> All => new[] { Bed(), Sofa(), Table(), Fridge() };
+        public static IEnumerable<FurnitureRecipe> All => new[] { Bed(), Sofa(), Table(), Fridge(), Rug(), Plant(), Lamp(), Cushion() };
 
         public string FurnitureId { get; }
 
@@ -97,6 +98,46 @@ namespace Heyaria.Editor
             return recipe;
         }
 
+        /// <summary>縁取りの付いた、うすい敷物。</summary>
+        private static FurnitureRecipe Rug()
+        {
+            const int cloth = 0, edge = 1;
+            var recipe = new FurnitureRecipe("rug", 0.35f, LookMaterial.RugCloth, LookMaterial.Sheet);
+            recipe.Box(edge, new Vector3(0f, 0.022f, 0f), new Vector3(4.86f, 0.044f, 3.86f), 0.02f);
+            recipe.Box(cloth, new Vector3(0f, 0.029f, 0f), new Vector3(4.5f, 0.058f, 3.5f), 0.02f);
+            return recipe;
+        }
+
+        private static FurnitureRecipe Plant()
+        {
+            const int pot = 0, leaf = 1, soil = 2;
+            var recipe = new FurnitureRecipe("plant", 0.8f, LookMaterial.PlantPot, LookMaterial.Leaf, LookMaterial.Metal);
+            recipe.Lathe(pot, (0f, 0f), (0.2f, 0f), (0.29f, 0.46f), (0.25f, 0.46f), (0.24f, 0.4f));
+            recipe.Lathe(soil, (0.25f, 0.41f), (0f, 0.41f));
+            for (var i = 0; i < 8; i++) recipe.Leaf(leaf, 45f * i, 0.44f, i % 2 == 0 ? 0.55f : 0.78f, 0.24f);
+            for (var i = 0; i < 5; i++) recipe.Leaf(leaf, 72f * i + 20f, 0.2f, 1.02f, 0.2f);
+            return recipe;
+        }
+
+        /// <summary>床に置く、かさ付きのランプ。</summary>
+        private static FurnitureRecipe Lamp()
+        {
+            const int shade = 0, metal = 1;
+            var recipe = new FurnitureRecipe("lamp", 0.7f, LookMaterial.LampShade, LookMaterial.Metal);
+            recipe.Lathe(metal, (0f, 0f), (0.32f, 0f), (0.32f, 0.09f), (0.035f, 0.12f), (0.035f, 2.5f));
+            recipe.Lathe(shade, (0.4f, 1.95f), (0.45f, 1.95f), (0.3f, 2.7f), (0f, 2.7f));
+            recipe.Lathe(shade, (0.29f, 2.68f), (0.44f, 1.95f));
+            return recipe;
+        }
+
+        private static FurnitureRecipe Cushion()
+        {
+            const int cloth = 0;
+            var recipe = new FurnitureRecipe("cushion", 0.8f, LookMaterial.CushionCloth);
+            recipe.Box(cloth, new Vector3(0f, 0.17f, 0f), new Vector3(0.88f, 0.2f, 0.88f), 0.09f, 0.07f);
+            return recipe;
+        }
+
         private void Legs(int slot, float width, float depth, float height, float thickness)
         {
             foreach (var x in new[] { -1f, 1f })
@@ -107,6 +148,16 @@ namespace Heyaria.Editor
                     Box(slot, inset, new Vector3(thickness, height, thickness), 0.03f);
                 }
             }
+        }
+
+        private void Lathe(int slot, params (float Radius, float Height)[] profile)
+        {
+            LatheShape.AddTo(draft, slot, Materials[slot].Pattern.Size, profile.Select(point => new Vector2(point.Radius, point.Height)).ToList());
+        }
+
+        private void Leaf(int slot, float direction, float reach, float rise, float width)
+        {
+            new LeafShape(Vector3.up * 0.4f, direction, reach, rise, width).AddTo(draft, slot, Materials[slot].Pattern.Size);
         }
 
         private void Box(int slot, Vector3 center, Vector3 size, float radius, float puff = 0f, float tilt = 0f)

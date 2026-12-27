@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Heyaria.View.Tests
 {
@@ -13,10 +14,11 @@ namespace Heyaria.View.Tests
         [Test]
         public void サンプルの部屋を読める()
         {
-            var isLoaded = RoomLoading.TryLoad(ReadData("furniture.json"), ReadData("Rooms/1ldk-a.json"), out var layout, out _);
+            var isLoaded = RoomLoading.TryLoad(ReadData("furniture.json"), ReadData("Rooms/1ldk-a.json"), out var catalog, out var layout, out _);
 
             Assert.That(isLoaded, Is.True);
             Assert.That(layout.Room.Id, Is.EqualTo("1ldk-a"));
+            Assert.That(catalog.Furniture, Is.Not.Empty);
         }
 
         [TestCase(Furniture, "{ 壊れた JSON")]
@@ -27,7 +29,7 @@ namespace Heyaria.View.Tests
         [TestCase(Furniture, null)]
         public void 読めないデータは例外にせず理由を返す(string furnitureJson, string roomJson)
         {
-            var isLoaded = RoomLoading.TryLoad(furnitureJson, roomJson, out var layout, out var error);
+            var isLoaded = RoomLoading.TryLoad(furnitureJson, roomJson, out _, out var layout, out var error);
 
             Assert.That(isLoaded, Is.False);
             Assert.That(layout, Is.Null);
@@ -47,6 +49,10 @@ namespace Heyaria.View.Tests
 
                     Assert.That(property.objectReferenceValue, Is.Not.Null, property.name);
                 }
+
+                var panel = Object.FindAnyObjectByType<UIDocument>().panelSettings;
+                Assert.That(panel, Is.Not.Null, "パネルの設定");
+                Assert.That(panel.themeStyleSheet, Is.Not.Null, "パネルのスタイル");
             }
             finally
             {

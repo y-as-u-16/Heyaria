@@ -13,15 +13,13 @@ namespace Heyaria.View
         private const float FrontWidthRatio = 0.6f;
         private const float FrontThickness = 0.22f;
         private const float FrontRise = 0.04f;
-        private const float ShadowMargin = 0.35f;
-        private const float ShadowThickness = 0.001f;
-        private static readonly int ColorId = Shader.PropertyToID("_Color");
 
         private readonly FurnitureModelCatalog models;
         private readonly BlockFactory blocks;
         private readonly Mesh cube;
         private readonly Material shadowMaterial;
         private readonly ProblemMaterials problems = new ProblemMaterials();
+        private readonly PaintMaterials paints = new PaintMaterials();
 
         public FurnitureBuilder(FurnitureModelCatalog models, BlockFactory blocks, Mesh cube, Material shadowMaterial)
         {
@@ -32,18 +30,27 @@ namespace Heyaria.View
         }
 
         /// <param name="furniture">家具の種類。</param>
-        /// <param name="boxColor">見た目の無い家具を箱で描くときの色。</param>
+        /// <param name="boxColor">見た目も色も無い家具を、箱で描くときの色。</param>
         /// <param name="parent">家具の足元。</param>
         public FurnitureBody Build(Furniture furniture, Color boxColor, Transform parent)
         {
             var model = models == null ? null : models.Find(furniture.Id);
-            if (model == null) return new FurnitureBody(CreateBox(furniture, boxColor, parent), CreateShadow(furniture, 1f, parent), problems);
+            if (model == null) return new FurnitureBody(CreateBox(furniture, boxColor, parent), Color.white, CreateShadow(furniture, 1f, parent), problems, paints);
 
-            var body = Object.Instantiate(model, parent, false);
-            return new FurnitureBody(body.Body, CreateShadow(furniture, model.ShadowStrength, parent), problems);
+            var body = Object.Instantiate(model, parent, false).Body;
+            return new FurnitureBody(body, model.PatternAverage, CreateShadow(furniture, model.ShadowStrength, parent), problems, paints);
         }
 
-        public void Dispose() => problems.Dispose();
+        public void Dispose()
+        {
+            problems.Dispose();
+            paints.Dispose();
+        }
+
+        private FloorShadow CreateShadow(Furniture furniture, float strength, Transform parent)
+        {
+            return new FloorShadow(furniture, strength, cube, shadowMaterial, parent);
+        }
 
         private Renderer CreateBox(Furniture furniture, Color color, Transform parent)
         {
@@ -51,21 +58,6 @@ namespace Heyaria.View
             var body = blocks.Create("Body", parent, new Bounds(Vector3.up * (size.y / 2f), size), color);
             blocks.Create("Front", parent, FrontBounds(size), BlockColors.FurnitureFront);
             return body;
-        }
-
-        private Transform CreateShadow(Furniture furniture, float strength, Transform parent)
-        {
-            var shadow = new GameObject("Shadow", typeof(MeshFilter), typeof(MeshRenderer));
-            shadow.transform.SetParent(parent, false);
-            shadow.transform.localScale = new Vector3(furniture.Width + ShadowMargin * 2f, ShadowThickness, furniture.Depth + ShadowMargin * 2f);
-            shadow.GetComponent<MeshFilter>().sharedMesh = cube;
-            var renderer = shadow.GetComponent<Renderer>();
-            renderer.sharedMaterial = shadowMaterial;
-            var color = shadowMaterial.GetColor(ColorId);
-            var properties = new MaterialPropertyBlock();
-            properties.SetColor(ColorId, new Color(color.r, color.g, color.b, color.a * strength));
-            renderer.SetPropertyBlock(properties);
-            return shadow.transform;
         }
 
         /// <summary>上からも前からも見えるように、正面の縁を上から下まで覆う帯。</summary>

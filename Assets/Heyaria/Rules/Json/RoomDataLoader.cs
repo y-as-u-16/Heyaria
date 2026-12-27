@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Heyaria.Rules
@@ -12,8 +13,10 @@ namespace Heyaria.Rules
         public static FurnitureCatalog LoadCatalog(string json)
         {
             var root = JsonObjectReader.Parse(json);
-            root.RejectUnknown("furniture");
-            var furniture = root.Objects("furniture").Select(ReadFurniture).ToList();
+            root.RejectUnknown("colors", "furniture");
+            var colorList = root.OptionalObjects("colors").Select(ReadColor).ToList();
+            var colors = root.Build(() => UniqueIds.ToDictionary(colorList, color => color.Id, "colors"));
+            var furniture = root.Objects("furniture").Select(item => ReadFurniture(item, colors)).ToList();
             return root.Build(() => new FurnitureCatalog(furniture));
         }
 
@@ -30,9 +33,9 @@ namespace Heyaria.Rules
             return root.Build(() => new RoomLayout(room, placements));
         }
 
-        private static Furniture ReadFurniture(JsonObjectReader item)
+        private static Furniture ReadFurniture(JsonObjectReader item, IReadOnlyDictionary<string, FurnitureColor> colorsById)
         {
-            item.RejectUnknown("id", "name", "width", "depth", "tall", "flat", "walkable");
+            item.RejectUnknown("id", "name", "width", "depth", "tall", "flat", "walkable", "limit", "colors");
             var id = item.Text("id");
             var name = item.Text("name");
             var width = item.Integer("width");
@@ -40,7 +43,23 @@ namespace Heyaria.Rules
             var isTall = item.Flag("tall");
             var isFlat = item.Flag("flat");
             var isWalkable = item.Flag("walkable");
-            return item.Build(() => new Furniture(id, name, width, depth, isTall, isFlat, isWalkable));
+            var limit = item.OptionalInteger("limit");
+            var colors = item.OptionalRows("colors").Select(color => FindColor(item, color, colorsById)).ToList();
+            return item.Build(() => new Furniture(id, name, width, depth, isTall, isFlat, isWalkable, limit, colors));
+        }
+
+        private static FurnitureColor ReadColor(JsonObjectReader item)
+        {
+            item.RejectUnknown("id", "name", "hex");
+            var id = item.Text("id");
+            var name = item.Text("name");
+            var hex = item.Text("hex");
+            return item.Build(() => new FurnitureColor(id, name, hex));
+        }
+
+        private static FurnitureColor FindColor(JsonObjectReader item, string id, IReadOnlyDictionary<string, FurnitureColor> colorsById)
+        {
+            return colorsById.TryGetValue(id, out var color) ? color : throw item.Error("colors", $"知らない色 ID \"{id}\" です");
         }
 
         private static Room ReadRoom(JsonObjectReader root)
