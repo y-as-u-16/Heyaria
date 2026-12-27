@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Heyaria.View
 {
-    /// <summary>書き出す画像の構図。</summary>
+    /// <summary>書き出す画像の構図。範囲の計算は、画面の視点（<see cref="OrbitCamera"/>）でも使う。</summary>
     public static class PhotoFraming
     {
         private const int CornerCount = 8;
@@ -26,9 +26,9 @@ namespace Heyaria.View
             return rotation * new Vector3((right + left) / 2f - area.center.x * retreat, (top + bottom) / 2f - area.center.y * retreat, -retreat);
         }
 
-        /// <summary>画像の中の範囲を、画面の中央から測った、奥行き 1 あたりのずれに直す。</summary>
-        /// <param name="pixels">画像の中の範囲。左下が (0, 0)。</param>
-        /// <param name="image">画像の大きさ。</param>
+        /// <summary>画像や画面の中の範囲を、その中央から測った、奥行き 1 あたりのずれに直す。</summary>
+        /// <param name="pixels">画像や画面の中の範囲。左下が (0, 0)。</param>
+        /// <param name="image">画像や画面の大きさ。</param>
         /// <param name="fieldOfView">縦の画角（度）。</param>
         public static Rect SlopesOf(Rect pixels, Vector2 image, float fieldOfView)
         {

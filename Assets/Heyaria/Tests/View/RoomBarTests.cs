@@ -16,6 +16,7 @@ namespace Heyaria.View.Tests
         private GameObject gameObject;
         private VisualElement root;
         private int resets;
+        private int shares;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -29,8 +30,10 @@ namespace Heyaria.View.Tests
             document.panelSettings = settings;
             root = document.rootVisualElement;
             resets = 0;
+            shares = 0;
             var bar = new RoomBar(root, new Theme("test", "テストのお題"));
             bar.ResetRequested += () => resets++;
+            bar.ShareRequested += () => shares++;
             yield return WaitForLayout();
         }
 
@@ -65,6 +68,21 @@ namespace Heyaria.View.Tests
 
             Assert.That(resets, Is.EqualTo(1));
             Assert.That(IsAsking(), Is.False);
+        }
+
+        [Test]
+        public void 共有を押すと一度だけ知らせる()
+        {
+            Click("共有");
+
+            Assert.That(shares, Is.EqualTo(1));
+            Assert.That(resets, Is.Zero);
+        }
+
+        [Test]
+        public void お題の枠に触れても後ろの家具に届かない()
+        {
+            Assert.That(root.Q(className: "bar-theme").pickingMode, Is.EqualTo(PickingMode.Position));
         }
 
         private static IEnumerator WaitForLayout()

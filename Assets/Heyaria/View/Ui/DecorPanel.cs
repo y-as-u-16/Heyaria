@@ -12,7 +12,7 @@ namespace Heyaria.View
     internal sealed class DecorPanel
     {
         /// <summary>横向きのときに、部屋を避ける幅。パネルの幅と余白の合計。</summary>
-        public const float LandscapeWidth = 214f;
+        public const float LandscapeWidth = 220f;
 
         private const long MinMessageMilliseconds = 2200;
         private const long MessageMillisecondsPerLetter = 110;

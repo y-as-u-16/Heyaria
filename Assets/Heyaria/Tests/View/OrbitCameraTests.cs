@@ -31,7 +31,7 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
-        public void 左右のパネルの間に部屋が収まり回しても見ている所は間の中央に残る()
+        public void 左右のパネルの間に部屋が収まり回しても拡大しても見ている所は間の中央に残る()
         {
             var area = Rect.MinMaxRect(550f, 0f, 1850f, Landscape.y);
 
@@ -46,6 +46,11 @@ namespace Heyaria.View.Tests
 
             var turned = camera.Orbited(new Vector2(700f, 100f));
             Assert.That(Vector2.Distance(ToScreen(turned, turned.Pivot, Landscape), area.center), Is.LessThan(0.5f));
+
+            var zoomed = turned.Pinched(PairAround(area.center, 100f), PairAround(area.center, 200f));
+            Assert.That(Vector2.Distance(ToScreen(zoomed, zoomed.Pivot, Landscape), area.center), Is.LessThan(0.5f));
+            Assert.That(Vector3.Distance(zoomed.Pivot, turned.Pivot), Is.LessThan(0.01f));
+            Assert.That(zoomed.Position.y, Is.LessThan(turned.Position.y));
         }
 
         [Test]
