@@ -43,6 +43,19 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 行き先が段差のある壁にまたがっても窓は片方の壁にだけ開く()
+        {
+            var map = new RoomMap(new[] { "########", "#......#", "#......#", "#...####", "#...#   ", "#####   " });
+            var goal = new PassageGoal("window", "窓", new[] { new GridPoint(3, 4), new GridPoint(5, 2) });
+
+            var window = new RoomPlan(new Room("test", "テスト", map, 1, new GridPoint(1, 1), new[] { goal })).Windows.Single();
+
+            Assert.That(window.Line, Is.EqualTo(5));
+            Assert.That(window.Contains(3.5f, 5.5f), Is.True);
+            Assert.That(window.Contains(5.5f, 5.5f), Is.False);
+        }
+
+        [Test]
         public void 角の隣の窓で向きの違う壁を欠けさせない()
         {
             var plan = new RoomPlan(ViewTestRooms.Layout(new[] { "####### ", "#.....##", "#......#", "#......#", "########" }, new GridPoint(6, 2)).Room);
