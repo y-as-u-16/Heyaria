@@ -103,18 +103,28 @@ namespace Heyaria.Editor
             return light.gameObject;
         }
 
+        /// <summary>光はさえぎるが、自分の分のライトマップは作らない。壁の切り口は、ふたが無いと壁の中に入った光が継ぎ目ににじむ。</summary>
+        public static void BlockLightOnly(Renderer renderer)
+        {
+            GameObjectUtility.SetStaticEditorFlags(renderer.gameObject, StaticEditorFlags.ContributeGI);
+            ((MeshRenderer)renderer).receiveGI = ReceiveGI.LightProbes;
+        }
+
         private static GameObject CreateBlockers(RoomPlan plan)
         {
-            var mesh = new RoomMeshes(plan).LightBlockers(SunnySides).ToMesh("Light Blockers");
-            Unwrapping.GenerateSecondaryUVSet(mesh);
-            var blockers = new GameObject("Light Blockers", typeof(MeshFilter), typeof(MeshRenderer));
-            blockers.GetComponent<MeshFilter>().sharedMesh = mesh;
-            var renderer = blockers.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = LookAssets.Load(LookMaterial.Wall);
-            // 部屋に残らないものに、ライトマップの場所を使わない
-            renderer.receiveGI = ReceiveGI.LightProbes;
-            GameObjectUtility.SetStaticEditorFlags(blockers, StaticEditorFlags.ContributeGI);
-            return blockers;
+            var root = new GameObject("Light Blockers");
+            var walls = new RoomMeshes(plan).LightBlockers(SunnySides);
+            foreach (var draft in new[] { walls.Sides, walls.Caps })
+            {
+                var part = new GameObject("Blocker", typeof(MeshFilter), typeof(MeshRenderer));
+                part.transform.SetParent(root.transform, false);
+                part.GetComponent<MeshFilter>().sharedMesh = draft.ToMesh("Light Blocker");
+                var renderer = part.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = LookAssets.Load(LookMaterial.Wall);
+                BlockLightOnly(renderer);
+            }
+
+            return root;
         }
     }
 }

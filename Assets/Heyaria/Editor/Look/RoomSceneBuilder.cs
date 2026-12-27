@@ -13,6 +13,10 @@ namespace Heyaria.Editor
     {
         private const float FrameThickness = 0.09f;
         private const float MarkHeight = 0.02f;
+
+        // ぴったり重ねると、低い壁の切り口が継ぎ目に白い線で見える
+        private const float SeamOverlap = 0.004f;
+
         private static readonly Color CapColor = new Color(0.92f, 0.905f, 0.88f);
         private static readonly Color BaseboardColor = new Color(0.82f, 0.79f, 0.75f);
         private static readonly Color GlassColor = new Color(0.78f, 0.9f, 0.98f, 0.45f);
@@ -80,7 +84,7 @@ namespace Heyaria.Editor
             // 低い壁の上から伸び縮みさせるので、原点をそこに置く
             var root = new GameObject($"Tall Walls {side}").transform;
             root.SetParent(parent, false);
-            root.localPosition = Vector3.up * RoomMeshes.LowWallHeight;
+            root.localPosition = Vector3.up * (RoomMeshes.LowWallHeight - SeamOverlap);
             AddWalls($"Walls {side}", walls, root, -RoomMeshes.LowWallHeight);
             foreach (var window in plan.Windows.Where(window => window.Side == side)) AddWindow(window, root, RoomMeshes.LowWallHeight, RoomMeshes.WindowTop, -RoomMeshes.LowWallHeight);
             return root;
@@ -89,7 +93,8 @@ namespace Heyaria.Editor
         private void AddWalls(string name, WallMeshes walls, Transform parent, float offsetY)
         {
             AddBaked($"{name} Sides", walls.Sides.ToMesh(name), LookMaterial.Wall, parent, offsetY);
-            Add($"{name} Caps", walls.Caps.ToMesh($"{name} Caps"), cap, parent, offsetY);
+            var caps = Add($"{name} Caps", walls.Caps.ToMesh($"{name} Caps"), cap, parent, offsetY);
+            RoomBaker.BlockLightOnly(caps);
         }
 
         /// <summary>壁と床の境目の細い板。</summary>
@@ -189,10 +194,18 @@ namespace Heyaria.Editor
 
         private Renderer AddBaked(string name, Mesh mesh, LookMaterial material, Transform parent, float offsetY = 0f, bool hasLightmapUv = false)
         {
-            if (!hasLightmapUv) Unwrapping.GenerateSecondaryUVSet(mesh);
+            if (!hasLightmapUv) AddLightmapUv(mesh);
             var renderer = Add(name, mesh, LookAssets.Load(material), parent, offsetY);
             GameObjectUtility.SetStaticEditorFlags(renderer.gameObject, StaticEditorFlags.ContributeGI);
             return renderer;
+        }
+
+        private static void AddLightmapUv(Mesh mesh)
+        {
+            UnwrapParam.SetDefaults(out var settings);
+            // 既定のすき間では、日の当たる外壁の明るさが、部屋の中の壁の縁ににじむ
+            settings.packMargin = 0.016f;
+            Unwrapping.GenerateSecondaryUVSet(mesh, settings);
         }
 
         private Renderer Add(string name, Mesh mesh, Material material, Transform parent, float offsetY)

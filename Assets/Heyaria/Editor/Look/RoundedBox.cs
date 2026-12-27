@@ -8,7 +8,7 @@ namespace Heyaria.Editor
     /// <summary>角の丸い箱。家具はすべてこの形の組み合わせで作る。</summary>
     internal readonly struct RoundedBox
     {
-        private const int CornerSteps = 2;
+        private const float LargeRadius = 0.07f;
         private const int CushionSteps = 6;
 
         private readonly Vector3 center;
@@ -114,6 +114,9 @@ namespace Heyaria.Editor
             for (var i = 1; i <= CornerSteps; i++) steps.Add(straight + radius * Mathf.Tan(Mathf.PI / 4f * i / CornerSteps));
             return steps.ToArray();
         }
+
+        /// <summary>小さい丸みは画面で見分けがつかないので、面を減らす。</summary>
+        private int CornerSteps => radius >= LargeRadius ? 2 : 1;
 
         private static float Square(float value) => value * value;
     }

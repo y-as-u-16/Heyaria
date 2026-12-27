@@ -79,7 +79,7 @@ namespace Heyaria.Editor
         /// <summary>
         /// 焼き込みのときだけ置く壁。部屋の中の壁も天井の高さまで伸ばし、日の当たる側は、日差しが窓だけから入るようにさらに高くする。
         /// </summary>
-        public MeshDraft LightBlockers(IReadOnlyCollection<WallSide> sunnySides)
+        public WallMeshes LightBlockers(IReadOnlyCollection<WallSide> sunnySides)
         {
             return Build(new[] { LowWallHeight, WallHeight, SkyBlockerHeight }, (x, y, height) =>
             {
@@ -87,7 +87,7 @@ namespace Heyaria.Editor
 
                 var side = SideAt(x, y);
                 return height < WallHeight ? side == WallSide.None || !IsLongWall(x, y, side) : sunnySides.Contains(side);
-            }).Sides;
+            });
         }
 
         private WallMeshes Build(float[] heights, Func<float, float, float, bool> isSolid)
