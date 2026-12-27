@@ -88,7 +88,7 @@ namespace Heyaria.Editor
         /// </summary>
         public WallMeshes LightBlockers(IReadOnlyCollection<WallSide> sunnySides)
         {
-            return Build(new[] { LowWallHeight, WallHeight, SkyBlockerHeight }, (x, y, height) =>
+            return Build(new[] { LowWallHeight, WindowTop, WallHeight, SkyBlockerHeight }, (x, y, height) =>
             {
                 if (plan.KindAt(x, y) != CellKind.Wall || IsWindow(x, y, height)) return false;
 
@@ -173,7 +173,7 @@ namespace Heyaria.Editor
         {
             if (height < WindowBottom || height > WindowTop) return false;
 
-            return plan.Windows.Any(window => window.Contains(x, y));
+            return plan.IsWindow(x, y);
         }
 
         /// <summary>1 マスごとの境目に、窓の端を足した切れ目。両端に、外側を調べるための余分を付ける。</summary>

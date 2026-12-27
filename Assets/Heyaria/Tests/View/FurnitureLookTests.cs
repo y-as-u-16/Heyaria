@@ -131,9 +131,14 @@ namespace Heyaria.View.Tests
                 var made = recipe.ToMesh();
                 created.Add(made);
                 var saved = MeshOf(recipe.FurnitureId);
+                var savedPoints = saved.vertices;
+                var model = models.Find(recipe.FurnitureId);
 
                 Assert.That(saved.vertexCount, Is.EqualTo(made.vertexCount), recipe.FurnitureId);
-                Assert.That(Vector3.Distance(saved.bounds.size, made.bounds.size), Is.LessThan(Tolerance), recipe.FurnitureId);
+                Assert.That(made.vertices.Where((point, i) => Vector3.Distance(point, savedPoints[i]) > Tolerance), Is.Empty, recipe.FurnitureId);
+                Assert.That(Enumerable.Range(0, made.subMeshCount).All(slot => made.GetIndices(slot).SequenceEqual(saved.GetIndices(slot))), Is.True, recipe.FurnitureId);
+                Assert.That(model.Materials.Select(material => material.name), Is.EqualTo(recipe.Materials.Select(material => material.Name)), recipe.FurnitureId);
+                Assert.That(model.ShadowStrength, Is.EqualTo(recipe.ShadowStrength), recipe.FurnitureId);
             }
         }
 
@@ -169,6 +174,7 @@ namespace Heyaria.View.Tests
             Assert.That(root.GetComponentInChildren<FurnitureModel>(), Is.Null);
             Assert.That(root.Find("Body"), Is.Not.Null);
             Assert.That(root.Find("Front"), Is.Not.Null);
+            Assert.That(root.Find("Body").GetComponent<Renderer>().renderingLayerMask, Is.EqualTo(uint.MaxValue), "家具の光が当たらない");
         }
 
         [Test]

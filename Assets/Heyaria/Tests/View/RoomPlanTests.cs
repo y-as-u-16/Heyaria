@@ -18,16 +18,18 @@ namespace Heyaria.View.Tests
             Assert.That(windows[0].Contains(6.5f, 0.5f), Is.False);
         }
 
-        [TestCase(3, 1, "North", 0)]
-        [TestCase(3, 5, "South", 6)]
-        [TestCase(1, 3, "West", 0)]
-        [TestCase(6, 3, "East", 7)]
-        public void 窓は行き先の隣の外壁に開く(int x, int y, string side, int line)
+        [TestCase(3, 1, "North", 0, 3.5f, 0.5f)]
+        [TestCase(3, 5, "South", 6, 3.5f, 6.5f)]
+        [TestCase(1, 3, "West", 0, 0.5f, 3.5f)]
+        [TestCase(6, 3, "East", 7, 7.5f, 3.5f)]
+        public void 窓は行き先の隣の外壁に開く(int x, int y, string side, int line, float wallX, float wallY)
         {
             var window = WindowsOf(new[] { "########", "#......#", "#......#", "#......#", "#......#", "#......#", "########" }, x, y).Single();
 
             Assert.That(window.Side.ToString(), Is.EqualTo(side));
             Assert.That(window.Line, Is.EqualTo(line));
+            Assert.That(window.Contains(wallX, wallY), Is.True);
+            Assert.That(window.Contains(wallX + (window.IsAlongX ? 2f : 0f), wallY + (window.IsAlongX ? 0f : 2f)), Is.False);
         }
 
         [Test]
@@ -38,6 +40,17 @@ namespace Heyaria.View.Tests
             Assert.That(window.Side, Is.EqualTo(WallSide.South));
             Assert.That(window.Contains(5.5f, 3.5f), Is.True);
             Assert.That(window.Contains(4.8f, 5.5f), Is.False);
+        }
+
+        [Test]
+        public void 角の隣の窓で向きの違う壁を欠けさせない()
+        {
+            var plan = new RoomPlan(ViewTestRooms.Layout(new[] { "####### ", "#.....##", "#......#", "#......#", "########" }, new GridPoint(6, 2)).Room);
+
+            Assert.That(plan.SideOf(new GridPoint(7, 1)), Is.EqualTo(WallSide.North));
+            Assert.That(plan.Windows.Single().Side, Is.EqualTo(WallSide.East));
+            Assert.That(plan.IsWindow(7.5f, 2.5f), Is.True);
+            Assert.That(plan.IsWindow(7.5f, 1.8f), Is.False);
         }
 
         private static WindowOpening[] WindowsOf(string[] rows, int x, int y)

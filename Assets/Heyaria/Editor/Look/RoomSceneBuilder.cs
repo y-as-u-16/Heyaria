@@ -170,7 +170,7 @@ namespace Heyaria.Editor
         private bool IsAtWindow(int x, int y, WallSide side)
         {
             var outward = RoomPlan.OutwardOf(side);
-            return plan.Windows.Any(window => window.Contains(x + outward.x + 0.5f, y - outward.z + 0.5f));
+            return plan.IsWindow(x + outward.x + 0.5f, y - outward.z + 0.5f);
         }
 
         private Renderer AddMark(string name, CellRect cells, Material material, Transform parent)

@@ -46,7 +46,7 @@ namespace Heyaria.Editor
 
         public float Middle => (From + To) / 2f;
 
-        /// <summary>壁の中の点が、窓の穴に入っているか。</summary>
+        /// <summary>窓のある行か列の、窓の幅の中か。</summary>
         public bool Contains(float x, float y)
         {
             var along = IsAlongX ? x : y;
@@ -83,6 +83,13 @@ namespace Heyaria.Editor
 
         public CellKind KindAt(float x, float y) => KindAt(new GridPoint(Mathf.FloorToInt(x), Mathf.FloorToInt(y)));
 
+        /// <summary>壁の中の点が窓の穴か。広げた分が角にかかっても、向きの違う壁は欠けさせない。</summary>
+        public bool IsWindow(float x, float y)
+        {
+            var side = SideOf(new GridPoint(Mathf.FloorToInt(x), Mathf.FloorToInt(y)));
+            return Windows.Any(window => window.Side == side && window.Contains(x, y));
+        }
+
         /// <summary>その壁が外に面している側。角は North か South に入れる。部屋の中の壁なら None。</summary>
         public WallSide SideOf(GridPoint cell)
         {
@@ -98,7 +105,7 @@ namespace Heyaria.Editor
                 if (walls.Count == 0) continue;
 
                 var line = step.X == 0 ? walls[0].Y : walls[0].X;
-                var along = walls.Select(cell => step.X == 0 ? cell.X : cell.Y).ToList();
+                var along = walls.Where(cell => (step.X == 0 ? cell.Y : cell.X) == line).Select(cell => step.X == 0 ? cell.X : cell.Y).ToList();
                 yield return new WindowOpening(goal.Id, side, line, along.Min(), along.Max() + 1);
                 yield break;
             }
