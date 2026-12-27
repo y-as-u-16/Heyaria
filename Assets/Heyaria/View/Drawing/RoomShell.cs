@@ -5,8 +5,8 @@ using UnityEngine;
 
 namespace Heyaria.View
 {
-    /// <summary>床と壁。壁は低くして、どの向きから見ても家具が隠れないようにする。</summary>
-    internal sealed class RoomShell
+    /// <summary>光を焼き込んでいない部屋の、単色の床と壁。壁は低くして、どの向きから見ても家具が隠れないようにする。</summary>
+    internal sealed class RoomShell : IRoomShell
     {
         private const float WallHeight = 0.6f;
         private const float FloorThickness = 0.3f;
@@ -25,7 +25,10 @@ namespace Heyaria.View
             goals = room.Goals.ToDictionary(goal => goal.Id, goal => goal.Cells.Select(cell => CreateGoal(goal, cell, parent)).ToList());
         }
 
-        /// <summary>歩いて行けない窓やベランダを赤くする。</summary>
+        public void Follow(Quaternion cameraRotation, float deltaTime)
+        {
+        }
+
         public void Show(RoomProblems problems)
         {
             foreach (var goal in goals)

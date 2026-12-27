@@ -1,0 +1,13 @@
+# 見た目の素材
+
+外部の素材は、すべて [Poly Haven](https://polyhaven.com) の CC0（[ライセンス](https://polyhaven.com/license)。商用利用・改変・再配布が可能で、表記は不要）です。リポジトリには縮小したものだけを入れています。
+
+| 名前 | 使っている所 | 出典 | 縮小後の大きさ |
+|---|---|---|---|
+| Laminate Floor 02 | 床 | https://polyhaven.com/a/laminate_floor_02 | 色 1024 px、凹凸 512 px |
+| Beige Wall 001 | 壁 | https://polyhaven.com/a/beige_wall_001 | 512 px |
+| Oak Veneer 01 | 家具の木 | https://polyhaven.com/a/oak_veneer_01 | 512 px |
+| Terlenka | 布、玄関マット | https://polyhaven.com/a/terlenka | 512 px |
+| Unfinished Office | 環境光 | https://polyhaven.com/a/unfinished_office | 512 × 256 px |
+
+家具・壁・床の形は、`Assets/Heyaria/Editor/Look/` のコードで作った自作のものです。
