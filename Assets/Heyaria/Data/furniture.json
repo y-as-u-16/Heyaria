@@ -1,0 +1,13 @@
+{
+  "furniture": [
+    { "id": "bed", "name": "ベッド", "width": 5, "depth": 3 },
+    { "id": "sofa", "name": "ソファ", "width": 6, "depth": 2 },
+    { "id": "table", "name": "テーブル", "width": 4, "depth": 4 },
+    { "id": "fridge", "name": "冷蔵庫", "width": 2, "depth": 2, "tall": true },
+    { "id": "washer", "name": "洗濯機", "width": 2, "depth": 2 },
+    { "id": "rug", "name": "ラグ", "width": 5, "depth": 4, "flat": true, "walkable": true },
+    { "id": "plant", "name": "植物", "width": 1, "depth": 1 },
+    { "id": "lamp", "name": "ランプ", "width": 1, "depth": 1 },
+    { "id": "cushion", "name": "クッション", "width": 1, "depth": 1, "walkable": true }
+  ]
+}

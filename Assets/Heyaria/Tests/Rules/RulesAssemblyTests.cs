@@ -1,21 +1,24 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 
 namespace Heyaria.Rules.Tests
 {
     public class RulesAssemblyTests
     {
+        private static readonly Assembly RulesAssembly = typeof(PlacementRules).Assembly;
+
         [Test]
         public void ルール用アセンブリの名前はHeyariaRulesである()
         {
-            Assert.That(RulesAssembly.Value.GetName().Name, Is.EqualTo("Heyaria.Rules"));
+            Assert.That(RulesAssembly.GetName().Name, Is.EqualTo("Heyaria.Rules"));
         }
 
         [Test]
         public void ルール用アセンブリはUnityを参照しない()
         {
-            var unityReferences = RulesAssembly.Value.GetReferencedAssemblies()
+            var unityReferences = RulesAssembly.GetReferencedAssemblies()
                 .Select(reference => reference.Name)
                 .Where(name => name.StartsWith("Unity", StringComparison.Ordinal));
 

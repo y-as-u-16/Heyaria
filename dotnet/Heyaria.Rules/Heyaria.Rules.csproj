@@ -8,6 +8,8 @@
 
   <ItemGroup>
     <Compile Include="../../Assets/Heyaria/Rules/**/*.cs" LinkBase="Rules" />
+    <!-- Packages/manifest.json の com.unity.nuget.newtonsoft-json 3.2.2 に入っている版と同じにする -->
+    <PackageReference Include="Newtonsoft.Json" Version="[13.0.2]" />
   </ItemGroup>
 
 </Project>
