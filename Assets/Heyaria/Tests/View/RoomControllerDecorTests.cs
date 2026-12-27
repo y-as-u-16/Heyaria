@@ -211,6 +211,23 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 動かしている間に最初に戻してもあとで打ち切られて元の配置に戻らない()
+        {
+            Start(Place("a", Chair, 2, 2));
+            var initial = controller.Layout;
+            controller.AddAccessory(Plant);
+            controller.Select("plant-1");
+            StartDragging("a");
+
+            controller.Replace(initial);
+            controller.CancelDrag();
+
+            Assert.That(controller.Layout, Is.SameAs(initial));
+            Assert.That(controller.SelectedId, Is.Null);
+            Assert.That(controller.DraggedId, Is.Null);
+        }
+
+        [Test]
         public void 何も選んでいなければ色もしまうも回すも何もしない()
         {
             Start(Place("a", Plant, 2, 2));

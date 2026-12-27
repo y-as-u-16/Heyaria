@@ -4,15 +4,18 @@ using System.Linq;
 using Heyaria.Rules;
 using UnityEngine;
 using UnityEngine.UIElements;
+using static Heyaria.View.UiParts;
 
 namespace Heyaria.View
 {
     /// <summary>画面の下（横向きでは右）のパネル。ふだんは足せる小物を並べ、家具を選ぶと色と操作に替わる。</summary>
     internal sealed class DecorPanel
     {
-        private const string HiddenClass = "hidden";
-        private const string LandscapeClass = "landscape";
-        private const long MessageMilliseconds = 2200;
+        /// <summary>横向きのときに、部屋を避ける幅。パネルの幅と余白の合計。</summary>
+        public const float LandscapeWidth = 220f;
+
+        private const long MinMessageMilliseconds = 2200;
+        private const long MessageMillisecondsPerLetter = 110;
 
         private readonly VisualElement root;
         private readonly VisualElement tray;
@@ -68,19 +71,13 @@ namespace Heyaria.View
             message.text = text;
             message.RemoveFromClassList(HiddenClass);
             hidingMessage?.Pause();
-            hidingMessage = message.schedule.Execute(() => message.AddToClassList(HiddenClass)).StartingIn(MessageMilliseconds);
+            hidingMessage = message.schedule.Execute(() => message.AddToClassList(HiddenClass))
+                .StartingIn(Math.Max(MinMessageMilliseconds, text.Length * MessageMillisecondsPerLetter));
         }
 
         /// <param name="insets">切り欠きやホームバーを避ける余白。x は左、y は下、z は右、w は上。</param>
         /// <param name="isLandscape">横向きか。</param>
-        public void Arrange(Vector4 insets, bool isLandscape)
-        {
-            root.style.paddingLeft = insets.x;
-            root.style.paddingBottom = insets.y;
-            root.style.paddingRight = insets.z;
-            root.style.paddingTop = insets.w;
-            root.EnableInClassList(LandscapeClass, isLandscape);
-        }
+        public void Arrange(Vector4 insets, bool isLandscape) => UiParts.Arrange(root, insets, isLandscape);
 
         private void ShowDetail(PlacedFurniture item)
         {
@@ -105,20 +102,6 @@ namespace Heyaria.View
             swatch.AddManipulator(new Clickable(() => PaintRequested?.Invoke(color.Id)));
             Add(swatch, new VisualElement { pickingMode = PickingMode.Ignore }, "decor-swatch-color").style.backgroundColor = color.ToUnity();
             return swatch;
-        }
-
-        private static VisualElement AddButton(VisualElement parent, string text, Action onClick)
-        {
-            var button = Add(parent, new Label(text), "decor-button");
-            button.AddManipulator(new Clickable(onClick));
-            return button;
-        }
-
-        private static T Add<T>(VisualElement parent, T child, params string[] classes) where T : VisualElement
-        {
-            foreach (var name in classes) child.AddToClassList(name);
-            parent.Add(child);
-            return child;
         }
 
         /// <summary>小物 1 種類。上限でも押せるようにして、足せない理由を知らせる。</summary>

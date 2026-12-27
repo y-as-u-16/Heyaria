@@ -204,7 +204,7 @@ namespace Heyaria.View.Tests
         public void 端末の向きを変えたあとでも指のある所へ動く()
         {
             Start(Layout(Place("a", Box, 2, 2)), Landscape);
-            controller.Resize(Portrait);
+            controller.Resize(Portrait, new Rect(Vector2.zero, Portrait));
 
             Drag("a", 2, 1);
 

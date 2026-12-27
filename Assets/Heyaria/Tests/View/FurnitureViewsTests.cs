@@ -77,6 +77,43 @@ namespace Heyaria.View.Tests
             Assert.That(ColorOf("plant-1"), Is.EqualTo(Color.black));
         }
 
+        [Test]
+        public void 画像に写すときは選択の印と赤が消え次のフレームで戻る()
+        {
+            controller = new RoomController(Layout(Place("a", Box, 2, 2), Place("b", Box, 2, 2)), Portrait);
+            controller.Select("a");
+            views.Follow(controller, Frame);
+            Assert.That(GlowOf("a"), Is.GreaterThan(0.9f));
+            var red = ColorOf("a");
+
+            views.Pose(controller.Layout);
+            Assert.That(GlowOf("a"), Is.LessThan(0.9f));
+            Assert.That(ColorOf("a"), Is.Not.EqualTo(red));
+
+            views.Follow(controller, Frame);
+            Assert.That(GlowOf("a"), Is.GreaterThan(0.9f));
+            Assert.That(ColorOf("a"), Is.EqualTo(red));
+        }
+
+        [Test]
+        public void 画像に写すときは降りてくる途中の小物も床に置く()
+        {
+            controller.AddAccessory(Plant);
+            views.Follow(controller, Frame);
+
+            views.Pose(controller.Layout);
+
+            Assert.That(root.Find("plant-1").position.y, Is.EqualTo(0f).Within(0.001f));
+        }
+
+        /// <summary>足元の板の赤み。光る縁取りは 1、ふだんの影はもっと暗い。</summary>
+        private float GlowOf(string id)
+        {
+            var properties = new MaterialPropertyBlock();
+            root.Find(id).Find("Shadow").GetComponent<Renderer>().GetPropertyBlock(properties);
+            return properties.GetColor("_Color").r;
+        }
+
         private Color ColorOf(string id) => root.Find(id).GetComponentsInChildren<Renderer>().First(renderer => renderer.name != "Shadow").sharedMaterials[0].color;
 
         private string[] Names() => root.Cast<Transform>().Select(child => child.name).ToArray();

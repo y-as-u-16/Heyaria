@@ -65,6 +65,18 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 見えている範囲に隠した部品を含めない()
+        {
+            bakedRoom.TryUse(SampleRoom.Layout.Room);
+            var hidden = bakedRoom.GetComponentsInChildren<Renderer>().First(part => part.enabled);
+            var before = bakedRoom.VisibleParts().Count();
+
+            hidden.enabled = false;
+
+            Assert.That(bakedRoom.VisibleParts().Count(), Is.EqualTo(before - 1));
+        }
+
+        [Test]
         public void 行けない窓だけ床に印を出す()
         {
             var room = SampleRoom.Layout.Room;

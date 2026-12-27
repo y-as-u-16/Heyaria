@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Heyaria.Rules;
 using UnityEngine;
@@ -67,6 +68,8 @@ namespace Heyaria.View
                 wall.root.gameObject.SetActive(height > HiddenHeight * 10f || wanted == 1f);
             }
         }
+
+        public IEnumerable<Bounds> VisibleParts() => GetComponentsInChildren<Renderer>().Where(part => part.enabled).Select(part => part.bounds);
 
         /// <summary>カメラから見て部屋の奥にある壁か。手前や真横の壁は、家具を隠すので高くしない。</summary>
         public static bool IsBehindRoom(Vector3 outward, Quaternion cameraRotation)
