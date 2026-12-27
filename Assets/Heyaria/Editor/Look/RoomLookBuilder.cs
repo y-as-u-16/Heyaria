@@ -132,14 +132,6 @@ namespace Heyaria.Editor
         private static void Connect(IReadOnlyList<LookStyle> styles, IReadOnlyList<RoomLook> looks)
         {
             var screen = new SerializedObject(Object.FindAnyObjectByType<RoomScreen>());
-            // RoomScreen を雰囲気の切り替えに対応させるまでのつなぎ
-            if (screen.FindProperty("looks") == null)
-            {
-                screen.FindProperty("furnitureModels").objectReferenceValue = looks[0].Furniture;
-                screen.FindProperty("bakedRoom").objectReferenceValue = Object.FindAnyObjectByType<BakedRoom>();
-                screen.ApplyModifiedPropertiesWithoutUndo();
-                return;
-            }
             screen.FillArray("styleData", styles, (entry, style) => entry.objectReferenceValue = LoadText(style.DataPath));
             screen.FillArray("looks", looks, (entry, look) => entry.objectReferenceValue = look);
             screen.FindProperty("bakedRoom").objectReferenceValue = Object.FindAnyObjectByType<BakedRoom>();

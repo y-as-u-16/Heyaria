@@ -41,15 +41,6 @@ namespace Heyaria.View
             return loaded.Count > 0;
         }
 
-        // RoomScreen を雰囲気の切り替えに対応させるまでのつなぎ
-        public static bool TryLoadTheme(string json, out Theme theme, out string error)
-        {
-            Theme readTheme = null;
-            var isLoaded = TryRead(() => readTheme = RoomDataLoader.LoadStyle(json, new FurnitureCatalog(new Furniture[0])).Theme, out error, json);
-            theme = readTheme;
-            return isLoaded;
-        }
-
         private static bool TryRead(Action read, out string error, params string[] files)
         {
             error = "";

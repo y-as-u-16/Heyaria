@@ -17,6 +17,8 @@ namespace Heyaria.View.Tests
         private VisualElement root;
         private int resets;
         private int shares;
+        private int themePresses;
+        private RoomBar bar;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -31,7 +33,10 @@ namespace Heyaria.View.Tests
             root = document.rootVisualElement;
             resets = 0;
             shares = 0;
-            var bar = new RoomBar(root, new Theme("test", "テストのお題"));
+            themePresses = 0;
+            bar = new RoomBar(root);
+            bar.Show(new Theme("test", "テストのお題"));
+            bar.ThemePressed += () => themePresses++;
             bar.ResetRequested += () => resets++;
             bar.ShareRequested += () => shares++;
             yield return WaitForLayout();
@@ -85,6 +90,25 @@ namespace Heyaria.View.Tests
             Assert.That(root.Q(className: "bar-theme").pickingMode, Is.EqualTo(PickingMode.Position));
         }
 
+        [Test]
+        public void お題を押すと一度だけ知らせる()
+        {
+            Click(root.Q(className: "bar-theme"));
+
+            Assert.That(themePresses, Is.EqualTo(1));
+            Assert.That(shares + resets, Is.Zero);
+        }
+
+        [Test]
+        public void 雰囲気を変えるとお題の名前も変わる()
+        {
+            Assert.That(root.Q<Label>(className: "bar-theme-name").text, Is.EqualTo("テストのお題"));
+
+            bar.Show(new Theme("other", "別のお題"));
+
+            Assert.That(root.Q<Label>(className: "bar-theme-name").text, Is.EqualTo("別のお題"));
+        }
+
         private static IEnumerator WaitForLayout()
         {
             for (var i = 0; i < 3; i++)
@@ -96,9 +120,10 @@ namespace Heyaria.View.Tests
 
         private bool IsAsking() => !root.Q(className: "confirm").ClassListContains("hidden");
 
-        private void Click(string text)
+        private void Click(string text) => Click(root.Query<Label>(className: "decor-button").Where(label => label.text == text).First());
+
+        private static void Click(VisualElement button)
         {
-            var button = root.Query<Label>(className: "decor-button").Where(label => label.text == text).First();
             var press = new Event { type = EventType.MouseDown, mousePosition = button.worldBound.center, clickCount = 1 };
             using (var down = PointerDownEvent.GetPooled(press)) Send(down, button);
             press.type = EventType.MouseUp;

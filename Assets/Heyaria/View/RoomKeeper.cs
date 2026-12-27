@@ -43,9 +43,6 @@ namespace Heyaria.View
             return keptLayout;
         }
 
-        // RoomScreen を雰囲気の切り替えに対応させるまでのつなぎ
-        public RoomLayout Load(RoomLayout initial, FurnitureCatalog catalog, out bool isUnreadable) => Load(initial, catalog, new RoomStyle[0], out isUnreadable);
-
         /// <summary>前に保存したときから変わっていれば保存する。毎フレーム呼んでよい。</summary>
         public void Keep(RoomLayout layout)
         {

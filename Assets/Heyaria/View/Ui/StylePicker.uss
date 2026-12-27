@@ -1,0 +1,55 @@
+.style-cards {
+    flex-direction: row;
+}
+
+.landscape .style-cards {
+    flex-direction: column;
+}
+
+.style-card {
+    flex: 1 1 0;
+    align-items: center;
+    margin: 3px;
+    padding: 5px 5px 8px;
+    border-radius: 14px;
+    border-width: 3px;
+    border-color: rgba(0, 0, 0, 0);
+    background-color: rgb(241, 237, 231);
+}
+
+.landscape .style-card {
+    flex: 0 0 auto;
+}
+
+.style-card:active {
+    background-color: rgb(222, 214, 203);
+}
+
+.style-card.chosen {
+    border-color: rgb(59, 55, 51);
+}
+
+.style-thumbnail {
+    align-self: stretch;
+    height: 124px;
+    margin-bottom: 6px;
+    border-radius: 9px;
+    background-size: cover;
+}
+
+.landscape .style-thumbnail {
+    height: 76px;
+}
+
+.style-name {
+    font-size: 14px;
+    -unity-font-style: bold;
+}
+
+.style-theme {
+    margin-top: 2px;
+    font-size: 11px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    color: rgb(110, 101, 92);
+}

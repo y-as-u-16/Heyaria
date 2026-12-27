@@ -23,13 +23,14 @@ namespace Heyaria.View
 
         [SerializeField] private TextAsset furnitureData;
         [SerializeField] private TextAsset roomData;
-        [SerializeField] private TextAsset themeData;
+        [SerializeField] private TextAsset[] styleData = Array.Empty<TextAsset>();
+        [SerializeField] private RoomLook[] looks = Array.Empty<RoomLook>();
         [SerializeField] private TextAsset licenseData;
         [SerializeField] private Camera viewCamera;
         [SerializeField] private Mesh cube;
         [SerializeField] private Material blockMaterial;
         [SerializeField] private Material shadowMaterial;
-        [SerializeField] private FurnitureModelCatalog furnitureModels;
+        [SerializeField] private Light furnitureLight;
         [SerializeField] private BakedRoom bakedRoom;
         [SerializeField] private UIDocument document;
 
@@ -45,11 +46,13 @@ namespace Heyaria.View
         private IRoomShell shell;
         private FurnitureViews furniture;
         private FurnitureCatalog catalog;
-        private Theme theme;
+        private IReadOnlyList<RoomStyle> styles;
         private DecorPanel panel;
+        private StylePicker picker;
         private RoomBar bar;
         private LicensePage licenses;
         private PhotoSharing sharing;
+        private RoomStyle shownStyle;
         private RoomLayout shownLayout;
         private string shownSelection;
         private RoomProblems shownProblems;
@@ -62,7 +65,7 @@ namespace Heyaria.View
         {
             Application.targetFrameRate = FramesPerSecond;
             if (!RoomLoading.TryLoad(TextOf(furnitureData), TextOf(roomData), out catalog, out initialLayout, out var error)
-                || !RoomLoading.TryLoadTheme(TextOf(themeData), out theme, out error))
+                || !TryLoadStyles(out error))
             {
                 Debug.LogError($"部屋を読み込めませんでした: {error}", this);
                 if (bakedRoom != null) bakedRoom.gameObject.SetActive(false);
@@ -72,7 +75,7 @@ namespace Heyaria.View
             }
 
             keeper = new RoomKeeper(Path.Combine(Application.persistentDataPath, SaveFileName));
-            Build(keeper.Load(initialLayout, catalog, out isSaveUnreadable));
+            Build(keeper.Load(initialLayout.WithStyle(styles[0]), catalog, styles, out isSaveUnreadable));
         }
 
         // UIDocument の中身は、Awake の時点ではまだ無いことがある
@@ -103,19 +106,58 @@ namespace Heyaria.View
 
         private static string TextOf(TextAsset asset) => asset == null ? null : asset.text;
 
+        /// <summary>読めない雰囲気や、見た目を作っていない雰囲気は、選べないようにして遊べるものだけで始める。</summary>
+        private bool TryLoadStyles(out string error)
+        {
+            if (!RoomLoading.TryLoadStyles(styleData.Select(TextOf), catalog, out var loaded, out error)) return false;
+
+            if (error.Length > 0) Debug.LogError($"読めない雰囲気があります: {error}", this);
+            styles = loaded.Where(style => LookOf(style) != null).ToList();
+            if (styles.Count < loaded.Count) Debug.LogError("見た目を作っていない雰囲気があります", this);
+            error = "雰囲気の見た目がありません";
+            return styles.Count > 0;
+        }
+
+        private RoomLook LookOf(RoomStyle style) => looks.FirstOrDefault(look => look != null && look.StyleId == style.Id);
+
         private void Build(RoomLayout layout)
         {
             controller = new RoomController(layout, CurrentScreenSize);
             gestures = new GestureReader(controller, (Screen.dpi > 0f ? Screen.dpi : FallbackDpi) * TapSlopInches);
             uiTouches = new UiTouchFilter(IsOverPanel);
             blocks = new BlockFactory(cube, blockMaterial);
-            builder = new FurnitureBuilder(furnitureModels, blocks, cube, shadowMaterial);
+            Dress(layout.Style);
             shell = CreateShell(layout.Room);
             // 起動した瞬間に、手前の壁が沈む動きを見せない
             shell.Follow(controller.Camera.Rotation, float.PositiveInfinity);
             furniture = new FurnitureViews(layout, builder, transform);
             controller.TurnRefused += furniture.Shake;
             viewCamera.fieldOfView = OrbitCamera.FieldOfView;
+        }
+
+        /// <summary>床と壁と光を雰囲気に合わせ、これから作る家具の見た目を決める。</summary>
+        private void Dress(RoomStyle style)
+        {
+            var look = LookOf(style);
+            if (bakedRoom != null) bakedRoom.Wear(look);
+            look.LightUp(furnitureLight, viewCamera);
+            builder = new FurnitureBuilder(look.Furniture, blocks, cube, shadowMaterial);
+            shownStyle = style;
+        }
+
+        private void ChangeLook(RoomStyle style)
+        {
+            var oldBuilder = builder;
+            Dress(style);
+            furniture.Rebuild(builder);
+            oldBuilder.Dispose();
+            ShowStyle();
+        }
+
+        private void ShowStyle()
+        {
+            bar.Show(shownStyle.Theme);
+            picker.Mark(shownStyle);
         }
 
         private void BuildPanel()
@@ -126,14 +168,31 @@ namespace Heyaria.View
             panel.TurnRequested += controller.TurnSelected;
             panel.PutAwayRequested += controller.PutAwaySelected;
             panel.CloseRequested += controller.Deselect;
-            bar = new RoomBar(document.rootVisualElement, theme);
-            bar.ResetRequested += () => controller.Replace(initialLayout);
+            picker = new StylePicker(document.rootVisualElement, styles.Select(style => (style, LookOf(style).Thumbnail)));
+            picker.Picked += controller.ChangeStyle;
+            bar = new RoomBar(document.rootVisualElement);
+            bar.ThemePressed += ChooseStyle;
+            bar.ResetRequested += () => controller.Replace(initialLayout.WithStyle(controller.Layout.Style));
             bar.ShareRequested += () => StartCoroutine(Share());
             sharing = new PhotoSharing(new DeviceShareSheet(), Path.Combine(Application.temporaryCachePath, PhotoFileName));
-            sharing.Noticed += panel.ShowMessage;
-            keeper.Failed += () => panel.ShowMessage("部屋を保存できませんでした。このまま遊べますが、アプリを閉じると変更が消えることがあります");
+            sharing.Noticed += Tell;
+            keeper.Failed += () => Tell("部屋を保存できませんでした。このまま遊べますが、アプリを閉じると変更が消えることがあります");
+            ShowStyle();
             BuildLicenses();
             if (isSaveUnreadable) StartCoroutine(TellSaveUnreadable());
+        }
+
+        private void ChooseStyle()
+        {
+            controller.Deselect();
+            picker.Show();
+        }
+
+        // 選ぶシートは下のパネルを覆うので、開いたままだと知らせが隠れる
+        private void Tell(string message)
+        {
+            picker.Hide();
+            panel.ShowMessage(message);
         }
 
         private void BuildLicenses()
@@ -171,7 +230,7 @@ namespace Heyaria.View
             byte[] png = null;
             try
             {
-                using var card = new PhotoCard(theme, Application.productName, document.panelSettings, Photograph);
+                using var card = new PhotoCard(shownStyle.Theme, Application.productName, document.panelSettings, Photograph);
                 // 作ったばかりのパネルは、次のフレームで描かれる
                 yield return new WaitForEndOfFrame();
                 yield return new WaitForEndOfFrame();
@@ -228,6 +287,7 @@ namespace Heyaria.View
             var isLandscape = screenSize.x > screenSize.y;
             controller.Resize(screenSize, isLandscape ? AreaBetweenPanels(RuntimePanelUtils.ScreenToPanel(uiPanel, Vector2.one).x) : new Rect(Vector2.zero, screenSize));
             panel.Arrange(insets, isLandscape);
+            picker.Arrange(insets, isLandscape);
             bar.Arrange(insets, isLandscape);
             licenses.Arrange(insets, isLandscape);
         }
@@ -252,6 +312,7 @@ namespace Heyaria.View
 
         private void Draw()
         {
+            if (!ReferenceEquals(shownStyle, controller.Layout.Style)) ChangeLook(controller.Layout.Style);
             viewCamera.transform.SetPositionAndRotation(controller.Camera.Position, controller.Camera.Rotation);
             shell.Follow(controller.Camera.Rotation, Time.deltaTime);
             furniture.Follow(controller, Time.deltaTime);
@@ -260,6 +321,7 @@ namespace Heyaria.View
                 shownLayout = controller.Layout;
                 shownSelection = controller.SelectedId;
                 panel.Show(shownLayout, shownSelection);
+                if (shownSelection != null) picker.Hide();
             }
 
             if (ReferenceEquals(shownProblems, controller.Problems)) return;

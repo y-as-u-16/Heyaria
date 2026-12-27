@@ -1,5 +1,6 @@
 @import url("unity-theme://default");
 @import url("Licenses.uss");
+@import url("StylePicker.uss");
 
 /* 既定の advanced は、起動したときに文字が崩れたり消えたりすることがある（6000.7.1f1 と iOS 26.5 のシミュレータで確認） */
 :root {
@@ -183,6 +184,10 @@
     padding: 8px 14px;
     border-radius: 16px;
     background-color: rgba(255, 255, 255, 0.95);
+}
+
+.bar-theme:active {
+    background-color: rgb(222, 214, 203);
 }
 
 .bar-theme-label {
