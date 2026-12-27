@@ -22,6 +22,8 @@ namespace Heyaria.View
                 fontSize = Mathf.Min(Screen.width, Screen.height) / LinesPerScreenWidth,
                 wordWrap = true,
             };
+            // 既定の白い文字は、明るい背景では読めない
+            style.normal.textColor = Color.black;
             GUI.Label(Screen.safeArea, $"部屋を読み込めませんでした\n\n{detail}", style);
         }
     }

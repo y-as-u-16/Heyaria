@@ -146,7 +146,7 @@ namespace Heyaria.View.Tests
             reader.Read(new[] { Touching(1, 100, 100) });
             reader.Read(new[] { Touching(1, 120, 100) });
             reader.Read(new[] { Touching(1, 130, 100), Touching(2, 300, 100) });
-            reader.Read(new[] { Touching(1, 140, 100), Touching(2, 400, 100) });
+            reader.Read(new[] { Touching(2, 400, 100), Touching(1, 140, 100) });
             reader.Read(new[] { Lifted(1, 140, 100), Touching(2, 400, 100) });
             reader.Read(new[] { Touching(2, 450, 100) });
             reader.Read(new[] { Lifted(2, 450, 100) });

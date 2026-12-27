@@ -39,10 +39,40 @@ namespace Heyaria.View.Tests
         public void 家具をタップすると時計回りに90度回る()
         {
             Start(Layout(Place("a", Sofa, 2, 2)));
+            var refused = new List<string>();
+            controller.TurnRefused += refused.Add;
 
             Tap("a");
 
             Assert.That(controller.Layout.Get("a").Rotation, Is.EqualTo(Rotation.Deg90));
+            Assert.That(refused, Is.Empty);
+        }
+
+        [Test]
+        public void 回して通り道をふさぐと赤くなる()
+        {
+            var layout = Layout(new[] { "#######", "#.....#", "#.....#", "#.....#", "#######" }, new GridPoint(5, 1), Place("a", Sofa, 2, 2));
+            Start(layout);
+            Assert.That(controller.Problems.HasFurniture("a"), Is.False);
+
+            Tap("a");
+
+            Assert.That(controller.Problems.HasFurniture("a"), Is.True);
+        }
+
+        [Test]
+        public void 打ち切られて戻ったら赤い表示も操作の前に戻る()
+        {
+            Start(Layout(Place("a", Box, 2, 2), Place("b", Box, 4, 2)));
+            var to = ToScreen(controller.Camera, TopOf("a") + new Vector3(2f, 0f, 0f), Portrait);
+
+            Read(new Finger(1, ScreenPointOf("a")));
+            Read(new Finger(1, to));
+            Assert.That(controller.Problems.HasFurniture("b"), Is.True);
+            Read(new Finger(1, to, FingerPhase.Canceled));
+
+            Assert.That(controller.Problems.HasFurniture("a"), Is.False);
+            Assert.That(controller.Problems.HasFurniture("b"), Is.False);
         }
 
         [Test]
@@ -100,11 +130,12 @@ namespace Heyaria.View.Tests
         [Test]
         public void 通り道をふさぐと家具と窓が赤くなる()
         {
-            Start(Layout(Place("a", Box, 5, 5), Place("b", Box, 5, 4), Place("c", Box, 2, 2)));
+            Start(Layout(Place("b", Box, 5, 4), Place("a", Box, 5, 5), Place("c", Box, 2, 2)));
 
             Drag("b", 1, 0);
 
             Assert.That(controller.Problems.HasFurniture("b"), Is.True);
+            Assert.That(controller.Problems.HasFurniture("a"), Is.False);
             Assert.That(controller.Problems.HasFurniture("c"), Is.False);
             Assert.That(controller.Problems.HasGoal("window"), Is.True);
         }
@@ -143,12 +174,12 @@ namespace Heyaria.View.Tests
         [Test]
         public void ラグの上の家具に触れるとラグでなく家具をつかむ()
         {
-            Start(Layout(Place("rug", Rug, 2, 2), Place("a", Box, 3, 2)));
+            Start(Layout(Place("a", Box, 3, 2), Place("rug", Rug, 2, 1)));
 
             Drag("a", 0, 2);
 
             Assert.That(PositionOf("a"), Is.EqualTo(new GridPoint(3, 4)));
-            Assert.That(PositionOf("rug"), Is.EqualTo(new GridPoint(2, 2)));
+            Assert.That(PositionOf("rug"), Is.EqualTo(new GridPoint(2, 1)));
         }
 
         private void Start(RoomLayout layout)

@@ -50,7 +50,7 @@ Unity のバッチモードですべてのテストを動かすとき（先に U
 | 家具の無い所をドラッグ | 視点が回る |
 | 2 本指 | 広げると拡大、狭めると縮小、そのまま動かすと見る場所が動く |
 
-- 赤い家具は、壁や家具と重なっているか、通り道をふさいでいる。歩いて行けない窓（水色の床）も赤くなる
+- 赤い家具は、壁や家具と重なっているか、部屋の外に出ているか、通り道をふさいでいる。背の高い家具は、梁の下（濃い色の床）でも赤くなる。歩いて行けない窓（水色の床）も赤くなる
 - 重なる場所で指を離しても、家具は赤いまま残る。いつでも置き直せる
 - 家具の白い帯がある側が正面
 
@@ -68,7 +68,7 @@ Unity のバッチモードですべてのテストを動かすとき（先に U
 ./scripts/build-ios.sh device
 ```
 
-実機用の Xcode プロジェクトができます。Xcode で開き、Unity-iPhone の Signing & Capabilities で「Automatically manage signing」を入れ、自分の Team と Bundle Identifier を選んで実行します。署名の設定は Unity の `ProjectSettings` に書き込みません（公開リポジトリのため）。
+実機用の Xcode プロジェクトができます。Xcode で開き、Unity-iPhone の Signing & Capabilities で「Automatically manage signing」を入れ、自分の Team と Bundle Identifier を選んで実行します。書き出し直すと、Xcode で選んだ設定は消えることがあります。署名の設定は Unity の `ProjectSettings` に書き込みません（公開リポジトリのため）。
 
 ## 部屋と家具のデータ
 

@@ -49,6 +49,18 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
+        public void 行き先を別々の家具でふさいだら両方を返す()
+        {
+            var map = new RoomMap(new[] { "#######", "#.....#", "#######" });
+            var goals = new[] { new PassageGoal("left", "左の窓", new[] { new GridPoint(1, 1) }), new PassageGoal("right", "右の窓", new[] { new GridPoint(5, 1) }) };
+            var room = new Room("test", "テスト", map, 1, new GridPoint(3, 1), goals);
+
+            var blockers = PlacementRules.FindBlockers(Layout(room, Place("a", Box, 2, 1), Place("b", Box, 4, 1)));
+
+            Assert.That(blockers, Is.EquivalentTo(new[] { "a", "b" }));
+        }
+
+        [Test]
         public void またいで歩ける家具は返さない()
         {
             var layout = Layout(Corridor, Place("cushion", Cushion, 2, 1), Place("a", Box, 3, 1));

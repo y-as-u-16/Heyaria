@@ -11,6 +11,8 @@ namespace Heyaria.View
     public sealed class RoomController : IGestureTarget
     {
         private FurnitureDrag drag;
+        private RoomLayout layoutAtPress;
+        private RoomProblems problemsAtPress;
 
         public RoomController(RoomLayout layout, Vector2 screen)
         {
@@ -37,6 +39,8 @@ namespace Heyaria.View
         public bool Press(Vector2 position)
         {
             var item = FurnitureShape.FindHit(Layout.Placements, Camera.RayAt(position), out var point);
+            layoutAtPress = Layout;
+            problemsAtPress = Problems;
             drag = item == null ? null : new FurnitureDrag(item, point, Layout.Room.Map);
             return item != null;
         }
@@ -68,7 +72,8 @@ namespace Heyaria.View
         public void CancelDrag()
         {
             DraggedId = null;
-            Apply(Layout.Move(drag.Id, drag.StartPosition), drag.Id);
+            Layout = layoutAtPress;
+            Problems = problemsAtPress;
         }
 
         public void Orbit(Vector2 movement) => Camera = Camera.Orbited(movement);

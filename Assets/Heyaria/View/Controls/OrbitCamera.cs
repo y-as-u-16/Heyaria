@@ -13,6 +13,8 @@ namespace Heyaria.View
         public const float MinZoom = 0.8f;
         public const float MaxZoom = 5f;
 
+        // これより近いと、低い角度のときにカメラが背の高い家具の中に入る
+        private const float MinDistance = 6f;
         private const float StartPitch = 58f;
         private const float FitMargin = 1.05f;
         private const float DegreesPerScreen = 180f;
@@ -38,9 +40,10 @@ namespace Heyaria.View
             this.pivot = pivot;
             this.yaw = Mathf.Repeat(yaw, 360f);
             this.pitch = Mathf.Clamp(pitch, MinPitch, MaxPitch);
-            this.zoom = Mathf.Clamp(zoom, MinZoom, MaxZoom);
+            var fitDistance = FitDistance();
+            this.zoom = Mathf.Clamp(zoom, MinZoom, Mathf.Min(MaxZoom, fitDistance / MinDistance));
             Rotation = Quaternion.Euler(this.pitch, this.yaw, 0f);
-            Position = pivot - Rotation * Vector3.forward * (FitDistance() / this.zoom);
+            Position = pivot - Rotation * Vector3.forward * (fitDistance / this.zoom);
         }
 
         public Vector3 Position { get; }

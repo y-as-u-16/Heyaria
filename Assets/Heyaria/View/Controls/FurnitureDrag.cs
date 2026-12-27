@@ -24,8 +24,6 @@ namespace Heyaria.View
 
         public string Id { get; }
 
-        public GridPoint StartPosition => start.TopLeft;
-
         public GridPoint Position { get; private set; }
 
         /// <summary>つかんだ場所の高さ。同じ高さの面の上で指を追うと、指と家具がずれない。</summary>

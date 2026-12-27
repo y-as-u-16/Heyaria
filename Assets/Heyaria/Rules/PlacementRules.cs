@@ -24,13 +24,13 @@ namespace Heyaria.Rules
         }
 
         /// <summary>
-        /// 通り道をふさいでいる家具の配置 ID。行けない行き先ごとに、どければ行けるようになる最小の組を選ぶ。
+        /// 通り道をふさいでいる家具の配置 ID。行けない行き先ごとに、すべてどければ行けるようになる、余分な家具の無い組を選ぶ。
         /// 組が何通りもあるときは、<paramref name="lastMovedId"/> の家具を優先して入れる。
         /// </summary>
         public static IReadOnlyList<string> FindBlockers(RoomLayout layout, string lastMovedId = null)
         {
             // 後から戻す家具ほど「戻せない」側に残りやすいので、最後に動かした家具を最後に試す
-            var obstacles = layout.Placements.Where(item => !item.Furniture.IsWalkable).OrderBy(item => item.Id == lastMovedId).ToList();
+            var obstacles = FindObstacles(layout).OrderBy(item => item.Id == lastMovedId).ToList();
             return FindBlockedGoals(layout).SelectMany(goal => FindBlockers(layout.Room, obstacles, goal)).Distinct().ToList().AsReadOnly();
         }
 
@@ -106,9 +106,11 @@ namespace Heyaria.Rules
             }
         }
 
+        private static IEnumerable<PlacedFurniture> FindObstacles(RoomLayout layout) => layout.Placements.Where(item => !item.Furniture.IsWalkable);
+
         private static IEnumerable<PassageGoal> FindBlockedGoals(RoomLayout layout)
         {
-            return FindBlockedGoals(layout.Room, layout.Placements.Where(item => !item.Furniture.IsWalkable));
+            return FindBlockedGoals(layout.Room, FindObstacles(layout));
         }
 
         private static IEnumerable<PassageGoal> FindBlockedGoals(Room room, IEnumerable<PlacedFurniture> obstacles)

@@ -31,6 +31,14 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 画面の向きが変わっても回した向きはそのまま残る()
+        {
+            var camera = new OrbitCamera(Room, Portrait).Orbited(new Vector2(200f, 100f));
+
+            Assert.That(Quaternion.Angle(camera.Resized(Landscape).Rotation, camera.Rotation), Is.LessThan(0.01f));
+        }
+
+        [Test]
         public void 画面の線はUnityのカメラと同じになる()
         {
             var camera = new OrbitCamera(Room, Portrait).Orbited(new Vector2(200f, 100f));
@@ -126,15 +134,29 @@ namespace Heyaria.View.Tests
             Assert.That(far.Position.y, Is.EqualTo(camera.Position.y / OrbitCamera.MinZoom).Within(0.01f));
         }
 
+        [TestCaseSource(nameof(Screens))]
+        public void いちばん近く低くしても背の高い家具より上にいる(Vector2 screen)
+        {
+            var camera = new OrbitCamera(Room, screen).Orbited(new Vector2(0f, 1e6f));
+            var center = screen / 2f;
+
+            var near = camera.Pinched(PairAround(center, 1f), PairAround(center, 100000f));
+
+            var tall = FurnitureShape.HeightOf(new Heyaria.Rules.Furniture("tall", "棚", 1, 1, isTall: true));
+            Assert.That(near.Position.y, Is.GreaterThan(tall + 0.5f));
+        }
+
         [Test]
         public void 二本指で遠くへ動かしても部屋を見失わない()
         {
             var camera = new OrbitCamera(Room, Portrait);
             for (var i = 0; i < 20; i++) camera = camera.Pinched(PairAround(new Vector2(0f, 1300f), 100f), PairAround(new Vector2(1200f, 1300f), 100f));
 
-            camera.TryHitFloor(Portrait / 2f, 0f, out var center);
+            for (var i = 0; i < 20; i++) camera = camera.Pinched(PairAround(new Vector2(600f, 100f), 100f), PairAround(new Vector2(600f, 2500f), 100f));
 
+            Assert.That(camera.TryHitFloor(Portrait / 2f, 0f, out var center), Is.True);
             Assert.That(center.x, Is.InRange(Room.min.x - 0.01f, Room.max.x + 0.01f));
+            Assert.That(center.z, Is.InRange(Room.min.z - 0.01f, Room.max.z + 0.01f));
         }
 
         private static FingerPair PairAround(Vector2 center, float span)
