@@ -20,13 +20,11 @@ namespace Heyaria.Editor
         // ぴったり重ねると、低い壁の切り口が継ぎ目に白い線で見える
         private const float SeamOverlap = 0.004f;
 
-        private static readonly Color CapColor = new Color(0.92f, 0.905f, 0.88f);
-        private static readonly Color BaseboardColor = new Color(0.82f, 0.79f, 0.75f);
-        private static readonly Color GlassColor = new Color(0.78f, 0.9f, 0.98f, 0.45f);
         private static readonly Color BeamColor = new Color(0.25f, 0.18f, 0.12f, 0.28f);
         private static readonly Color BlockedColor = new Color(0.86f, 0.12f, 0.12f, 0.75f);
 
         private readonly RoomPlan plan;
+        private readonly LookStyle style;
         private readonly RoomMeshes meshes;
         private readonly string folder;
         private readonly uint layer;
@@ -36,23 +34,24 @@ namespace Heyaria.Editor
         private readonly Material beam;
         private readonly Material blocked;
 
-        public RoomSceneBuilder(RoomPlan plan, string folder, uint layer)
+        public RoomSceneBuilder(RoomPlan plan, LookStyle style, string folder, uint layer)
         {
             this.plan = plan;
+            this.style = style;
             this.folder = folder;
             this.layer = layer;
             meshes = new RoomMeshes(plan);
-            cap = SaveUnlit("Wall Cap", CapColor);
-            baseboard = SaveUnlit("Baseboard", BaseboardColor);
-            glass = SaveUnlit("Glass", GlassColor);
-            beam = SaveUnlit("Beam Mark", BeamColor);
-            blocked = SaveUnlit("Blocked Mark", BlockedColor);
+            cap = LookAssets.SaveUnlit(style, "Wall Cap", style.Finish.WallCap);
+            baseboard = LookAssets.SaveUnlit(style, "Baseboard", style.Finish.Baseboard);
+            glass = LookAssets.SaveUnlit(style, "Glass", style.Finish.Glass);
+            beam = LookAssets.SaveUnlit("Beam Mark", BeamColor);
+            blocked = LookAssets.SaveUnlit("Blocked Mark", BlockedColor);
         }
 
         public BakedRoom Build(string name)
         {
             var root = new GameObject(name).AddComponent<BakedRoom>();
-            AddBaked("Floor", meshes.Floor(), LookMaterial.Floor, root.transform, hasLightmapUv: true);
+            AddBaked("Floor", meshes.Floor(), style.Finish.Floor, root.transform, hasLightmapUv: true);
             AddWalls("Low Walls", meshes.LowWalls(), root.transform, 0f);
             AddBaseboards(root.transform);
             AddDoormat(root.transform);
@@ -70,6 +69,7 @@ namespace Heyaria.Editor
                 entry.FindPropertyRelative("root").objectReferenceValue = wall.Root;
                 entry.FindPropertyRelative("outward").vector3Value = RoomPlan.OutwardOf(wall.Side);
             });
+            serialized.FillArray("surfaces", root.GetComponentsInChildren<Renderer>(true), (entry, renderer) => entry.objectReferenceValue = renderer);
             serialized.FillArray("goalMarks", marks, (entry, mark) =>
             {
                 entry.FindPropertyRelative("goalId").stringValue = mark.Id;
@@ -95,7 +95,7 @@ namespace Heyaria.Editor
 
         private void AddWalls(string name, WallMeshes walls, Transform parent, float offsetY)
         {
-            AddBaked($"{name} Sides", walls.Sides.ToMesh(name), LookMaterial.Wall, parent, offsetY);
+            AddBaked($"{name} Sides", walls.Sides.ToMesh(name), style.Finish.Wall, parent, offsetY);
             var caps = Add($"{name} Caps", walls.Caps.ToMesh($"{name} Caps"), cap, parent, offsetY);
             RoomBaker.BlockLightOnly(caps);
         }
@@ -135,7 +135,7 @@ namespace Heyaria.Editor
             var bounds = BoardSpace.BoundsOf(new CellRect(plan.Room.Entrance, plan.Room.PassageWidth, plan.Room.PassageWidth), height);
             var draft = new MeshDraft();
             new RoundedBox(bounds.center, bounds.size - new Vector3(margin, 0f, margin) * 2f, 0.02f).AddTo(draft, 0, 1f);
-            AddBaked("Doormat", draft.ToMesh("Doormat"), LookMaterial.Doormat, parent);
+            AddBaked("Doormat", draft.ToMesh("Doormat"), style.Finish.Doormat, parent);
         }
 
         private void AddWindow(WindowOpening window, Transform parent, float bottom, float top, float offsetY)
@@ -157,7 +157,7 @@ namespace Heyaria.Editor
             var rail = isUpper ? top - FrameThickness / 2f : bottom + FrameThickness / 2f;
             frame.AddFlatBox(At(middle, rail), Size(length, FrameThickness, 0.3f), 1f);
             var part = isUpper ? "Upper" : "Lower";
-            var frameObject = AddBaked($"Window {window.GoalId} {part}", frame.ToMesh($"Window {window.GoalId} {part}"), LookMaterial.WindowFrame, parent, offsetY);
+            var frameObject = AddBaked($"Window {window.GoalId} {part}", frame.ToMesh($"Window {window.GoalId} {part}"), style.Finish.WindowFrame, parent, offsetY);
 
             var pane = new MeshDraft();
             pane.AddFlatBox(At(middle, (bottom + top) / 2f), Size(length - FrameThickness, top - bottom, 0.02f), 1f);
@@ -187,7 +187,7 @@ namespace Heyaria.Editor
         private Renderer AddBaked(string name, Mesh mesh, LookMaterial material, Transform parent, float offsetY = 0f, bool hasLightmapUv = false)
         {
             if (!hasLightmapUv) AddLightmapUv(mesh);
-            var renderer = Add(name, mesh, LookAssets.Load(material), parent, offsetY);
+            var renderer = Add(name, mesh, LookAssets.Load(style, material), parent, offsetY);
             GameObjectUtility.SetStaticEditorFlags(renderer.gameObject, StaticEditorFlags.ContributeGI);
             return renderer;
         }
@@ -211,23 +211,6 @@ namespace Heyaria.Editor
             renderer.renderingLayerMask = layer;
             renderer.shadowCastingMode = ShadowCastingMode.On;
             return renderer;
-        }
-
-        private static Material SaveUnlit(string name, Color color)
-        {
-            var material = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = name, color = color };
-            if (color.a < 1f)
-            {
-                material.SetFloat("_Surface", 1f);
-                material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-                material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-                material.SetFloat("_ZWrite", 0f);
-                material.SetOverrideTag("RenderType", "Transparent");
-                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                material.renderQueue = (int)RenderQueue.Transparent;
-            }
-
-            return LookAssets.Save(material, $"{LookAssets.Root}/Materials/{name}.mat");
         }
     }
 }

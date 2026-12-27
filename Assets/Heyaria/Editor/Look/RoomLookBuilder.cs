@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Heyaria.Rules;
 using Heyaria.View;
@@ -7,6 +8,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 
 namespace Heyaria.Editor
 {
@@ -32,34 +34,61 @@ namespace Heyaria.Editor
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
-            var plan = new RoomPlan(LoadRoom());
-            LookAssets.CreateMaterials();
-            var catalog = SaveFurniture();
+            var catalog = RoomDataLoader.LoadCatalog(LoadText(FurniturePath).text);
+            var layout = RoomDataLoader.LoadRoom(LoadText(RoomPath).text, catalog);
+            var plan = new RoomPlan(layout.Room);
+            LookAssets.ImportTextures();
+            LookAssets.Save(new Material(Shader.Find("Heyaria/Contact Shadow")), LookAssets.ContactShadowPath);
             var scene = EditorSceneManager.OpenScene(ScenePath);
-            foreach (var old in scene.GetRootGameObjects().Where(root => root.name == RootName || root.name == LightName || root.name == "Directional Light"))
+            var styles = LookStyle.All();
+            // 最後に焼き込んだものがシーンに残るので、最初に見せる雰囲気（一覧の先頭）を最後にする
+            var looks = styles.Reverse().Select(style => Bake(scene, plan, style, isLast: style == styles[0])).Reverse().ToList();
+            Connect(styles, looks);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+
+            for (var i = 0; i < styles.Count; i++) SaveThumbnail(layout.WithStyle(RoomDataLoader.LoadStyle(LoadText(styles[i].DataPath).text, catalog)), looks[i], FolderOf(styles[i]));
+            AssetDatabase.SaveAssets();
+            // 絵を写すために着せ替えたシーンは、保存せずに開き直す
+            EditorSceneManager.OpenScene(ScenePath);
+        }
+
+        private static RoomLook Bake(Scene scene, RoomPlan plan, LookStyle style, bool isLast)
+        {
+            foreach (var old in scene.GetRootGameObjects().Where(root => root.name == RootName || root.name == LightName))
             {
                 Object.DestroyImmediate(old);
             }
 
-            var bakedRoom = new RoomSceneBuilder(plan, RoomFolder, RoomLayer).Build(RootName);
-            CreateFurnitureLight();
-            RoomBaker.Bake(plan, bakedRoom.transform, $"{RoomFolder}/Lighting.lighting");
-            Connect(catalog, bakedRoom);
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene);
-            AssetDatabase.SaveAssets();
+            LookAssets.CreateMaterials(style);
+            var furniture = SaveFurniture(style);
+            var bakedRoom = new RoomSceneBuilder(plan, style, RoomFolder, RoomLayer).Build(RootName);
+            var light = CreateFurnitureLight();
+            RoomBaker.Bake(plan, style, bakedRoom.transform, $"{RoomFolder}/Lighting.lighting");
+            var look = RoomLookSaver.Save(style, bakedRoom, furniture, FolderOf(style), isLast);
+            look.LightUp(light, Camera.main);
+            return look;
         }
 
-        private static Room LoadRoom()
+        private static void SaveThumbnail(RoomLayout layout, RoomLook look, string folder)
         {
-            var catalog = RoomDataLoader.LoadCatalog(AssetDatabase.LoadAssetAtPath<TextAsset>(FurniturePath).text);
-            return RoomDataLoader.LoadRoom(AssetDatabase.LoadAssetAtPath<TextAsset>(RoomPath).text, catalog).Room;
+            LookThumbnail.Save(layout, Object.FindAnyObjectByType<BakedRoom>(), look, FindFurnitureLight(), folder);
         }
 
-        private static FurnitureModelCatalog SaveFurniture()
+        private static string FolderOf(LookStyle style) => $"{RoomFolder}/{style.Name}";
+
+        private static TextAsset LoadText(string path)
         {
-            var prefabs = FurnitureRecipe.All.Select(recipe => (recipe.FurnitureId, Model: SavePrefab(recipe))).ToList();
-            var catalog = LookAssets.Save(ScriptableObject.CreateInstance<FurnitureModelCatalog>(), $"{LookAssets.Root}/Furniture/FurnitureModels.asset");
+            var text = AssetDatabase.LoadAssetAtPath<TextAsset>(path);
+            return text != null ? text : throw new FileNotFoundException("データのファイルがありません", path);
+        }
+
+        private static Light FindFurnitureLight() => GameObject.Find(LightName).GetComponent<Light>();
+
+        private static FurnitureModelCatalog SaveFurniture(LookStyle style)
+        {
+            var prefabs = style.Furniture.Select(recipe => (recipe.FurnitureId, Model: SavePrefab(style, recipe))).ToList();
+            var catalog = LookAssets.Save(ScriptableObject.CreateInstance<FurnitureModelCatalog>(), $"{style.Folder}/Furniture/FurnitureModels.asset");
             var serialized = new SerializedObject(catalog);
             serialized.FillArray("entries", prefabs, (entry, prefab) =>
             {
@@ -70,14 +99,14 @@ namespace Heyaria.Editor
             return catalog;
         }
 
-        private static FurnitureModel SavePrefab(FurnitureRecipe recipe)
+        private static FurnitureModel SavePrefab(LookStyle style, FurnitureRecipe recipe)
         {
-            var folder = $"{LookAssets.Root}/Furniture";
+            var folder = $"{style.Folder}/Furniture";
             var mesh = LookAssets.Save(recipe.ToMesh(), $"{folder}/{recipe.FurnitureId}.asset");
             var root = new GameObject(recipe.FurnitureId, typeof(MeshFilter), typeof(MeshRenderer), typeof(FurnitureModel));
             root.GetComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = root.GetComponent<MeshRenderer>();
-            renderer.sharedMaterials = recipe.Materials.Select(LookAssets.Load).ToArray();
+            renderer.sharedMaterials = recipe.Materials.Select(material => LookAssets.Load(style, material)).ToArray();
             renderer.renderingLayerMask = RoomLayer | FurnitureLayer;
             var model = new SerializedObject(root.GetComponent<FurnitureModel>());
             model.FindProperty("body").objectReferenceValue = renderer;
@@ -89,26 +118,33 @@ namespace Heyaria.Editor
             return prefab.GetComponent<FurnitureModel>();
         }
 
-        private static void CreateFurnitureLight()
+        private static Light CreateFurnitureLight()
         {
             var light = new GameObject(LightName, typeof(Light)).GetComponent<Light>();
             light.type = LightType.Directional;
             light.lightmapBakeType = LightmapBakeType.Realtime;
-            light.transform.rotation = RoomBaker.SunRotation;
-            light.color = RoomBaker.SunColor;
-            light.intensity = 0.55f;
             // 床と壁はこの光を受けないので影が出ない。足元の影は影の板で描く
             light.shadows = LightShadows.None;
             light.GetUniversalAdditionalLightData().renderingLayers = FurnitureLayer;
+            return light;
         }
 
-        private static void Connect(FurnitureModelCatalog catalog, BakedRoom bakedRoom)
+        private static void Connect(IReadOnlyList<LookStyle> styles, IReadOnlyList<RoomLook> looks)
         {
             var screen = new SerializedObject(Object.FindAnyObjectByType<RoomScreen>());
-            screen.FindProperty("furnitureModels").objectReferenceValue = catalog;
-            screen.FindProperty("bakedRoom").objectReferenceValue = bakedRoom;
-            screen.FindProperty("shadowMaterial").objectReferenceValue = LookAssets.Save(
-                new Material(Shader.Find("Heyaria/Contact Shadow")), $"{LookAssets.Root}/Materials/Contact Shadow.mat");
+            // RoomScreen を雰囲気の切り替えに対応させるまでのつなぎ
+            if (screen.FindProperty("looks") == null)
+            {
+                screen.FindProperty("furnitureModels").objectReferenceValue = looks[0].Furniture;
+                screen.FindProperty("bakedRoom").objectReferenceValue = Object.FindAnyObjectByType<BakedRoom>();
+                screen.ApplyModifiedPropertiesWithoutUndo();
+                return;
+            }
+            screen.FillArray("styleData", styles, (entry, style) => entry.objectReferenceValue = LoadText(style.DataPath));
+            screen.FillArray("looks", looks, (entry, look) => entry.objectReferenceValue = look);
+            screen.FindProperty("bakedRoom").objectReferenceValue = Object.FindAnyObjectByType<BakedRoom>();
+            screen.FindProperty("furnitureLight").objectReferenceValue = FindFurnitureLight();
+            screen.FindProperty("shadowMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(LookAssets.ContactShadowPath);
             screen.ApplyModifiedPropertiesWithoutUndo();
         }
     }

@@ -21,11 +21,16 @@ namespace Heyaria.Rules
         }
 
         /// <exception cref="RoomDataException">JSON が壊れているか、値がおかしい。</exception>
-        public static Theme LoadTheme(string json)
+        public static RoomStyle LoadStyle(string json, FurnitureCatalog catalog)
         {
+            if (catalog == null) throw new ArgumentNullException(nameof(catalog));
+
             var root = JsonObjectReader.Parse(json);
-            root.RejectUnknown("id", "name");
-            return new Theme(root.Text("id"), root.Text("name"));
+            root.RejectUnknown("id", "name", "theme", "colors");
+            var theme = ReadTheme(root.Object("theme"));
+            var colors = root.OptionalObjects("colors").Select(item => ReadStyleColor(item, catalog)).ToList();
+            var colorByFurniture = root.Build(() => UniqueIds.ToDictionary(colors, color => color.FurnitureId, "colors", "furniture"));
+            return new RoomStyle(root.Text("id"), root.Text("name"), theme, colorByFurniture.ToDictionary(pair => pair.Key, pair => pair.Value.Color));
         }
 
         /// <summary>部屋と、最初に置いてある家具を読む。家具が重なっていてもエラーにはしない。</summary>
@@ -70,6 +75,27 @@ namespace Heyaria.Rules
             return colorsById.TryGetValue(id, out var color) ? color : throw item.Error("colors", $"知らない色 ID \"{id}\" です");
         }
 
+        private static Theme ReadTheme(JsonObjectReader item)
+        {
+            item.RejectUnknown("id", "name");
+            return new Theme(item.Text("id"), item.Text("name"));
+        }
+
+        private static (string FurnitureId, FurnitureColor Color) ReadStyleColor(JsonObjectReader item, FurnitureCatalog catalog)
+        {
+            item.RejectUnknown("furniture", "color");
+            var furniture = FindFurniture(item, catalog);
+            var colorId = item.Text("color");
+            var color = furniture.Colors.FirstOrDefault(choice => choice.Id == colorId);
+            return color != null ? (furniture.Id, color) : throw item.Error("color", $"家具 \"{furniture.Id}\" に色 \"{colorId}\" はありません");
+        }
+
+        private static Furniture FindFurniture(JsonObjectReader item, FurnitureCatalog catalog)
+        {
+            var id = item.Text("furniture");
+            return catalog.TryGet(id, out var furniture) ? furniture : throw item.Error("furniture", $"知らない家具 ID \"{id}\" です");
+        }
+
         private static Room ReadRoom(JsonObjectReader root)
         {
             var id = root.Text("id");
@@ -94,9 +120,7 @@ namespace Heyaria.Rules
         private static PlacedFurniture ReadPlacement(JsonObjectReader item, FurnitureCatalog catalog)
         {
             item.RejectUnknown("id", "furniture", "x", "y", "rotation");
-            var furnitureId = item.Text("furniture");
-            if (!catalog.TryGet(furnitureId, out var furniture)) throw item.Error("furniture", $"知らない家具 ID \"{furnitureId}\" です");
-
+            var furniture = FindFurniture(item, catalog);
             return new PlacedFurniture(item.Text("id"), furniture, new GridPoint(item.Integer("x"), item.Integer("y")), ReadRotation(item));
         }
 

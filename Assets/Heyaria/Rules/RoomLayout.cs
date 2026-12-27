@@ -12,14 +12,21 @@ namespace Heyaria.Rules
     {
         private readonly Dictionary<string, PlacedFurniture> byId;
 
-        public RoomLayout(Room room, IEnumerable<PlacedFurniture> placements)
+        /// <param name="room">部屋。</param>
+        /// <param name="placements">置いた家具。色を選んでいないものは、雰囲気に合う色になる。</param>
+        /// <param name="style">雰囲気。決めていなければ null。</param>
+        public RoomLayout(Room room, IEnumerable<PlacedFurniture> placements, RoomStyle style = null)
         {
             Room = room;
-            Placements = placements.ToList().AsReadOnly();
+            Style = style;
+            Placements = (style == null ? placements : placements.Select(item => item.DressedFor(style))).ToList().AsReadOnly();
             byId = UniqueIds.ToDictionary(Placements, item => item.Id, "placements");
         }
 
         public Room Room { get; }
+
+        /// <summary>雰囲気。決めていなければ null。</summary>
+        public RoomStyle Style { get; }
 
         public IReadOnlyList<PlacedFurniture> Placements { get; }
 
@@ -39,13 +46,16 @@ namespace Heyaria.Rules
         /// <exception cref="ArgumentException">その ID の家具を置いていないか、その家具では選べない色。</exception>
         public RoomLayout Paint(string id, string colorId) => Replace(Get(id).Painted(colorId));
 
-        internal RoomLayout Add(PlacedFurniture item) => new RoomLayout(Room, Placements.Append(item));
+        /// <summary>雰囲気だけを変える。家具の位置と向き、選んだ色は変わらない。</summary>
+        public RoomLayout WithStyle(RoomStyle style) => new RoomLayout(Room, Placements, style);
 
-        internal RoomLayout Remove(string id) => new RoomLayout(Room, Placements.Where(item => item.Id != id));
+        internal RoomLayout Add(PlacedFurniture item) => new RoomLayout(Room, Placements.Append(item), Style);
+
+        internal RoomLayout Remove(string id) => new RoomLayout(Room, Placements.Where(item => item.Id != id), Style);
 
         private RoomLayout Replace(PlacedFurniture changed)
         {
-            return new RoomLayout(Room, Placements.Select(item => item.Id == changed.Id ? changed : item));
+            return new RoomLayout(Room, Placements.Select(item => item.Id == changed.Id ? changed : item), Style);
         }
     }
 }

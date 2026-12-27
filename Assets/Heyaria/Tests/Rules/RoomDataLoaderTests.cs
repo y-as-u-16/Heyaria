@@ -52,22 +52,6 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
-        public void お題を読める()
-        {
-            var theme = RoomDataLoader.LoadTheme("{ \"id\": \"nordic\", \"name\": \"北欧風\" }");
-
-            Assert.That(theme.Id, Is.EqualTo("nordic"));
-            Assert.That(theme.Name, Is.EqualTo("北欧風"));
-        }
-
-        [TestCase("{ \"id\": \"nordic\" }", "name")]
-        [TestCase("{ \"id\": \"nordic\", \"name\": \"北欧風\", \"nmae\": \"\" }", "nmae")]
-        public void お題の書き間違いは場所が分かるエラーにする(string json, string expected)
-        {
-            AssertMessage(Assert.Throws<RoomDataException>(() => RoomDataLoader.LoadTheme(json)), new[] { expected });
-        }
-
-        [Test]
         public void 家具の一覧を読める()
         {
             var catalog = RoomDataLoader.LoadCatalog(CatalogJson);

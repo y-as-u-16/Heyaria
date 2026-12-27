@@ -50,7 +50,7 @@ namespace Heyaria.Editor
             foreach (var cells in blocks)
             {
                 var corner = new Vector3(cells.TopLeft.X, 0f, -(cells.TopLeft.Y + cells.Depth));
-                draft.AddFlatQuad(0, corner, Vector3.right * cells.Width, Vector3.forward * cells.Depth, LookPattern.Floor.Size);
+                draft.AddFlatQuad(0, corner, Vector3.right * cells.Width, Vector3.forward * cells.Depth, LookPattern.FloorSize);
             }
 
             var mesh = draft.ToMesh("Floor");
@@ -125,14 +125,14 @@ namespace Heyaria.Editor
                             if (Solid(di, dj, 0)) return;
 
                             var draft = IsInsideWall(Middle(xs, i + di), Middle(ys, j + dj), Middle(heights, k)) ? caps : sides;
-                            draft.AddFlatQuad(0, corner, right, up, LookPattern.Wall.Size);
+                            draft.AddFlatQuad(0, corner, right, up, LookPattern.WallSize);
                         }
 
                         AddSide(-1, 0, min + deep, -deep);
                         AddSide(1, 0, min + across, deep);
                         AddSide(0, 1, min, across);
                         AddSide(0, -1, max - up, -across);
-                        if (!Solid(0, 0, 1) && !IsFloorSurface(min, max)) caps.AddFlatQuad(0, min + up, across, deep, LookPattern.Wall.Size);
+                        if (!Solid(0, 0, 1) && !IsFloorSurface(min, max)) caps.AddFlatQuad(0, min + up, across, deep, LookPattern.WallSize);
                     }
                 }
             }

@@ -23,9 +23,8 @@ namespace Heyaria.View.Tests
         {
             root = new GameObject("Room").transform;
             material = new Material(Shader.Find("Heyaria/Contact Shadow"));
-            var cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             controller = new RoomController(Layout(Place("a", Box, 2, 2)), Portrait);
-            views = new FurnitureViews(controller.Layout, new FurnitureBuilder(null, new BlockFactory(cube, material), cube, material), root);
+            views = new FurnitureViews(controller.Layout, CreateBuilder(), root);
         }
 
         [TearDown]
@@ -104,6 +103,37 @@ namespace Heyaria.View.Tests
             views.Pose(controller.Layout);
 
             Assert.That(root.Find("plant-1").position.y, Is.EqualTo(0f).Within(0.001f));
+        }
+
+        [Test]
+        public void 見た目を作り直しても位置と色と選択と赤が残る()
+        {
+            controller = new RoomController(Layout(Place("a", Box, 2, 2), Place("b", Box, 2, 2)), Portrait);
+            controller.AddAccessory(Plant);
+            controller.Select("plant-1");
+            controller.PaintSelected("black");
+            controller.Select("a");
+            for (var i = 0; i < 120; i++) views.Follow(controller, Frame);
+            var before = Names().Select(name => (name, root.Find(name).position, ColorOf(name))).ToArray();
+
+            views.Rebuild(CreateBuilder());
+            views.Follow(controller, Frame);
+
+            var after = Names().Select(name => (name, root.Find(name).position, ColorOf(name))).ToArray();
+            Assert.That(after.Select(item => item.name), Is.EqualTo(before.Select(item => item.name)));
+            for (var i = 0; i < after.Length; i++)
+            {
+                Assert.That(Vector3.Distance(after[i].position, before[i].position), Is.LessThan(0.01f), "降りてくる動きを見せない");
+                Assert.That(after[i].Item3, Is.EqualTo(before[i].Item3));
+            }
+
+            Assert.That(GlowOf("a"), Is.GreaterThan(0.9f));
+        }
+
+        private FurnitureBuilder CreateBuilder()
+        {
+            var cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            return new FurnitureBuilder(null, new BlockFactory(cube, material), cube, material);
         }
 
         /// <summary>足元の板の赤み。光る縁取りは 1、ふだんの影はもっと暗い。</summary>

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Heyaria.Rules;
 using NUnit.Framework;
@@ -13,6 +14,8 @@ namespace Heyaria.View.Tests
         private static readonly FurnitureColor Black = new FurnitureColor("black", "ブラック", "#000000");
         private static readonly Furniture Chair = new Furniture("chair", "いす", 2, 1, colors: new[] { White, Black });
         private static readonly Furniture Plant = new Furniture("plant", "植物", 1, 1, limit: 2, colors: new[] { White, Black });
+
+        private static readonly RoomStyle Dark = new RoomStyle("dark", "暗い", new Theme("dark", "暗い部屋"), new Dictionary<string, FurnitureColor> { ["chair"] = Black });
 
         private RoomController controller;
 
@@ -236,6 +239,51 @@ namespace Heyaria.View.Tests
             controller.PaintSelected("black");
             controller.TurnSelected();
             controller.PutAwaySelected();
+
+            Assert.That(controller.Layout, Is.SameAs(before));
+        }
+
+        [Test]
+        public void 雰囲気を変えても配置と視点と選んだ家具は変わらない()
+        {
+            Start(Place("a", Chair, 2, 2), Place("b", Chair, 2, 4));
+            Tap("a");
+            controller.PaintSelected("white");
+            var (camera, problems) = (controller.Camera, controller.Problems);
+
+            controller.ChangeStyle(Dark);
+
+            Assert.That(controller.SelectedId, Is.EqualTo("a"));
+            Assert.That(controller.Camera, Is.SameAs(camera));
+            Assert.That(controller.Problems, Is.SameAs(problems));
+            Assert.That(controller.Layout.Get("a").Color, Is.SameAs(White), "選んだ色は残る");
+            Assert.That(controller.Layout.Get("b").Color, Is.SameAs(Black));
+        }
+
+        [Test]
+        public void 動かしている途中で雰囲気を変えるとその場に置いて続きは動かさない()
+        {
+            Start(Place("a", Chair, 2, 2));
+            StartDragging("a");
+            var position = controller.Layout.Get("a").Position;
+
+            controller.ChangeStyle(Dark);
+            controller.DragTo(PointOf("a") + new Vector2(-300f, 0f));
+            controller.CancelDrag();
+
+            Assert.That(controller.DraggedId, Is.Null);
+            Assert.That(controller.Layout.Get("a").Position, Is.EqualTo(position));
+            Assert.That(controller.Layout.Style, Is.SameAs(Dark), "指を離しても前の雰囲気に戻らない");
+        }
+
+        [Test]
+        public void 今と同じ雰囲気を選んでも何も変わらない()
+        {
+            Start(Place("a", Chair, 2, 2));
+            controller.ChangeStyle(Dark);
+            var before = controller.Layout;
+
+            controller.ChangeStyle(Dark);
 
             Assert.That(controller.Layout, Is.SameAs(before));
         }

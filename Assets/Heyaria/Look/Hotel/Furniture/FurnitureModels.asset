@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecb79be71ec34703a1ad4a0495eb11e, type: 3}
+  m_Name: FurnitureModels
+  m_EditorClassIdentifier: Heyaria.View::Heyaria.View.FurnitureModelCatalog
+  entries:
+  - furnitureId: bed
+    model: {fileID: 1509973101720943440, guid: 1a9a34bf314ad4f76b7bd131342e5c54, type: 3}
+  - furnitureId: sofa
+    model: {fileID: 4073595470238196745, guid: b0492db168c464442b74cffb63ad47f6, type: 3}
+  - furnitureId: table
+    model: {fileID: 2825373533030325645, guid: 870e82b7e4d84470d956fd7c65c16626, type: 3}
+  - furnitureId: fridge
+    model: {fileID: 598968412208959609, guid: efe66bc52db2843829a33d47a8a853db, type: 3}
+  - furnitureId: rug
+    model: {fileID: 8705430836865826325, guid: 387591c6cbe6d4af5a9ecba785b2ae0f, type: 3}
+  - furnitureId: plant
+    model: {fileID: 1043399551400514248, guid: 879d72165d5d94c2f928105c8f175fbe, type: 3}
+  - furnitureId: lamp
+    model: {fileID: 4209887143966109800, guid: d417f7503eac142d3b7d4501a5fc90f0, type: 3}
+  - furnitureId: cushion
+    model: {fileID: 5265108218073563034, guid: 3e0f8593e31df43ae9faa3b2fdd3e8c4, type: 3}

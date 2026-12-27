@@ -53,6 +53,20 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 選んだ雰囲気から始まり選んだ色も残る()
+        {
+            var keeper = new RoomKeeper(path);
+            var hotel = SampleRoom.Styles[1];
+            keeper.Keep(Load(keeper, SampleRoom.Layout, out _).Paint("sofa-1", "blue").WithStyle(hotel));
+
+            var restored = Load(new RoomKeeper(path), SampleRoom.Layout, out _);
+
+            Assert.That(restored.Style, Is.SameAs(hotel));
+            Assert.That(restored.Get("sofa-1").Color.Id, Is.EqualTo("blue"));
+            Assert.That(restored.Get("bed-1").Color.Id, Is.EqualTo("charcoal"));
+        }
+
+        [Test]
         public void 変わっていなければ書かない()
         {
             var keeper = new RoomKeeper(path);
@@ -152,7 +166,7 @@ namespace Heyaria.View.Tests
 
         private static RoomLayout Load(RoomKeeper keeper, RoomLayout initial, out bool isUnreadable)
         {
-            return keeper.Load(initial, SampleRoom.Catalog, out isUnreadable);
+            return keeper.Load(initial, SampleRoom.Catalog, SampleRoom.Styles, out isUnreadable);
         }
     }
 }

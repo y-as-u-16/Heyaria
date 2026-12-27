@@ -8,9 +8,10 @@ using UnityEngine;
 
 namespace Heyaria.View.Tests
 {
+    [TestFixture("nordic")]
+    [TestFixture("hotel")]
     public class FurnitureLookTests
     {
-        private const string CatalogPath = "Assets/Heyaria/Look/Furniture/FurnitureModels.asset";
         private const string CubePath = "Cube.fbx";
         private const float Tolerance = 0.001f;
         private const int MaxTriangles = 10000;
@@ -18,10 +19,13 @@ namespace Heyaria.View.Tests
         // ベッドのヘッドボードは手前から奥まであるので、前後を比べるときは除く
         private const float HeadboardEdge = -2f;
 
+        private readonly LookStyle style;
         private readonly List<Object> created = new List<Object>();
         private FurnitureModelCatalog models;
 
-        private static IEnumerable<Furniture> Kinds => SampleRoom.Catalog.Furniture.Where(kind => LoadModels().Find(kind.Id) != null);
+        public FurnitureLookTests(string styleId) => style = LookStyle.All().Single(item => item.Id == styleId);
+
+        private static IEnumerable<Furniture> Kinds => SampleRoom.Catalog.Furniture.Where(kind => kind.Id != "washer");
 
         [SetUp]
         public void SetUp() => models = LoadModels();
@@ -130,7 +134,7 @@ namespace Heyaria.View.Tests
         [Test]
         public void 作り直し忘れが無い()
         {
-            foreach (var recipe in FurnitureRecipe.All)
+            foreach (var recipe in style.Furniture)
             {
                 var made = recipe.ToMesh();
                 created.Add(made);
@@ -277,7 +281,7 @@ namespace Heyaria.View.Tests
 
         private Mesh MeshOf(string id) => models.Find(id).GetComponent<MeshFilter>().sharedMesh;
 
-        private static FurnitureModelCatalog LoadModels() => AssetDatabase.LoadAssetAtPath<FurnitureModelCatalog>(CatalogPath);
+        private FurnitureModelCatalog LoadModels() => AssetDatabase.LoadAssetAtPath<FurnitureModelCatalog>($"{style.Folder}/Furniture/FurnitureModels.asset");
 
         private static float HighestAt(Mesh mesh, int slot, bool back)
         {
@@ -290,7 +294,7 @@ namespace Heyaria.View.Tests
         private static bool IsHandleInFront(Mesh mesh)
         {
             var vertices = mesh.vertices;
-            float FrontOf(int slot) => mesh.GetIndices(slot).Select(index => vertices[index]).Where(p => p.y < 1.35f).Min(p => p.z);
+            float FrontOf(int slot) => mesh.GetIndices(slot).Select(index => vertices[index]).Where(p => p.y < 1.25f).Min(p => p.z);
             return FrontOf(1) < FrontOf(0);
         }
 

@@ -109,6 +109,15 @@ namespace Heyaria.View
             Layout = Layout.Paint(SelectedId, colorId);
         }
 
+        /// <summary>雰囲気を変える。家具の配置も、選んでいる家具も、視点も変えない。</summary>
+        public void ChangeStyle(RoomStyle style)
+        {
+            if (Layout.Style == style) return;
+
+            LetGo();
+            Layout = Layout.WithStyle(style);
+        }
+
         /// <summary>選んでいる小物をしまう。</summary>
         public void PutAwaySelected()
         {

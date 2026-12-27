@@ -53,6 +53,16 @@ namespace Heyaria.Rules.Tests
             Assert.That(catalog.Furniture.Where(item => item.Id != "washer").Select(item => item.Colors.Count), Is.All.EqualTo(5));
         }
 
+        [TestCase("nordic.json", "北欧風", "北欧風のくつろげる部屋")]
+        [TestCase("hotel.json", "ホテル風", "ホテルのような落ち着く部屋")]
+        public void アプリに入っている雰囲気を読める(string file, string name, string theme)
+        {
+            var style = RoomDataLoader.LoadStyle(ReadData(Path.Combine("Styles", file)), RoomDataLoader.LoadCatalog(ReadData("furniture.json")));
+
+            Assert.That(style.Name, Is.EqualTo(name));
+            Assert.That(style.Theme.Name, Is.EqualTo(theme));
+        }
+
         [TestCase("1ldk-a.json")]
         [TestCase("1ldk-b.json")]
         public void サンプルの部屋には小物を上限まで足せて赤くならない(string room)

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Heyaria.Rules;
 using UnityEditor;
 using UnityEngine;
@@ -9,7 +11,11 @@ namespace Heyaria.View.Tests
     {
         private const string FurniturePath = "Assets/Heyaria/Data/furniture.json";
 
-        public static FurnitureCatalog Catalog => RoomDataLoader.LoadCatalog(TextAt(FurniturePath));
+        public static FurnitureCatalog Catalog { get; } = RoomDataLoader.LoadCatalog(TextAt(FurniturePath));
+
+        /// <summary>北欧風、ホテル風の順。</summary>
+        public static IReadOnlyList<RoomStyle> Styles { get; } = new[] { "nordic", "hotel" }
+            .Select(id => RoomDataLoader.LoadStyle(TextAt($"Assets/Heyaria/Data/Styles/{id}.json"), Catalog)).ToList();
 
         public static RoomLayout Layout
         {

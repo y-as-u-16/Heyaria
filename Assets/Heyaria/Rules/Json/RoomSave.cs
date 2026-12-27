@@ -19,6 +19,7 @@ namespace Heyaria.Rules
                 ["room"] = layout.Room.Id,
                 ["placements"] = new JArray(layout.Placements.Select(ToJson)),
             };
+            if (layout.Style != null) root["style"] = layout.Style.Id;
             return root.ToString(Formatting.None);
         }
 
@@ -29,22 +30,26 @@ namespace Heyaria.Rules
         /// <param name="json">保存した JSON。</param>
         /// <param name="initial">部屋の最初の配置。</param>
         /// <param name="catalog">今の家具の一覧。</param>
+        /// <param name="styles">今の雰囲気の一覧。保存した雰囲気が無ければ、<paramref name="initial"/> の雰囲気にする。</param>
         /// <exception cref="RoomDataException">壊れているか、読めない版か、別の部屋のデータ。</exception>
-        public static RoomLayout FromJson(string json, RoomLayout initial, FurnitureCatalog catalog)
+        public static RoomLayout FromJson(string json, RoomLayout initial, FurnitureCatalog catalog, IEnumerable<RoomStyle> styles)
         {
             var root = JsonObjectReader.Parse(json);
             var version = root.Integer("version");
             if (version != Version) throw root.Error("version", $"読めるのは版 {Version} だけです（今の値: {version}）");
             if (root.Text("room") != initial.Room.Id) throw root.Error("room", $"部屋 \"{initial.Room.Id}\" のデータではありません");
+            // 雰囲気を選べるようになる前のデータは、色を選んだかを区別せずに書いていた
+            var styleId = root.OptionalText("style");
+            var style = styles.FirstOrDefault(item => item.Id == styleId) ?? initial.Style;
 
-            var saved = root.Objects("placements").Select(item => Read(item, catalog)).Where(item => item != null).ToList();
+            var saved = root.Objects("placements").Select(item => Read(item, catalog, isColorAlwaysWritten: styleId == null)).Where(item => item != null).ToList();
             var withinLimit = new HashSet<PlacedFurniture>(saved.Where(item => item.Furniture.IsAccessory && IsInside(item, initial.Room.Map))
                 .GroupBy(item => item.Furniture)
                 .SelectMany(sameKind => sameKind.Take(sameKind.Key.Limit)));
             // 置いた順で赤くなる側が変わるので、種類ごとにまとめ直さない
             var accessories = saved.Where(withinLimit.Contains);
             var fixtures = initial.Placements.Where(item => !item.Furniture.IsAccessory).Select(item => Restore(item, saved, initial.Room.Map));
-            return root.Build(() => new RoomLayout(initial.Room, fixtures.Concat(accessories)));
+            return root.Build(() => new RoomLayout(initial.Room, fixtures.Concat(accessories), style));
         }
 
         private static JObject ToJson(PlacedFurniture item)
@@ -57,20 +62,21 @@ namespace Heyaria.Rules
                 ["y"] = item.Position.Y,
                 ["rotation"] = (int)item.Rotation,
             };
-            if (item.Color != null) json["color"] = item.Color.Id;
+            if (item.IsPainted) json["color"] = item.Color.Id;
             return json;
         }
 
         /// <summary>今の一覧に無い家具なら null を返す。</summary>
-        private static PlacedFurniture Read(JsonObjectReader item, FurnitureCatalog catalog)
+        private static PlacedFurniture Read(JsonObjectReader item, FurnitureCatalog catalog, bool isColorAlwaysWritten)
         {
             var id = item.Text("id");
             var position = new GridPoint(item.Integer("x"), item.Integer("y"));
             var rotation = RoomDataLoader.ReadRotation(item);
             var color = item.OptionalText("color");
-            return catalog.TryGet(item.Text("furniture"), out var furniture)
-                ? PaintIfPossible(new PlacedFurniture(id, furniture, position, rotation), color)
-                : null;
+            if (!catalog.TryGet(item.Text("furniture"), out var furniture)) return null;
+
+            var placed = new PlacedFurniture(id, furniture, position, rotation);
+            return isColorAlwaysWritten && color == placed.Color?.Id ? placed : PaintIfPossible(placed, color);
         }
 
         private static PlacedFurniture Restore(PlacedFurniture initial, IEnumerable<PlacedFurniture> saved, RoomMap map)
@@ -78,7 +84,7 @@ namespace Heyaria.Rules
             var found = saved.FirstOrDefault(item => item.Id == initial.Id && item.Furniture.Id == initial.Furniture.Id);
             if (found == null) return initial;
 
-            return IsInside(found, map) ? found : PaintIfPossible(initial, found.Color?.Id);
+            return IsInside(found, map) ? found : PaintIfPossible(initial, found.IsPainted ? found.Color.Id : null);
         }
 
         private static PlacedFurniture PaintIfPossible(PlacedFurniture item, string colorId)

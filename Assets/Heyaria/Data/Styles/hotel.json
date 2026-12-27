@@ -1,0 +1,12 @@
+{
+  "id": "hotel",
+  "name": "ホテル風",
+  "theme": { "id": "hotel-calm", "name": "ホテルのような落ち着く部屋" },
+  "colors": [
+    { "furniture": "bed", "color": "charcoal" },
+    { "furniture": "sofa", "color": "charcoal" },
+    { "furniture": "table", "color": "walnut" },
+    { "furniture": "fridge", "color": "black" },
+    { "furniture": "plant", "color": "charcoal" }
+  ]
+}

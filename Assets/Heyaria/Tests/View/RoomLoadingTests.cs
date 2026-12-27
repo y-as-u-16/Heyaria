@@ -1,3 +1,4 @@
+using System.Linq;
 using Heyaria.Rules;
 using NUnit.Framework;
 using UnityEditor;
@@ -37,20 +38,31 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
-        public void アプリに入っているお題を読める()
+        public void 読めない雰囲気は飛ばして読めたものだけを返す()
         {
-            Assert.That(RoomLoading.TryLoadTheme(ReadData("Themes/nordic-relax.json"), out var theme, out _), Is.True);
-            Assert.That(theme.Name, Is.EqualTo("北欧風のくつろげる部屋"));
+            var isLoaded = RoomLoading.TryLoadStyles(new[] { null, ReadData("Styles/hotel.json"), "{ 壊れた JSON", "{}" }, SampleRoom.Catalog, out var styles, out var error);
+
+            Assert.That(isLoaded, Is.True);
+            Assert.That(styles.Select(style => style.Id), Is.EqualTo(new[] { "hotel" }));
+            Assert.That(error.Split('\n'), Has.Length.EqualTo(3), "飛ばした理由をすべて残す");
         }
 
-        [TestCase(null)]
-        [TestCase("{}")]
-        [TestCase("{ \"id\": \"a\", \"name\": \"\" }")]
-        public void 読めないお題は例外にせず理由を返す(string json)
+        [Test]
+        public void すべて読めれば理由は空()
         {
-            Assert.That(RoomLoading.TryLoadTheme(json, out var theme, out var error), Is.False);
-            Assert.That(theme, Is.Null);
-            Assert.That(error, Is.Not.Empty);
+            Assert.That(RoomLoading.TryLoadStyles(new[] { ReadData("Styles/nordic.json"), ReadData("Styles/hotel.json") }, SampleRoom.Catalog, out _, out var error), Is.True);
+            Assert.That(error, Is.Empty);
+        }
+
+        [Test]
+        public void 雰囲気が一つも読めなければ理由を返す()
+        {
+            foreach (var jsons in new[] { new string[0], new string[] { null }, new[] { "{}" } })
+            {
+                Assert.That(RoomLoading.TryLoadStyles(jsons, SampleRoom.Catalog, out var styles, out var error), Is.False);
+                Assert.That(styles, Is.Empty);
+                Assert.That(error, Is.Not.Empty);
+            }
         }
 
         [Test]

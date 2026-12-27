@@ -15,7 +15,7 @@ namespace Heyaria.Rules.Tests
         private static readonly Room SmallRoom = Walled(6, 5);
         private static readonly RoomLayout Initial = Layout(SmallRoom, Place("chair-1", Chair, 1, 1), Place("box-1", Box, 5, 5));
 
-        private static RoomLayout Read(string json) => RoomSave.FromJson(json, Initial, Catalog);
+        private static RoomLayout Read(string json) => RoomSave.FromJson(json, Initial, Catalog, new RoomStyle[0]);
 
         private static string Json(params string[] placements)
         {
@@ -173,7 +173,7 @@ namespace Heyaria.Rules.Tests
         {
             var initial = Layout(SmallRoom, Place("plant-1", Plant, 1, 1));
 
-            var restored = RoomSave.FromJson(RoomSave.ToJson(AccessoryRules.PutAway(initial, "plant-1")), initial, Catalog);
+            var restored = RoomSave.FromJson(RoomSave.ToJson(AccessoryRules.PutAway(initial, "plant-1")), initial, Catalog, new RoomStyle[0]);
 
             Assert.That(restored.Placements, Is.Empty);
         }
