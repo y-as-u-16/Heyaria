@@ -16,6 +16,7 @@ Unity Hub で 6000.7.1f1 と iOS Build Support を入れ、「Add project from d
 | 場所 | 中身 |
 |---|---|
 | `Assets/Heyaria/Rules` | 配置と搬入のルール。`UnityEngine` は使えない |
+| `Assets/Heyaria/Data` | 家具の一覧と部屋の JSON |
 | `Assets/Heyaria/View` | 画面の表示と操作。ルールを参照する |
 | `Assets/Heyaria/Tests/Rules` | ルールの単体テスト |
 | `dotnet` | 上のルールとテストを、Unity なしで動かすためのプロジェクト（CI で使う） |
@@ -35,6 +36,18 @@ Unity のバッチモードで動かすとき（先に Unity のエディタを�
 ```bash
 ./scripts/test-unity.sh
 ```
+
+## 部屋と家具のデータ
+
+家具の一覧は `Assets/Heyaria/Data/furniture.json`、部屋は `Assets/Heyaria/Data/Rooms` に 1 つずつ書きます。位置と大きさの単位はマスで、左上が (0, 0) です。
+
+- `map`: 間取り。`#` は壁、`.` は床、`b` は梁の下（背の高い家具は置けない）、空白は建物の外
+- `passageWidth`: 人が通るのに要る幅。入口 `entrance`（幅が 2 マス以上なら、人の左上のマス）から上下左右に歩いて、行き先 `goals` のそれぞれへ行けなければ「通れない」と判定する。行き先は `cells` のどれか 1 マスに行ければよい
+- `placements`: 最初に置いてある家具。`furniture` は家具の一覧の `id` で、`id` は同じ家具を 2 つ置いても区別できる別の名前。`x` と `y` は回したあとの左上のマス、`rotation` は真上から見て時計回りの角度（0、90、180、270）
+- 家具の `tall` は背が高い、`flat` はほかの家具の下に敷ける、`walkable` はまたいで歩ける。省くと `false`。これ以外の項目は省けない
+- 間取りと家具の大きさは、一辺 100 マスまで
+
+書き間違いは、読み込むときに場所と理由の分かるエラーになります。
 
 ## 開発の決まり
 
