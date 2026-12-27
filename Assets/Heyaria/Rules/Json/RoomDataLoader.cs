@@ -92,7 +92,7 @@ namespace Heyaria.Rules
             return new PlacedFurniture(item.Text("id"), furniture, new GridPoint(item.Integer("x"), item.Integer("y")), ReadRotation(item));
         }
 
-        private static Rotation ReadRotation(JsonObjectReader item)
+        internal static Rotation ReadRotation(JsonObjectReader item)
         {
             var degrees = item.Integer("rotation");
             if (!RotationDegrees.Contains(degrees))

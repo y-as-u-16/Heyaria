@@ -52,6 +52,9 @@ namespace Heyaria.Rules
 
         public string Text(string name) => AsText(Require(name));
 
+        /// <summary>省くと null になる。</summary>
+        public string OptionalText(string name) => Has(name) ? Text(name) : null;
+
         public int Integer(string name)
         {
             var token = Require(name);

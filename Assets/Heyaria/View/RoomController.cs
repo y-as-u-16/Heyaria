@@ -126,6 +126,14 @@ namespace Heyaria.View
             return result.Outcome;
         }
 
+        /// <summary>配置をまるごと入れ替える。視点は変えない。</summary>
+        public void Replace(RoomLayout layout)
+        {
+            LetGo();
+            Deselect();
+            Apply(layout, null);
+        }
+
         private void Turn(string placementId)
         {
             if (PlacementRules.TryTurnNearby(Layout, placementId, TurnDirection.Clockwise, out var turned))

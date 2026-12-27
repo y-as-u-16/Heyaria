@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Heyaria.Rules;
 using UnityEngine;
@@ -13,6 +14,7 @@ namespace Heyaria.View
         private const int FramesPerSecond = 60;
         private const float TapSlopInches = 0.065f;
         private const float FallbackDpi = 160f;
+        private const string SaveFileName = "room.json";
 
         [SerializeField] private TextAsset furnitureData;
         [SerializeField] private TextAsset roomData;
@@ -26,6 +28,9 @@ namespace Heyaria.View
 
         private readonly List<Finger> fingers = new List<Finger>();
         private RoomController controller;
+        private RoomKeeper keeper;
+        private RoomLayout initialLayout;
+        private bool isSaveUnreadable;
         private GestureReader gestures;
         private UiTouchFilter uiTouches;
         private BlockFactory blocks;
@@ -45,7 +50,7 @@ namespace Heyaria.View
         private void Awake()
         {
             Application.targetFrameRate = FramesPerSecond;
-            if (!RoomLoading.TryLoad(TextOf(furnitureData), TextOf(roomData), out catalog, out var layout, out var error))
+            if (!RoomLoading.TryLoad(TextOf(furnitureData), TextOf(roomData), out catalog, out initialLayout, out var error))
             {
                 Debug.LogError($"部屋を読み込めませんでした: {error}", this);
                 if (bakedRoom != null) bakedRoom.gameObject.SetActive(false);
@@ -54,7 +59,8 @@ namespace Heyaria.View
                 return;
             }
 
-            Build(layout);
+            keeper = new RoomKeeper(Path.Combine(Application.persistentDataPath, SaveFileName));
+            Build(keeper.Load(initialLayout, catalog, out isSaveUnreadable));
         }
 
         // UIDocument の中身は、Awake の時点ではまだ無いことがある
@@ -71,6 +77,8 @@ namespace Heyaria.View
             TouchInput.ReadInto(fingers);
             uiTouches.RemoveUiTouches(fingers);
             gestures.Read(fingers);
+            // 動かしている間は、指を離すまで決まっていない
+            if (controller.DraggedId == null) keeper.Keep(controller.Layout);
             Draw();
         }
 
@@ -106,6 +114,8 @@ namespace Heyaria.View
             panel.TurnRequested += controller.TurnSelected;
             panel.PutAwayRequested += controller.PutAwaySelected;
             panel.CloseRequested += controller.Deselect;
+            keeper.Failed += () => panel.ShowMessage("部屋を保存できませんでした。このまま遊べますが、アプリを閉じると変更が消えることがあります");
+            if (isSaveUnreadable) panel.ShowMessage("保存した部屋を読み込めなかったので、最初の状態から始めます");
         }
 
         private void Add(Furniture accessory)
