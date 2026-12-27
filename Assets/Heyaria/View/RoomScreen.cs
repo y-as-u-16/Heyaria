@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -23,6 +24,7 @@ namespace Heyaria.View
         [SerializeField] private TextAsset furnitureData;
         [SerializeField] private TextAsset roomData;
         [SerializeField] private TextAsset themeData;
+        [SerializeField] private TextAsset licenseData;
         [SerializeField] private Camera viewCamera;
         [SerializeField] private Mesh cube;
         [SerializeField] private Material blockMaterial;
@@ -46,6 +48,7 @@ namespace Heyaria.View
         private Theme theme;
         private DecorPanel panel;
         private RoomBar bar;
+        private LicensePage licenses;
         private PhotoSharing sharing;
         private RoomLayout shownLayout;
         private string shownSelection;
@@ -129,7 +132,16 @@ namespace Heyaria.View
             sharing = new PhotoSharing(new DeviceShareSheet(), Path.Combine(Application.temporaryCachePath, PhotoFileName));
             sharing.Noticed += panel.ShowMessage;
             keeper.Failed += () => panel.ShowMessage("部屋を保存できませんでした。このまま遊べますが、アプリを閉じると変更が消えることがあります");
+            BuildLicenses();
             if (isSaveUnreadable) StartCoroutine(TellSaveUnreadable());
+        }
+
+        private void BuildLicenses()
+        {
+            var notices = LicenseNotice.ReadAll(TextOf(licenseData), DateTime.Now.Year);
+            if (notices.Count == 0) Debug.LogError("ライセンスの文を読み込めませんでした", this);
+            licenses = new LicensePage(document.rootVisualElement, notices);
+            bar.LicensesRequested += licenses.Show;
         }
 
         // 起動のロゴが出ている間に知らせると、見えないまま消える
@@ -217,6 +229,7 @@ namespace Heyaria.View
             controller.Resize(screenSize, isLandscape ? AreaBetweenPanels(RuntimePanelUtils.ScreenToPanel(uiPanel, Vector2.one).x) : new Rect(Vector2.zero, screenSize));
             panel.Arrange(insets, isLandscape);
             bar.Arrange(insets, isLandscape);
+            licenses.Arrange(insets, isLandscape);
         }
 
         /// <summary>横向きで、左のお題とボタン、右のパネルに隠れない範囲。</summary>

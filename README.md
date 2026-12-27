@@ -16,7 +16,7 @@ Unity Hub で 6000.7.1f1 と iOS Build Support を入れ、「Add project from d
 | 場所 | 中身 |
 |---|---|
 | `Assets/Heyaria/Rules` | 配置と搬入のルール。`UnityEngine` は使えない |
-| `Assets/Heyaria/Data` | 家具の一覧・部屋・お題の JSON |
+| `Assets/Heyaria/Data` | 家具の一覧・部屋・お題の JSON と、ライセンスの一覧 |
 | `Assets/Heyaria/View` | 画面の表示と操作。ルールを参照する |
 | `Assets/Heyaria/Tests/Rules` | ルールの単体テスト |
 | `Assets/Heyaria/Tests/View` | 操作の判定・視点・配置・見た目の単体テスト（Unity でだけ動く） |
@@ -56,6 +56,7 @@ dotnet test dotnet/Heyaria.Rules.Tests
 | 家具の無い所をドラッグ | 視点が回る |
 | 「共有」 | 部屋全体を、いま見ている向きから画像（1080 x 1350）にして、iPhone の共有の画面を開く。ボタン・選択の印・赤い表示は写らない |
 | 「最初に戻す」 | 確かめてから、家具・色・小物を部屋の最初の状態に戻す |
+| 「i」 | 使っているソフトウェアのライセンスを読む。開いている間は、触っても部屋は動かない |
 | 2 本指 | 広げると拡大、狭めると縮小、そのまま動かすと見る場所が動く |
 
 - 赤い家具は、壁や家具と重なっているか、部屋の外に出ているか、通り道をふさいでいる。背の高い家具は、梁の下（少し暗い床）でも赤くなる。歩いて行けない窓の前の床も赤くなる
@@ -113,7 +114,7 @@ dotnet test dotnet/Heyaria.Rules.Tests
 - 家具の形: `Assets/Heyaria/Editor/Look/FurnitureRecipe.cs`
 - 色と質感: `Assets/Heyaria/Editor/Look/LookMaterial.cs`
 - 選べる色: `Assets/Heyaria/Data/furniture.json`（作り直さなくてよい）
-- 画面のパネルとボタン、書き出す画像の文字: `Assets/Heyaria/View/Ui`（大きさや色は `Heyaria.tss`）
+- 画面のパネルとボタン、書き出す画像の文字: `Assets/Heyaria/View/Ui`（大きさや色は `Heyaria.tss`、ライセンスの画面は `Licenses.uss`）
 - 光: `Assets/Heyaria/Editor/Look/RoomBaker.cs`
 
 作り直すまでは、変えた間取りは光のない単色の床と壁で表示されます。外から素材を足すときは、再配布できるライセンスのものだけを使い、`Assets/Heyaria/Look/CREDITS.md` に書きます。
@@ -128,3 +129,8 @@ dotnet test dotnet/Heyaria.Rules.Tests
 ## ライセンス
 
 コードは [MIT](LICENSE)、外部の素材は CC0（[一覧](Assets/Heyaria/Look/CREDITS.md)）です。
+
+アプリに入るソフトウェアの著作権表示は `Assets/Heyaria/Data/licenses.txt` に書き、アプリの「i」で読めます。`# ` で始まる行が見出し、ほかは 1 行が 1 段落です。`{year}` は今の年に置き換わります。
+
+- パッケージや素材を足す・版を上げるときは、同梱の `Third Party Notices.md` と、ソースやシェーダーの冒頭の著作権表示を確かめ、要るものを原文のまま足す
+- Unity の版を上げるときは、iOS に書き出したあとの `Il2CppOutputProject/IL2CPP` の `external` と `libil2cpp` も確かめる

@@ -1,4 +1,5 @@
 @import url("unity-theme://default");
+@import url("Licenses.uss");
 
 /* 既定の advanced は、起動したときに文字が崩れたり消えたりすることがある（6000.7.1f1 と iOS 26.5 のシミュレータで確認） */
 :root {
