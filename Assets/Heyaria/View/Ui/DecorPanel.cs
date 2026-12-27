@@ -91,7 +91,7 @@ namespace Heyaria.View
         private void ShowFurniture(Furniture furniture)
         {
             shownFurniture = furniture;
-            title.text = furniture.Name;
+            title.text = furniture.Colors.Count == 0 ? furniture.Name : $"{furniture.Name}の色";
             putAway.EnableInClassList(HiddenClass, !furniture.IsAccessory);
             swatches.EnableInClassList(HiddenClass, furniture.Colors.Count == 0);
             swatches.Clear();

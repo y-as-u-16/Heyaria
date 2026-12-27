@@ -51,7 +51,7 @@ namespace Heyaria.View.Tests
             panel.Show(Layout(Place("c", Chair, 2, 2)).Paint("c", "black"), "c");
 
             Assert.That(IsShown("decor-tray"), Is.False);
-            Assert.That(root.Q<Label>(className: "decor-title").text, Is.EqualTo("いす"));
+            Assert.That(root.Q<Label>(className: "decor-title").text, Is.EqualTo("いすの色"));
             Assert.That(Swatches(), Is.EqualTo(new[] { "white", "black" }));
             Assert.That(Chosen(), Is.EqualTo(new[] { "black" }));
             Assert.That(IsPutAwayShown(), Is.False);
@@ -70,6 +70,7 @@ namespace Heyaria.View.Tests
             panel.Show(layout, "b");
             Assert.That(Swatches(), Is.Empty);
             Assert.That(IsShown("decor-swatches"), Is.False, "色の無い家具");
+            Assert.That(root.Q<Label>(className: "decor-title").text, Is.EqualTo(ViewTestRooms.Box.Name));
         }
 
         private string[] Swatches() => root.Query(className: "decor-swatch").ToList().Select(swatch => swatch.name).ToArray();
