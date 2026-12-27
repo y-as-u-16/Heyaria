@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ecb79be71ec34703a1ad4a0495eb11e, type: 3}
+  m_Name: FurnitureModels
+  m_EditorClassIdentifier: Heyaria.View::Heyaria.View.FurnitureModelCatalog
+  entries:
+  - furnitureId: bed
+    model: {fileID: 6046349978622728249, guid: 7cf3bba460d2c4eb99e3e520dd78842c, type: 3}
+  - furnitureId: sofa
+    model: {fileID: 2767052236248567377, guid: 977a0457113914cf89f408e96aac9917, type: 3}
+  - furnitureId: table
+    model: {fileID: 1531462452234942533, guid: e9b04c8ba815c4c5284882aa0f9d867e, type: 3}
+  - furnitureId: fridge
+    model: {fileID: 2177847059715575558, guid: b97a10b70b56f4be58d86b80b6802f5d, type: 3}

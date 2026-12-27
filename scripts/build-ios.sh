@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# iOS 向けにビルドする（先に Unity のエディタを閉じる）。
+# iOS 向けにビルドする（先に Unity のエディタを閉じる）。書き出す間は Unity の画面が開き、終わると自動で閉じる。
 # 使い方:
 #   ./scripts/build-ios.sh simulator   シミュレータ用の .app まで作る
 #   ./scripts/build-ios.sh device      実機用の Xcode プロジェクトを書き出す（署名は Xcode で選ぶ）
@@ -16,22 +16,16 @@ case "${1:-}" in
     ;;
 esac
 
-version=$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt)
-unity="/Applications/Unity/Hub/Editor/$version/Unity.app/Contents/MacOS/Unity"
+. scripts/unity-common.sh
+
 folder="$PWD/Builds/iOS-$1"
 log="$PWD/Logs/build-ios-$1.log"
 
-if [ ! -x "$unity" ]; then
-  echo "Unity $version が見つかりません。Unity Hub で入れてください。"
-  exit 1
-fi
-
 mkdir -p Logs
 echo "Unity から Xcode プロジェクトを書き出しています（初回は 10 分ほどかかることがあります）..."
-if ! "$unity" -batchmode -quit -projectPath "$PWD" -buildTarget iOS \
-  -executeMethod "Heyaria.Editor.IosBuild.$method" -logFile "$log" >/dev/null 2>&1; then
-  echo "失敗: 書き出せませんでした。Unity のエディタが開いていないか、$log を確かめてください。"
-  grep -E 'error CS[0-9]+|BuildFailedException' "$log" | sort -u
+if ! run_unity "$log" -buildTarget iOS -executeMethod "Heyaria.Editor.IosBuild.$method"; then
+  echo "失敗: 書き出せませんでした（詳細: ${log}）"
+  grep -E 'BuildFailedException' "$log" | sort -u
   exit 1
 fi
 

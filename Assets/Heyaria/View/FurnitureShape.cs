@@ -4,11 +4,11 @@ using UnityEngine;
 
 namespace Heyaria.View
 {
-    /// <summary>家具を表す箱の形と、画面からの選び方。</summary>
+    /// <summary>家具のおおよその形と、画面からの選び方。</summary>
     public static class FurnitureShape
     {
-        private const float TallHeight = 2.6f;
-        private const float NormalHeight = 1f;
+        private const float TallHeight = 2.8f;
+        private const float NormalHeight = 1.5f;
         private const float WalkableHeight = 0.35f;
         private const float FlatHeight = 0.08f;
 

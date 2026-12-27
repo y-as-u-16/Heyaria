@@ -19,8 +19,9 @@ Unity Hub で 6000.7.1f1 と iOS Build Support を入れ、「Add project from d
 | `Assets/Heyaria/Data` | 家具の一覧と部屋の JSON |
 | `Assets/Heyaria/View` | 画面の表示と操作。ルールを参照する |
 | `Assets/Heyaria/Tests/Rules` | ルールの単体テスト |
-| `Assets/Heyaria/Tests/View` | 操作の判定・視点・配置の単体テスト（Unity でだけ動く） |
-| `Assets/Heyaria/Editor` | iOS 向けのビルド |
+| `Assets/Heyaria/Tests/View` | 操作の判定・視点・配置・見た目の単体テスト（Unity でだけ動く） |
+| `Assets/Heyaria/Look` | テクスチャ・マテリアル・家具・部屋の見た目（素材の一覧は `CREDITS.md`） |
+| `Assets/Heyaria/Editor` | iOS 向けのビルドと、部屋の見た目を作る道具 |
 | `dotnet` | 上のルールとテストを、Unity なしで動かすためのプロジェクト（CI で使う） |
 
 ## テスト
@@ -33,7 +34,7 @@ Unity を開かずにルールのテストだけを動かすとき（.NET 10 SDK
 dotnet test dotnet/Heyaria.Rules.Tests
 ```
 
-Unity のバッチモードですべてのテストを動かすとき（先に Unity のエディタを閉じる）:
+コマンドですべてのテストを動かすとき（先に Unity のエディタを閉じる。Unity の画面が開き、終わると自動で閉じる）:
 
 ```bash
 ./scripts/test-unity.sh
@@ -41,7 +42,7 @@ Unity のバッチモードですべてのテストを動かすとき（先に U
 
 ## 操作
 
-シーン `Assets/Scenes/Room.unity` を開いて再生すると、部屋の JSON が箱で表示されます（エディタではマウスが 1 本目の指になる）。
+シーン `Assets/Scenes/Room.unity` を開いて再生すると、部屋の JSON のとおりに部屋と家具が表示されます（エディタではマウスが 1 本目の指になる）。
 
 | 操作 | 動き |
 |---|---|
@@ -50,13 +51,14 @@ Unity のバッチモードですべてのテストを動かすとき（先に U
 | 家具の無い所をドラッグ | 視点が回る |
 | 2 本指 | 広げると拡大、狭めると縮小、そのまま動かすと見る場所が動く |
 
-- 赤い家具は、壁や家具と重なっているか、部屋の外に出ているか、通り道をふさいでいる。背の高い家具は、梁の下（濃い色の床）でも赤くなる。歩いて行けない窓（水色の床）も赤くなる
+- 赤い家具は、壁や家具と重なっているか、部屋の外に出ているか、通り道をふさいでいる。背の高い家具は、梁の下（少し暗い床）でも赤くなる。歩いて行けない窓の前の床も赤くなる
 - 重なる場所で指を離しても、家具は赤いまま残る。いつでも置き直せる
-- 家具の白い帯がある側が正面
+- 奥の壁だけが高く見える。視点を回すと入れ替わる
+- 見た目をまだ作っていない家具は箱で表示する。白い帯がある側が正面
 
 ## iPhone 向けのビルド
 
-先に Unity のエディタを閉じて実行します。書き出し先は `Builds/`（コミットしない）です。
+先に Unity のエディタを閉じて実行します。書き出す間は Unity の画面が開き、終わると自動で閉じます。書き出し先は `Builds/`（コミットしない）です。
 
 ```bash
 ./scripts/build-ios.sh simulator
@@ -82,6 +84,16 @@ Unity のバッチモードですべてのテストを動かすとき（先に U
 
 書き間違いは、読み込むときに場所と理由の分かるエラーになります。
 
+## 部屋と家具の見た目
+
+床・壁・家具の形とマテリアルはコードから作り、昼の光は前もって計算してシーンに焼き込んであります。間取り、家具の形や色を変えたら、Unity のメニューの Heyaria > 部屋の見た目を作り直す を実行し、変わったファイルをコミットします。
+
+- 家具の形: `Assets/Heyaria/Editor/Look/FurnitureRecipe.cs`
+- 色と質感: `Assets/Heyaria/Editor/Look/LookMaterial.cs`
+- 光: `Assets/Heyaria/Editor/Look/RoomBaker.cs`
+
+作り直すまでは、変えた間取りは光のない単色の床と壁で表示されます。外から素材を足すときは、再配布できるライセンスのものだけを使い、`Assets/Heyaria/Look/CREDITS.md` に書きます。
+
 ## 開発の決まり
 
 - 配置と搬入のルールは、Unity に依存しない C# で書いて単体テストを付ける
@@ -91,4 +103,4 @@ Unity のバッチモードですべてのテストを動かすとき（先に U
 
 ## ライセンス
 
-コードは [MIT](LICENSE) です。
+コードは [MIT](LICENSE)、外部の素材は CC0（[一覧](Assets/Heyaria/Look/CREDITS.md)）です。

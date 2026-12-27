@@ -1,31 +1,23 @@
 #!/usr/bin/env bash
-# Unity のバッチモードで EditMode テストを実行し、本数と成否を表示する。
+# Unity の画面を開いて EditMode テストを実行し、本数と成否を表示する。終わると Unity は自動で閉じる。
 # 使い方: ./scripts/test-unity.sh（先に Unity のエディタを閉じる）
 
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
+. scripts/unity-common.sh
 
-version=$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt)
-unity="/Applications/Unity/Hub/Editor/$version/Unity.app/Contents/MacOS/Unity"
 results="$PWD/Logs/editmode.xml"
 log="$PWD/Logs/editmode.log"
-
-if [ ! -x "$unity" ]; then
-  echo "Unity $version が見つかりません。Unity Hub で入れてください。"
-  exit 1
-fi
 
 mkdir -p Logs
 rm -f "$results"
 
 echo "Unity $version でテストを実行しています（初回は数分かかります）..."
-"$unity" -batchmode -projectPath "$PWD" -runTests -testPlatform EditMode \
-  -testResults "$results" -logFile "$log" >/dev/null 2>&1
+run_unity "$log" -runTests -testPlatform EditMode -testResults "$results"
 status=$?
 
 if [ ! -f "$results" ]; then
-  echo "失敗: テストを実行できませんでした。Unity のエディタが開いていないか、$log にエラーが無いかを確かめてください。"
-  grep -E 'error CS[0-9]+' "$log" | sort -u
+  echo "失敗: テストを実行できませんでした。${log} にエラーが無いかを確かめてください。"
   exit 1
 fi
 
