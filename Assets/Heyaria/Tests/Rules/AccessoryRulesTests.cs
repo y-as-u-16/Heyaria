@@ -70,11 +70,14 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
-        public void すでに通れない部屋でも空いていれば足せる()
+        public void すでに通れない部屋でも別の道をふさがずに足す()
         {
-            var layout = Layout(Walled(5, 1), Place("a", Box, 3, 1));
+            var room = FromMap(new GridPoint(1, 1), new GridPoint(5, 1), 1, "#######", "#.....#", "####.##", "#######");
 
-            Assert.That(AccessoryRules.Add(layout, Plant, new GridPoint(4, 1)).Outcome, Is.EqualTo(AddOutcome.Added));
+            var result = AccessoryRules.Add(Layout(room, Place("a", Box, 2, 1)), Plant, new GridPoint(4, 1));
+
+            Assert.That(result.Outcome, Is.EqualTo(AddOutcome.Added));
+            Assert.That(result.Layout.Get(result.PlacementId).Position, Is.EqualTo(new GridPoint(4, 2)), "箱をどけたときに、今度は小物がふさいでしまわない場所");
         }
 
         [Test]

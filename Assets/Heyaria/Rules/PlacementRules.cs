@@ -110,7 +110,7 @@ namespace Heyaria.Rules
 
         private static IEnumerable<PlacedFurniture> FindObstacles(RoomLayout layout) => layout.Placements.Where(item => !item.Furniture.IsWalkable);
 
-        internal static IEnumerable<PassageGoal> FindBlockedGoals(RoomLayout layout)
+        private static IEnumerable<PassageGoal> FindBlockedGoals(RoomLayout layout)
         {
             return FindBlockedGoals(layout.Room, FindObstacles(layout));
         }

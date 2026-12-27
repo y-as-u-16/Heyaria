@@ -51,7 +51,7 @@ namespace Heyaria.Rules
             var id = UnusedId(layout, accessory);
             var added = Candidates(layout.Room.Map, id, accessory, near)
                 .Select(layout.Add)
-                .FirstOrDefault(candidate => !PlacementRules.HasOverlap(candidate, id) && !BlocksMore(layout, candidate));
+                .FirstOrDefault(candidate => !PlacementRules.HasOverlap(candidate, id) && !PlacementRules.FindBlockers(candidate, id).Contains(id));
             return added == null
                 ? new AccessoryAddition(AddOutcome.NoSpace, layout)
                 : new AccessoryAddition(AddOutcome.Added, added, id);
@@ -88,12 +88,6 @@ namespace Heyaria.Rules
             var dx = cells.TopLeft.X + cells.Width / 2.0 - (point.X + 0.5);
             var dy = cells.TopLeft.Y + cells.Depth / 2.0 - (point.Y + 0.5);
             return dx * dx + dy * dy;
-        }
-
-        private static bool BlocksMore(RoomLayout before, RoomLayout after)
-        {
-            return !after.Placements[after.Placements.Count - 1].Furniture.IsWalkable
-                && PlacementRules.FindBlockedGoals(after).Except(PlacementRules.FindBlockedGoals(before)).Any();
         }
     }
 }
