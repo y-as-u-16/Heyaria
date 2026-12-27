@@ -1,8 +1,10 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Heyaria.Rules;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 
 namespace Heyaria.View
@@ -15,9 +17,11 @@ namespace Heyaria.View
         private const float TapSlopInches = 0.065f;
         private const float FallbackDpi = 160f;
         private const string SaveFileName = "room.json";
+        private const string PhotoFileName = "Heyaria.png";
 
         [SerializeField] private TextAsset furnitureData;
         [SerializeField] private TextAsset roomData;
+        [SerializeField] private TextAsset themeData;
         [SerializeField] private Camera viewCamera;
         [SerializeField] private Mesh cube;
         [SerializeField] private Material blockMaterial;
@@ -38,7 +42,10 @@ namespace Heyaria.View
         private IRoomShell shell;
         private FurnitureViews furniture;
         private FurnitureCatalog catalog;
+        private Theme theme;
         private DecorPanel panel;
+        private RoomBar bar;
+        private PhotoSharing sharing;
         private RoomLayout shownLayout;
         private string shownSelection;
         private RoomProblems shownProblems;
@@ -50,7 +57,8 @@ namespace Heyaria.View
         private void Awake()
         {
             Application.targetFrameRate = FramesPerSecond;
-            if (!RoomLoading.TryLoad(TextOf(furnitureData), TextOf(roomData), out catalog, out initialLayout, out var error))
+            if (!RoomLoading.TryLoad(TextOf(furnitureData), TextOf(roomData), out catalog, out initialLayout, out var error)
+                || !RoomLoading.TryLoadTheme(TextOf(themeData), out theme, out error))
             {
                 Debug.LogError($"部屋を読み込めませんでした: {error}", this);
                 if (bakedRoom != null) bakedRoom.gameObject.SetActive(false);
@@ -114,8 +122,20 @@ namespace Heyaria.View
             panel.TurnRequested += controller.TurnSelected;
             panel.PutAwayRequested += controller.PutAwaySelected;
             panel.CloseRequested += controller.Deselect;
+            bar = new RoomBar(document.rootVisualElement, theme);
+            bar.ResetRequested += () => controller.Replace(initialLayout);
+            bar.ShareRequested += () => StartCoroutine(Share());
+            sharing = new PhotoSharing(new DeviceShareSheet(), Path.Combine(Application.temporaryCachePath, PhotoFileName));
+            sharing.Noticed += panel.ShowMessage;
             keeper.Failed += () => panel.ShowMessage("部屋を保存できませんでした。このまま遊べますが、アプリを閉じると変更が消えることがあります");
-            if (isSaveUnreadable) panel.ShowMessage("保存した部屋を読み込めなかったので、最初の状態から始めます");
+            if (isSaveUnreadable) StartCoroutine(TellSaveUnreadable());
+        }
+
+        // 起動のロゴが出ている間に知らせると、見えないまま消える
+        private IEnumerator TellSaveUnreadable()
+        {
+            yield return new WaitUntil(() => SplashScreen.isFinished);
+            panel.ShowMessage("保存した部屋を読み込めなかったので、最初の状態から始めます");
         }
 
         private void Add(Furniture accessory)
@@ -129,6 +149,40 @@ namespace Heyaria.View
                     panel.ShowMessage($"{accessory.Name}を置ける場所がありません");
                     break;
             }
+        }
+
+        private IEnumerator Share()
+        {
+            if (!sharing.TryBegin()) yield break;
+
+            byte[] png = null;
+            try
+            {
+                using var card = new PhotoCard(theme, Application.productName, document.panelSettings, Photograph);
+                // 作ったばかりのパネルは、次のフレームで描かれる
+                yield return new WaitForEndOfFrame();
+                yield return new WaitForEndOfFrame();
+                png = card.ToPng();
+            }
+            finally
+            {
+                sharing.Send(png);
+            }
+        }
+
+        /// <summary>いま見ている向きから、部屋全体を写す。印は写さず、次の <see cref="Draw"/> で画面を元に戻す。</summary>
+        private void Photograph(RenderTexture target)
+        {
+            var rotation = controller.Camera.Rotation;
+            furniture.Pose(controller.Layout);
+            shell.Follow(rotation, float.PositiveInfinity);
+            shell.Show(RoomProblems.None);
+            shownProblems = null;
+            var area = PhotoFraming.SlopesOf(PhotoCard.RoomArea, PhotoCard.Size, OrbitCamera.FieldOfView);
+            viewCamera.transform.SetPositionAndRotation(PhotoFraming.PositionFor(shell.VisibleParts(), rotation, area), rotation);
+            viewCamera.targetTexture = target;
+            viewCamera.Render();
+            viewCamera.targetTexture = null;
         }
 
         /// <summary>焼き込んだ部屋が今の間取りと違えば使わない。窓や壁が、ルールとずれて見えるのを防ぐ。</summary>
@@ -151,7 +205,10 @@ namespace Heyaria.View
             controller.Resize(screenSize);
             var lower = RuntimePanelUtils.ScreenToPanel(uiPanel, safeArea.min);
             var upper = RuntimePanelUtils.ScreenToPanel(uiPanel, screenSize - safeArea.max);
-            panel.Arrange(new Vector4(lower.x, lower.y, upper.x, upper.y), screenSize.x > screenSize.y);
+            var insets = new Vector4(lower.x, lower.y, upper.x, upper.y);
+            var isLandscape = screenSize.x > screenSize.y;
+            panel.Arrange(insets, isLandscape);
+            bar.Arrange(insets, isLandscape);
         }
 
         private bool IsOverPanel(Vector2 position)

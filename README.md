@@ -16,7 +16,7 @@ Unity Hub で 6000.7.1f1 と iOS Build Support を入れ、「Add project from d
 | 場所 | 中身 |
 |---|---|
 | `Assets/Heyaria/Rules` | 配置と搬入のルール。`UnityEngine` は使えない |
-| `Assets/Heyaria/Data` | 家具の一覧と部屋の JSON |
+| `Assets/Heyaria/Data` | 家具の一覧・部屋・お題の JSON |
 | `Assets/Heyaria/View` | 画面の表示と操作。ルールを参照する |
 | `Assets/Heyaria/Tests/Rules` | ルールの単体テスト |
 | `Assets/Heyaria/Tests/View` | 操作の判定・視点・配置・見た目の単体テスト（Unity でだけ動く） |
@@ -54,13 +54,24 @@ dotnet test dotnet/Heyaria.Rules.Tests
 | 「しまう」 | 選んだ小物を片付ける（家具には出ない） |
 | 家具の無い所をタップ、または「×」 | 選ぶのをやめる |
 | 家具の無い所をドラッグ | 視点が回る |
+| 「共有」 | 部屋全体を、いま見ている向きから画像（1080 x 1350）にして、iPhone の共有の画面を開く。ボタン・選択の印・赤い表示は写らない |
+| 「最初に戻す」 | 確かめてから、家具・色・小物を部屋の最初の状態に戻す |
 | 2 本指 | 広げると拡大、狭めると縮小、そのまま動かすと見る場所が動く |
 
 - 赤い家具は、壁や家具と重なっているか、部屋の外に出ているか、通り道をふさいでいる。背の高い家具は、梁の下（少し暗い床）でも赤くなる。歩いて行けない窓の前の床も赤くなる
 - 重なる場所で指を離しても、家具は赤いまま残る。いつでも置き直せる
 - 奥の壁だけが高く見える。視点を回すと入れ替わる
 - 見た目をまだ作っていない家具は箱で表示する。白い帯がある側が正面
-- 変えた配置と色はまだ保存しない。アプリを閉じると最初に戻る
+- 配置・色・小物は、変えるたびに端末の中へ保存し、次に開いたときに続きから始まる（視点は保存しない）
+- エディタでは共有の画面は開かず、書き出した画像の場所を Console に出す
+
+## 保存するデータ
+
+`Application.persistentDataPath` の `room.json` に、版の番号・部屋の ID・家具ごとの位置と向きと色を書きます。端末の外へは送りません。形は `Assets/Heyaria/Rules/Json/RoomSave.cs` で決めています。
+
+- 壊れている、版が違う、別の部屋のデータだったときは、最初の状態から始めて画面で知らせる
+- 家具の一覧が変わっていたら、使えるものだけを戻す。最初からある家具は必ず置き、無くなった小物は飛ばし、無くなった色は最初の色にする
+- 前の版を読めなくなる形に変えるときは、`RoomSave.cs` の `Version` を増やす
 
 ## iPhone 向けのビルド
 
@@ -91,6 +102,8 @@ dotnet test dotnet/Heyaria.Rules.Tests
 - 省けるのは、`tall`・`flat`・`walkable`・`limit`・`colors` だけ
 - 間取りと家具の大きさは、一辺 100 マスまで
 
+お題は `Assets/Heyaria/Data/Themes` に `id` と `name` を書き、シーン `Room.unity` の `RoomScreen` の Theme Data に指定します。
+
 書き間違いは、読み込むときに場所と理由の分かるエラーになります。
 
 ## 部屋と家具の見た目
@@ -100,7 +113,7 @@ dotnet test dotnet/Heyaria.Rules.Tests
 - 家具の形: `Assets/Heyaria/Editor/Look/FurnitureRecipe.cs`
 - 色と質感: `Assets/Heyaria/Editor/Look/LookMaterial.cs`
 - 選べる色: `Assets/Heyaria/Data/furniture.json`（作り直さなくてよい）
-- 画面の下のパネル: `Assets/Heyaria/View/Ui`（大きさや色は `Heyaria.tss`）
+- 画面のパネルとボタン、書き出す画像の文字: `Assets/Heyaria/View/Ui`（大きさや色は `Heyaria.tss`）
 - 光: `Assets/Heyaria/Editor/Look/RoomBaker.cs`
 
 作り直すまでは、変えた間取りは光のない単色の床と壁で表示されます。外から素材を足すときは、再配布できるライセンスのものだけを使い、`Assets/Heyaria/Look/CREDITS.md` に書きます。

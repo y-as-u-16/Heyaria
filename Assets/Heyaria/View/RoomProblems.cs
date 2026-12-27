@@ -7,6 +7,8 @@ namespace Heyaria.View
     /// <summary>赤く見せるもの。</summary>
     public sealed class RoomProblems
     {
+        public static readonly RoomProblems None = new RoomProblems();
+
         private readonly HashSet<string> furnitureIds;
         private readonly HashSet<string> goalIds;
 
@@ -18,6 +20,12 @@ namespace Heyaria.View
             var blockers = report.IsPassable ? Enumerable.Empty<string>() : PlacementRules.FindBlockers(layout, lastMovedId);
             furnitureIds = new HashSet<string>(report.Overlaps.Select(overlap => overlap.PlacementId).Concat(blockers));
             goalIds = new HashSet<string>(report.BlockedGoals.Select(goal => goal.Id));
+        }
+
+        private RoomProblems()
+        {
+            furnitureIds = new HashSet<string>();
+            goalIds = new HashSet<string>();
         }
 
         /// <summary>何かと重なっているか、通り道をふさいでいる。</summary>

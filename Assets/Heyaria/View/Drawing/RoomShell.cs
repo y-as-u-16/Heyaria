@@ -16,11 +16,12 @@ namespace Heyaria.View
 
         private readonly BlockFactory blocks;
         private readonly Dictionary<string, List<Renderer>> goals;
+        private readonly List<Renderer> floorAndWalls;
 
         public RoomShell(Room room, BlockFactory blocks, Transform parent)
         {
             this.blocks = blocks;
-            foreach (var block in MapBlocks.Split(room.Map)) CreateBlock(block, parent);
+            floorAndWalls = MapBlocks.Split(room.Map).Select(block => CreateBlock(block, parent)).ToList();
             blocks.Create("Entrance", parent, BoardSpace.BoundsOf(new CellRect(room.Entrance, room.PassageWidth, room.PassageWidth), MarkHeight), BlockColors.Entrance);
             goals = room.Goals.ToDictionary(goal => goal.Id, goal => goal.Cells.Select(cell => CreateGoal(goal, cell, parent)).ToList());
         }
@@ -28,6 +29,8 @@ namespace Heyaria.View
         public void Follow(Quaternion cameraRotation, float deltaTime)
         {
         }
+
+        public IEnumerable<Bounds> VisibleParts() => floorAndWalls.Select(part => part.bounds);
 
         public void Show(RoomProblems problems)
         {
@@ -38,12 +41,12 @@ namespace Heyaria.View
             }
         }
 
-        private void CreateBlock(MapBlock block, Transform parent)
+        private Renderer CreateBlock(MapBlock block, Transform parent)
         {
             var top = block.Kind == CellKind.Wall ? WallHeight : 0f;
             var bounds = BoardSpace.BoundsOf(block.Cells, top + FloorThickness);
             bounds.center += Vector3.down * FloorThickness;
-            blocks.Create(block.Kind.ToString(), parent, bounds, ColorOf(block.Kind));
+            return blocks.Create(block.Kind.ToString(), parent, bounds, ColorOf(block.Kind));
         }
 
         private Renderer CreateGoal(PassageGoal goal, GridPoint cell, Transform parent)

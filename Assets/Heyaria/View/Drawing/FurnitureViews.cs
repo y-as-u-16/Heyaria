@@ -28,16 +28,24 @@ namespace Heyaria.View
 
         public void Follow(RoomController controller, float deltaTime)
         {
-            Synchronize(controller.Layout);
-            foreach (var item in controller.Layout.Placements) views[item.Id].Follow(item, item.Id == controller.DraggedId, deltaTime);
-            ShowSelected(controller.SelectedId);
-            ShowProblems(controller.Problems);
+            Show(controller.Layout, controller.DraggedId, controller.SelectedId, controller.Problems, deltaTime);
         }
+
+        /// <summary>画像に写すために、動きの途中を飛ばし、選択の印と赤い表示を消す。次の <see cref="Follow"/> で元に戻る。</summary>
+        public void Pose(RoomLayout layout) => Show(layout, null, null, RoomProblems.None, float.PositiveInfinity);
 
         public void Dispose()
         {
             foreach (var view in views.Values) view.Dispose();
             views.Clear();
+        }
+
+        private void Show(RoomLayout layout, string draggedId, string selected, RoomProblems problems, float deltaTime)
+        {
+            Synchronize(layout);
+            foreach (var item in layout.Placements) views[item.Id].Follow(item, item.Id == draggedId, deltaTime);
+            ShowSelected(selected);
+            ShowProblems(problems);
         }
 
         private void Synchronize(RoomLayout layout)

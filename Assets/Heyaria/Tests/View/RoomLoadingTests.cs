@@ -37,6 +37,23 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void アプリに入っているお題を読める()
+        {
+            Assert.That(RoomLoading.TryLoadTheme(ReadData("Themes/nordic-relax.json"), out var theme, out _), Is.True);
+            Assert.That(theme.Name, Is.EqualTo("北欧風のくつろげる部屋"));
+        }
+
+        [TestCase(null)]
+        [TestCase("{}")]
+        [TestCase("{ \"id\": \"a\", \"name\": \"\" }")]
+        public void 読めないお題は例外にせず理由を返す(string json)
+        {
+            Assert.That(RoomLoading.TryLoadTheme(json, out var theme, out var error), Is.False);
+            Assert.That(theme, Is.Null);
+            Assert.That(error, Is.Not.Empty);
+        }
+
+        [Test]
         public void 部屋のシーンに必要な参照がすべて入っている()
         {
             var scene = EditorSceneManager.OpenScene("Assets/Scenes/Room.unity", OpenSceneMode.Single);

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Heyaria.View
@@ -9,5 +10,8 @@ namespace Heyaria.View
         void Show(RoomProblems problems);
 
         void Follow(Quaternion cameraRotation, float deltaTime);
+
+        /// <summary>いま見えている床と壁の範囲。低くしている壁は、低いままの範囲になる。</summary>
+        IEnumerable<Bounds> VisibleParts();
     }
 }

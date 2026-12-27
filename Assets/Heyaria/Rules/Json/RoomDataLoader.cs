@@ -20,6 +20,14 @@ namespace Heyaria.Rules
             return root.Build(() => new FurnitureCatalog(furniture));
         }
 
+        /// <exception cref="RoomDataException">JSON が壊れているか、値がおかしい。</exception>
+        public static Theme LoadTheme(string json)
+        {
+            var root = JsonObjectReader.Parse(json);
+            root.RejectUnknown("id", "name");
+            return new Theme(root.Text("id"), root.Text("name"));
+        }
+
         /// <summary>部屋と、最初に置いてある家具を読む。家具が重なっていてもエラーにはしない。</summary>
         /// <exception cref="RoomDataException">JSON が壊れているか、値がおかしい。</exception>
         public static RoomLayout LoadRoom(string json, FurnitureCatalog catalog)
