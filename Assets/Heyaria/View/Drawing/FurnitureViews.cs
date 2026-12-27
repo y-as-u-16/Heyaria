@@ -1,0 +1,82 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Heyaria.Rules;
+using UnityEngine;
+
+namespace Heyaria.View
+{
+    /// <summary>部屋に出ている家具すべて。配置に合わせて、増えた小物を出し、しまった小物を消す。</summary>
+    internal sealed class FurnitureViews : IDisposable
+    {
+        private readonly Dictionary<string, FurnitureView> views = new Dictionary<string, FurnitureView>();
+        private readonly FurnitureBuilder builder;
+        private readonly Transform parent;
+        private RoomLayout shownLayout;
+        private RoomProblems shownProblems;
+        private string selectedId;
+
+        public FurnitureViews(RoomLayout layout, FurnitureBuilder builder, Transform parent)
+        {
+            this.builder = builder;
+            this.parent = parent;
+            shownLayout = layout;
+            foreach (var item in layout.Placements) Create(item);
+        }
+
+        public void Shake(string placementId) => views[placementId].Shake();
+
+        public void Follow(RoomController controller, float deltaTime)
+        {
+            Synchronize(controller.Layout);
+            foreach (var item in controller.Layout.Placements) views[item.Id].Follow(item, item.Id == controller.DraggedId, deltaTime);
+            ShowSelected(controller.SelectedId);
+            ShowProblems(controller.Problems);
+        }
+
+        public void Dispose()
+        {
+            foreach (var view in views.Values) view.Dispose();
+            views.Clear();
+        }
+
+        private void Synchronize(RoomLayout layout)
+        {
+            if (ReferenceEquals(shownLayout, layout)) return;
+
+            shownLayout = layout;
+            var placed = new HashSet<string>(layout.Placements.Select(item => item.Id));
+            foreach (var id in views.Keys.Where(id => !placed.Contains(id)).ToList())
+            {
+                views[id].Dispose();
+                views.Remove(id);
+            }
+
+            foreach (var item in layout.Placements.Where(item => !views.ContainsKey(item.Id))) Create(item).DropIn();
+        }
+
+        private FurnitureView Create(PlacedFurniture item)
+        {
+            var view = new FurnitureView(item, BlockColors.OfFurniture(views.Count), builder, parent);
+            views.Add(item.Id, view);
+            return view;
+        }
+
+        private void ShowSelected(string placementId)
+        {
+            if (selectedId == placementId) return;
+
+            if (selectedId != null && views.TryGetValue(selectedId, out var before)) before.ShowSelected(false);
+            if (placementId != null) views[placementId].ShowSelected(true);
+            selectedId = placementId;
+        }
+
+        private void ShowProblems(RoomProblems problems)
+        {
+            if (ReferenceEquals(shownProblems, problems)) return;
+
+            shownProblems = problems;
+            foreach (var pair in views) pair.Value.ShowProblem(problems.HasFurniture(pair.Key));
+        }
+    }
+}

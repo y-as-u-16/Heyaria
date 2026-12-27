@@ -15,7 +15,7 @@ namespace Heyaria.View.Tests
         {
             get
             {
-                var isLoaded = RoomLoading.TryLoad(TextAt(FurniturePath), TextAt("Assets/Heyaria/Data/Rooms/1ldk-a.json"), out var layout, out var error);
+                var isLoaded = RoomLoading.TryLoad(TextAt(FurniturePath), TextAt("Assets/Heyaria/Data/Rooms/1ldk-a.json"), out _, out var layout, out var error);
                 return isLoaded ? layout : throw new System.InvalidOperationException(error);
             }
         }

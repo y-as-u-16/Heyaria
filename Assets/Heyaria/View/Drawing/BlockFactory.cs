@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace Heyaria.View
 {
@@ -45,7 +44,7 @@ namespace Heyaria.View
 
         public void Dispose()
         {
-            foreach (var material in materials.Values) Object.Destroy(material);
+            foreach (var material in materials.Values) SceneObjects.Destroy(material);
             materials.Clear();
         }
     }

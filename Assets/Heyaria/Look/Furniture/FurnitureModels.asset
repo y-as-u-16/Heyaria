@@ -21,3 +21,11 @@ MonoBehaviour:
     model: {fileID: 1531462452234942533, guid: e9b04c8ba815c4c5284882aa0f9d867e, type: 3}
   - furnitureId: fridge
     model: {fileID: 2177847059715575558, guid: b97a10b70b56f4be58d86b80b6802f5d, type: 3}
+  - furnitureId: rug
+    model: {fileID: 1565325461536178680, guid: 7d6b645e3000643788147f29ebe009ac, type: 3}
+  - furnitureId: plant
+    model: {fileID: 5910215325045686670, guid: 7e40bb47e1722468f8a65eb78f0963e9, type: 3}
+  - furnitureId: lamp
+    model: {fileID: 9208770131165029707, guid: 5d5ddb77fea4c42479e7eda89aec98d2, type: 3}
+  - furnitureId: cushion
+    model: {fileID: 1569831184039151985, guid: decf9985b04aa4f3e84b56598a1fd4fb, type: 3}

@@ -10,7 +10,7 @@ namespace Heyaria.View
         private const float TallHeight = 2.8f;
         private const float NormalHeight = 1.5f;
         private const float WalkableHeight = 0.35f;
-        private const float FlatHeight = 0.08f;
+        private const float FlatHeight = 0.06f;
 
         public static float HeightOf(Furniture furniture)
         {

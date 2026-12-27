@@ -14,6 +14,9 @@ namespace Heyaria.Editor
         private const float FrameThickness = 0.09f;
         private const float MarkHeight = 0.02f;
 
+        // ラグ（FurnitureShape の高さ 0.06）を敷いても、通れない窓の前の赤が見えるようにする
+        private const float GoalMarkHeight = 0.065f;
+
         // ぴったり重ねると、低い壁の切り口が継ぎ目に白い線で見える
         private const float SeamOverlap = 0.004f;
 
@@ -56,8 +59,8 @@ namespace Heyaria.Editor
             foreach (var window in plan.Windows) AddWindow(window, root.transform, RoomMeshes.WindowBottom, RoomMeshes.LowWallHeight, 0f);
 
             var tallWalls = RoomPlan.Sides.Select(side => (Side: side, Root: AddTallWalls(side, root.transform))).Where(wall => wall.Root != null).ToList();
-            foreach (var cells in MapBlocks.Split(plan.Map).Where(block => block.Kind == CellKind.Beam).Select(block => block.Cells)) AddMark("Beam", cells, beam, root.transform);
-            var marks = plan.Room.Goals.SelectMany(goal => goal.Cells.Select(cell => (goal.Id, Renderer: AddMark($"Goal {goal.Id}", new CellRect(cell, 1, 1), blocked, root.transform)))).ToList();
+            foreach (var cells in MapBlocks.Split(plan.Map).Where(block => block.Kind == CellKind.Beam).Select(block => block.Cells)) AddMark("Beam", cells, MarkHeight, beam, root.transform);
+            var marks = plan.Room.Goals.SelectMany(goal => goal.Cells.Select(cell => (goal.Id, Renderer: AddMark($"Goal {goal.Id}", new CellRect(cell, 1, 1), GoalMarkHeight, blocked, root.transform)))).ToList();
             foreach (var mark in marks) mark.Renderer.enabled = false;
 
             var serialized = new SerializedObject(root);
@@ -173,10 +176,10 @@ namespace Heyaria.Editor
             return plan.IsWindow(x + outward.x + 0.5f, y - outward.z + 0.5f);
         }
 
-        private Renderer AddMark(string name, CellRect cells, Material material, Transform parent)
+        private Renderer AddMark(string name, CellRect cells, float height, Material material, Transform parent)
         {
             var draft = new MeshDraft();
-            var corner = new Vector3(cells.TopLeft.X, MarkHeight, -(cells.TopLeft.Y + cells.Depth));
+            var corner = new Vector3(cells.TopLeft.X, height, -(cells.TopLeft.Y + cells.Depth));
             draft.AddFlatQuad(0, corner, Vector3.right * cells.Width, Vector3.forward * cells.Depth, 1f);
             return Add($"{name} {cells.TopLeft.X}-{cells.TopLeft.Y}", draft.ToMesh(name), material, parent, 0f);
         }

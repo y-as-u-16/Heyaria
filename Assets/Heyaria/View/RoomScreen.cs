@@ -2,10 +2,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Heyaria.Rules;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Heyaria.View
 {
-    /// <summary>部屋の画面。データを読み、指の動きを <see cref="RoomController"/> に渡して、結果を部屋に映す。</summary>
+    /// <summary>部屋の画面。データを読み、指の動きとボタンを <see cref="RoomController"/> に渡して、結果を部屋に映す。</summary>
     public sealed class RoomScreen : MonoBehaviour
     {
         // iOS は指定しないと 30 フレームになり、指への追従がかくつく
@@ -21,23 +22,30 @@ namespace Heyaria.View
         [SerializeField] private Material shadowMaterial;
         [SerializeField] private FurnitureModelCatalog furnitureModels;
         [SerializeField] private BakedRoom bakedRoom;
+        [SerializeField] private UIDocument document;
 
         private readonly List<Finger> fingers = new List<Finger>();
         private RoomController controller;
         private GestureReader gestures;
+        private UiTouchFilter uiTouches;
         private BlockFactory blocks;
         private FurnitureBuilder builder;
         private IRoomShell shell;
-        private Dictionary<string, FurnitureView> furniture;
+        private FurnitureViews furniture;
+        private FurnitureCatalog catalog;
+        private DecorPanel panel;
+        private RoomLayout shownLayout;
+        private string shownSelection;
         private RoomProblems shownProblems;
         private Vector2 screenSize;
+        private Rect safeArea;
 
         private static Vector2 CurrentScreenSize => new Vector2(Screen.width, Screen.height);
 
         private void Awake()
         {
             Application.targetFrameRate = FramesPerSecond;
-            if (!RoomLoading.TryLoad(TextOf(furnitureData), TextOf(roomData), out var layout, out var error))
+            if (!RoomLoading.TryLoad(TextOf(furnitureData), TextOf(roomData), out catalog, out var layout, out var error))
             {
                 Debug.LogError($"部屋を読み込めませんでした: {error}", this);
                 if (bakedRoom != null) bakedRoom.gameObject.SetActive(false);
@@ -49,25 +57,26 @@ namespace Heyaria.View
             Build(layout);
         }
 
+        // UIDocument の中身は、Awake の時点ではまだ無いことがある
+        private void Start() => BuildPanel();
+
         private void OnEnable() => TouchInput.Enable();
 
         private void OnDisable() => TouchInput.Disable();
 
         private void Update()
         {
-            if (screenSize != CurrentScreenSize)
-            {
-                screenSize = CurrentScreenSize;
-                controller.Resize(screenSize);
-            }
+            if (screenSize != CurrentScreenSize || safeArea != Screen.safeArea) TryResize();
 
             TouchInput.ReadInto(fingers);
+            uiTouches.RemoveUiTouches(fingers);
             gestures.Read(fingers);
             Draw();
         }
 
         private void OnDestroy()
         {
+            furniture?.Dispose();
             builder?.Dispose();
             blocks?.Dispose();
         }
@@ -76,19 +85,40 @@ namespace Heyaria.View
 
         private void Build(RoomLayout layout)
         {
-            screenSize = CurrentScreenSize;
-            controller = new RoomController(layout, screenSize);
+            controller = new RoomController(layout, CurrentScreenSize);
             gestures = new GestureReader(controller, (Screen.dpi > 0f ? Screen.dpi : FallbackDpi) * TapSlopInches);
+            uiTouches = new UiTouchFilter(IsOverPanel);
             blocks = new BlockFactory(cube, blockMaterial);
             builder = new FurnitureBuilder(furnitureModels, blocks, cube, shadowMaterial);
             shell = CreateShell(layout.Room);
             // 起動した瞬間に、手前の壁が沈む動きを見せない
             shell.Follow(controller.Camera.Rotation, float.PositiveInfinity);
-            furniture = layout.Placements
-                .Select((item, index) => (item.Id, View: new FurnitureView(item, BlockColors.OfFurniture(index), builder, transform)))
-                .ToDictionary(pair => pair.Id, pair => pair.View);
-            controller.TurnRefused += id => furniture[id].Shake();
+            furniture = new FurnitureViews(layout, builder, transform);
+            controller.TurnRefused += furniture.Shake;
             viewCamera.fieldOfView = OrbitCamera.FieldOfView;
+        }
+
+        private void BuildPanel()
+        {
+            panel = new DecorPanel(document.rootVisualElement, catalog.Furniture.Where(item => item.IsAccessory));
+            panel.AddRequested += Add;
+            panel.PaintRequested += controller.PaintSelected;
+            panel.TurnRequested += controller.TurnSelected;
+            panel.PutAwayRequested += controller.PutAwaySelected;
+            panel.CloseRequested += controller.Deselect;
+        }
+
+        private void Add(Furniture accessory)
+        {
+            switch (controller.AddAccessory(accessory))
+            {
+                case AddOutcome.LimitReached:
+                    panel.ShowMessage($"{accessory.Name}は {accessory.Limit} 個までです");
+                    break;
+                case AddOutcome.NoSpace:
+                    panel.ShowMessage($"{accessory.Name}を置ける場所がありません");
+                    break;
+            }
         }
 
         /// <summary>焼き込んだ部屋が今の間取りと違えば使わない。窓や壁が、ルールとずれて見えるのを防ぐ。</summary>
@@ -100,20 +130,45 @@ namespace Heyaria.View
             return new RoomShell(room, blocks, transform);
         }
 
+        /// <summary>UI Toolkit の準備ができるまでは何もせず、次のフレームでやり直す。</summary>
+        private void TryResize()
+        {
+            var uiPanel = document.rootVisualElement.panel;
+            if (uiPanel == null) return;
+
+            screenSize = CurrentScreenSize;
+            safeArea = Screen.safeArea;
+            controller.Resize(screenSize);
+            var lower = RuntimePanelUtils.ScreenToPanel(uiPanel, safeArea.min);
+            var upper = RuntimePanelUtils.ScreenToPanel(uiPanel, screenSize - safeArea.max);
+            panel.Arrange(new Vector4(lower.x, lower.y, upper.x, upper.y), screenSize.x > screenSize.y);
+        }
+
+        private bool IsOverPanel(Vector2 position)
+        {
+            var uiPanel = document.rootVisualElement.panel;
+            if (uiPanel == null) return false;
+
+            // UI Toolkit の画面の座標は、左上が (0, 0)
+            return uiPanel.Pick(RuntimePanelUtils.ScreenToPanel(uiPanel, new Vector2(position.x, Screen.height - position.y))) != null;
+        }
+
         private void Draw()
         {
             viewCamera.transform.SetPositionAndRotation(controller.Camera.Position, controller.Camera.Rotation);
             shell.Follow(controller.Camera.Rotation, Time.deltaTime);
-            foreach (var item in controller.Layout.Placements)
+            furniture.Follow(controller, Time.deltaTime);
+            if (!ReferenceEquals(shownLayout, controller.Layout) || shownSelection != controller.SelectedId)
             {
-                furniture[item.Id].Follow(item, item.Id == controller.DraggedId, Time.deltaTime);
+                shownLayout = controller.Layout;
+                shownSelection = controller.SelectedId;
+                panel.Show(shownLayout, shownSelection);
             }
 
             if (ReferenceEquals(shownProblems, controller.Problems)) return;
 
             shownProblems = controller.Problems;
             shell.Show(shownProblems);
-            foreach (var pair in furniture) pair.Value.ShowProblem(shownProblems.HasFurniture(pair.Key));
         }
     }
 }

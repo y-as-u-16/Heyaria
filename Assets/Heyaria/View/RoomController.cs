@@ -10,6 +10,7 @@ namespace Heyaria.View
     /// </summary>
     public sealed class RoomController : IGestureTarget
     {
+        // 触れている家具が無いか、触れている間に別の指でボタンを押されたら null
         private FurnitureDrag drag;
         private RoomLayout layoutAtPress;
         private RoomProblems problemsAtPress;
@@ -34,6 +35,9 @@ namespace Heyaria.View
         /// <summary>動かしている家具の配置 ID。動かしていなければ null。</summary>
         public string DraggedId { get; private set; }
 
+        /// <summary>選んでいる家具の配置 ID。選んでいなければ null。</summary>
+        public string SelectedId { get; private set; }
+
         public void Resize(Vector2 screen) => Camera = Camera.Resized(screen);
 
         public bool Press(Vector2 position)
@@ -45,20 +49,21 @@ namespace Heyaria.View
             return item != null;
         }
 
+        /// <summary>1 回目で選び、選んでいるものをもう一度タップすると回す。</summary>
         public void Tap()
         {
-            if (PlacementRules.TryTurnNearby(Layout, drag.Id, TurnDirection.Clockwise, out var turned))
-            {
-                Apply(turned, drag.Id);
-            }
-            else
-            {
-                TurnRefused?.Invoke(drag.Id);
-            }
+            if (drag == null) return;
+
+            if (drag.Id == SelectedId) Turn(SelectedId);
+            else Select(drag.Id);
         }
+
+        public void TapEmpty() => Deselect();
 
         public void DragTo(Vector2 position)
         {
+            if (drag == null) return;
+
             DraggedId = drag.Id;
             if (!Camera.TryHitFloor(position, drag.GrabbedHeight, out var point)) return;
 
@@ -71,6 +76,8 @@ namespace Heyaria.View
 
         public void CancelDrag()
         {
+            if (drag == null) return;
+
             DraggedId = null;
             Layout = layoutAtPress;
             Problems = problemsAtPress;
@@ -79,6 +86,64 @@ namespace Heyaria.View
         public void Orbit(Vector2 movement) => Camera = Camera.Orbited(movement);
 
         public void Pinch(FingerPair before, FingerPair after) => Camera = Camera.Pinched(before, after);
+
+        public void Select(string placementId) => SelectedId = Layout.Get(placementId).Id;
+
+        public void Deselect() => SelectedId = null;
+
+        public void TurnSelected()
+        {
+            if (SelectedId == null) return;
+
+            LetGo();
+            Turn(SelectedId);
+        }
+
+        public void PaintSelected(string colorId)
+        {
+            if (SelectedId == null) return;
+
+            LetGo();
+            Layout = Layout.Paint(SelectedId, colorId);
+        }
+
+        /// <summary>選んでいる小物をしまう。</summary>
+        public void PutAwaySelected()
+        {
+            if (SelectedId == null) return;
+
+            LetGo();
+            Apply(AccessoryRules.PutAway(Layout, SelectedId), null);
+            Deselect();
+        }
+
+        /// <summary>見ている場所の近くに小物を足す。</summary>
+        public AddOutcome AddAccessory(Furniture accessory)
+        {
+            LetGo();
+            var result = AccessoryRules.Add(Layout, accessory, BoardSpace.ToCell(Camera.Pivot));
+            if (result.Outcome == AddOutcome.Added) Apply(result.Layout, result.PlacementId);
+            return result.Outcome;
+        }
+
+        private void Turn(string placementId)
+        {
+            if (PlacementRules.TryTurnNearby(Layout, placementId, TurnDirection.Clockwise, out var turned))
+            {
+                Apply(turned, placementId);
+            }
+            else
+            {
+                TurnRefused?.Invoke(placementId);
+            }
+        }
+
+        /// <summary>触れている家具を、その場で放す。続けると、しまった家具を動かしたり、変えた色を取り消したりしてしまう。</summary>
+        private void LetGo()
+        {
+            drag = null;
+            DraggedId = null;
+        }
 
         private void Apply(RoomLayout layout, string movedId)
         {

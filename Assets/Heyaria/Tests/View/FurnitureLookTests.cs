@@ -37,6 +37,10 @@ namespace Heyaria.View.Tests
         [TestCase("sofa")]
         [TestCase("table")]
         [TestCase("fridge")]
+        [TestCase("rug")]
+        [TestCase("plant")]
+        [TestCase("lamp")]
+        [TestCase("cushion")]
         public void 家具の種類のIDから見た目を引ける(string id)
         {
             var model = models.Find(id);
@@ -120,7 +124,7 @@ namespace Heyaria.View.Tests
 
             Assert.That(HexOf(body.sharedMaterials), Is.All.EqualTo(ColorUtility.ToHtmlStringRGB(BlockColors.Problem)));
             Assert.That(body.bounds.min.y, Is.GreaterThan(0.3f));
-            Assert.That(shadow.position.y, Is.InRange(0f, 0.05f));
+            Assert.That(shadow.position.y, Is.InRange(0f, 0.08f));
         }
 
         [Test]
@@ -189,6 +193,84 @@ namespace Heyaria.View.Tests
             body.KeepShadowOnFloor(0.35f);
 
             Assert.That(shadow.position.y, Is.EqualTo(onFloor).Within(Tolerance));
+        }
+
+        [TestCaseSource(nameof(Kinds))]
+        public void 色を変えると先頭の部分だけが選んだ色の平均になる(Furniture kind)
+        {
+            var body = Build(models, kind, out var root);
+            var model = root.GetComponentInChildren<FurnitureModel>();
+            var before = model.Body.sharedMaterials;
+
+            foreach (var color in kind.Colors)
+            {
+                body.Paint(color.ToUnity());
+
+                var after = model.Body.sharedMaterials;
+                Assert.That(after.Skip(1), Is.EqualTo(before.Skip(1)));
+                Assert.That(after[0].mainTexture, Is.EqualTo(before[0].mainTexture));
+                var shown = (after[0].color.linear * model.PatternAverage.linear).gamma;
+                Assert.That(ColorUtility.ToHtmlStringRGB(shown), Is.EqualTo(ColorUtility.ToHtmlStringRGB(color.ToUnity())), color.Name);
+            }
+        }
+
+        [Test]
+        public void 赤い間に色を変えても赤のままで戻すと新しい色になる()
+        {
+            var body = Build(models, Kinds.First(kind => kind.Id == "fridge"), out var root);
+            var renderer = root.GetComponentInChildren<FurnitureModel>().Body;
+
+            body.ShowProblem(true);
+            body.Paint(Color.black);
+            Assert.That(HexOf(renderer.sharedMaterials), Is.All.EqualTo(ColorUtility.ToHtmlStringRGB(BlockColors.Problem)));
+
+            body.ShowProblem(false);
+            Assert.That(renderer.sharedMaterial.color, Is.EqualTo(Color.black));
+        }
+
+        [Test]
+        public void 同じ色の家具どうしはマテリアルを共有する()
+        {
+            var sofa = Kinds.First(kind => kind.Id == "sofa");
+            var builder = CreateBuilder(models);
+            var roots = new[] { CreateRoot(), CreateRoot() };
+            foreach (var root in roots) builder.Build(sofa, Color.gray, root).Paint(Color.black);
+
+            var materials = roots.Select(root => root.GetComponentInChildren<FurnitureModel>().Body.sharedMaterial).ToList();
+            Assert.That(materials[0], Is.SameAs(materials[1]));
+        }
+
+        [Test]
+        public void ラグの上の家具の影はラグに隠れない()
+        {
+            var rugKind = Kinds.First(kind => kind.IsFlat);
+            Build(models, rugKind, out var rug);
+            Build(models, Kinds.First(kind => kind.Id == "sofa"), out var sofa);
+            var rugTop = rug.GetComponentInChildren<FurnitureModel>().Body.bounds.max.y;
+
+            Assert.That(sofa.Find("Shadow").position.y, Is.GreaterThan(rugTop + 0.005f));
+            Assert.That(rug.Find("Shadow").position.y, Is.LessThan(rugTop));
+        }
+
+        [Test]
+        public void 選ぶと足元の色が変わりやめると戻る()
+        {
+            var body = Build(models, Kinds.First(), out var root);
+            var shadow = root.Find("Shadow").GetComponent<Renderer>();
+            var before = ShadowColorOf(shadow);
+
+            body.ShowSelected(true);
+            Assert.That(ShadowColorOf(shadow), Is.Not.EqualTo(before));
+
+            body.ShowSelected(false);
+            Assert.That(ShadowColorOf(shadow), Is.EqualTo(before));
+        }
+
+        private static Color ShadowColorOf(Renderer shadow)
+        {
+            var properties = new MaterialPropertyBlock();
+            shadow.GetPropertyBlock(properties);
+            return properties.GetColor("_Color");
         }
 
         private static IEnumerable<string> HexOf(IEnumerable<Material> materials) => materials.Select(material => ColorUtility.ToHtmlStringRGB(material.color));

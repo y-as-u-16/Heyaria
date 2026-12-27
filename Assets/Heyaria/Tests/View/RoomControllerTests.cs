@@ -36,13 +36,13 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
-        public void 家具をタップすると時計回りに90度回る()
+        public void 選んだ家具をもう一度タップすると時計回りに90度回る()
         {
             Start(Layout(Place("a", Sofa, 2, 2)));
             var refused = new List<string>();
             controller.TurnRefused += refused.Add;
 
-            Tap("a");
+            TapTwice("a");
 
             Assert.That(controller.Layout.Get("a").Rotation, Is.EqualTo(Rotation.Deg90));
             Assert.That(refused, Is.Empty);
@@ -55,7 +55,7 @@ namespace Heyaria.View.Tests
             Start(layout);
             Assert.That(controller.Problems.HasFurniture("a"), Is.False);
 
-            Tap("a");
+            TapTwice("a");
 
             Assert.That(controller.Problems.HasFurniture("a"), Is.True);
         }
@@ -83,7 +83,7 @@ namespace Heyaria.View.Tests
             var refused = new List<string>();
             controller.TurnRefused += refused.Add;
 
-            Tap("a");
+            TapTwice("a");
 
             Assert.That(controller.Layout, Is.SameAs(layout));
             Assert.That(refused, Is.EqualTo(new[] { "a" }));
@@ -242,6 +242,12 @@ namespace Heyaria.View.Tests
         {
             Read(new Finger(1, ScreenPointOf(id)));
             Read(new Finger(1, ScreenPointOf(id), FingerPhase.Lifted));
+        }
+
+        private void TapTwice(string id)
+        {
+            Tap(id);
+            Tap(id);
         }
 
         private void Drag(string id, int cellsRight, int cellsFront)

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Heyaria.Editor
 {
-    /// <summary>角の丸い箱。家具はすべてこの形の組み合わせで作る。</summary>
+    /// <summary>角の丸い箱。家具の多くはこの形の組み合わせで作る。</summary>
     internal readonly struct RoundedBox
     {
         private const float LargeRadius = 0.07f;
