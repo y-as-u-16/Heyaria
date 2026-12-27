@@ -51,11 +51,7 @@
 
 .landscape .decor-message {
     position: absolute;
-    bottom: 12px;
-    left: 0;
-    right: 0;
-    margin-left: auto;
-    margin-right: auto;
+    bottom: 28px;
     align-self: center;
 }
 
