@@ -22,18 +22,22 @@ namespace Heyaria.View
             return isLoaded;
         }
 
-        /// <summary>雰囲気を読む。読めないものは飛ばし、1 つでも読めれば true を返す。</summary>
+        /// <summary>雰囲気を読む。読めないものと見た目の無いものは飛ばし、1 つでも使えれば true を返す。</summary>
         /// <param name="jsons">雰囲気ごとの JSON。</param>
+        /// <param name="looks">雰囲気ごとの見た目。</param>
         /// <param name="catalog">家具の一覧。</param>
-        /// <param name="styles">読めた雰囲気。</param>
-        /// <param name="error">読めなかった理由。すべて読めれば空。</param>
-        public static bool TryLoadStyles(IEnumerable<string> jsons, FurnitureCatalog catalog, out IReadOnlyList<RoomStyle> styles, out string error)
+        /// <param name="styles">使える雰囲気。</param>
+        /// <param name="error">飛ばした理由。すべて使えれば空。</param>
+        public static bool TryLoadStyles(IEnumerable<string> jsons, IReadOnlyCollection<RoomLook> looks, FurnitureCatalog catalog, out IReadOnlyList<RoomStyle> styles, out string error)
         {
             var loaded = new List<RoomStyle>();
             var errors = new List<string>();
             foreach (var json in jsons)
             {
-                if (!TryRead(() => loaded.Add(RoomDataLoader.LoadStyle(json, catalog)), out var reason, json)) errors.Add(reason);
+                RoomStyle style = null;
+                if (!TryRead(() => style = RoomDataLoader.LoadStyle(json, catalog), out var reason, json)) errors.Add(reason);
+                else if (RoomLook.Find(looks, style) == null) errors.Add($"雰囲気 \"{style.Id}\" の見た目がありません");
+                else loaded.Add(style);
             }
 
             styles = loaded;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Heyaria.Rules;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -31,6 +32,9 @@ namespace Heyaria.View
         [SerializeField] private Texture2D[] lightmaps = Array.Empty<Texture2D>();
         [SerializeField] private LightProbes lightProbes;
         [SerializeField] private Texture reflection;
+
+        /// <summary>雰囲気に合う見た目を探す。まだ作っていなければ null を返す。</summary>
+        internal static RoomLook Find(IEnumerable<RoomLook> looks, RoomStyle style) => looks.FirstOrDefault(look => look != null && look.StyleId == style.Id);
 
         public string StyleId => styleId;
 

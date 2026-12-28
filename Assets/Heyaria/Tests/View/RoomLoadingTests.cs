@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Linq;
+using Heyaria.Editor;
 using Heyaria.Rules;
 using NUnit.Framework;
 using UnityEditor;
@@ -40,7 +42,7 @@ namespace Heyaria.View.Tests
         [Test]
         public void 読めない雰囲気は飛ばして読めたものだけを返す()
         {
-            var isLoaded = RoomLoading.TryLoadStyles(new[] { null, ReadData("Styles/hotel.json"), "{ 壊れた JSON", "{}" }, SampleRoom.Catalog, out var styles, out var error);
+            var isLoaded = RoomLoading.TryLoadStyles(new[] { null, ReadData("Styles/hotel.json"), "{ 壊れた JSON", "{}" }, SampleRoom.Looks, SampleRoom.Catalog, out var styles, out var error);
 
             Assert.That(isLoaded, Is.True);
             Assert.That(styles.Select(style => style.Id), Is.EqualTo(new[] { "hotel" }));
@@ -50,7 +52,7 @@ namespace Heyaria.View.Tests
         [Test]
         public void すべて読めれば理由は空()
         {
-            Assert.That(RoomLoading.TryLoadStyles(new[] { ReadData("Styles/nordic.json"), ReadData("Styles/hotel.json") }, SampleRoom.Catalog, out _, out var error), Is.True);
+            Assert.That(RoomLoading.TryLoadStyles(new[] { ReadData("Styles/nordic.json"), ReadData("Styles/hotel.json") }, SampleRoom.Looks, SampleRoom.Catalog, out _, out var error), Is.True);
             Assert.That(error, Is.Empty);
         }
 
@@ -59,10 +61,25 @@ namespace Heyaria.View.Tests
         {
             foreach (var jsons in new[] { new string[0], new string[] { null }, new[] { "{}" } })
             {
-                Assert.That(RoomLoading.TryLoadStyles(jsons, SampleRoom.Catalog, out var styles, out var error), Is.False);
+                Assert.That(RoomLoading.TryLoadStyles(jsons, SampleRoom.Looks, SampleRoom.Catalog, out var styles, out var error), Is.False);
                 Assert.That(styles, Is.Empty);
                 Assert.That(error, Is.Not.Empty);
             }
+        }
+
+        [Test]
+        public void 見た目の無い雰囲気は飛ばし全部無ければ理由を返す()
+        {
+            var jsons = new[] { ReadData("Styles/nordic.json"), ReadData("Styles/hotel.json") };
+            var hotelOnly = new[] { null, SampleRoom.Looks.Single(look => look.StyleId == "hotel") };
+
+            Assert.That(RoomLoading.TryLoadStyles(jsons, hotelOnly, SampleRoom.Catalog, out var styles, out var error), Is.True);
+            Assert.That(styles.Select(style => style.Id), Is.EqualTo(new[] { "hotel" }));
+            Assert.That(error, Does.Contain("nordic"));
+
+            Assert.That(RoomLoading.TryLoadStyles(jsons, new RoomLook[0], SampleRoom.Catalog, out styles, out error), Is.False);
+            Assert.That(styles, Is.Empty);
+            Assert.That(error, Does.Contain("nordic").And.Contain("hotel"));
         }
 
         [Test]
@@ -71,7 +88,12 @@ namespace Heyaria.View.Tests
             var scene = EditorSceneManager.OpenScene("Assets/Scenes/Room.unity", OpenSceneMode.Single);
             try
             {
-                var property = new SerializedObject(Object.FindAnyObjectByType<RoomScreen>()).GetIterator();
+                var roomScreen = new SerializedObject(Object.FindAnyObjectByType<RoomScreen>());
+                var ids = LookStyle.All().Select(style => style.Id).ToArray();
+                Assert.That(AssetsIn(roomScreen, "styleData").Select(asset => asset.name), Is.EqualTo(ids), "雰囲気のデータ");
+                Assert.That(AssetsIn(roomScreen, "looks").Cast<RoomLook>().Select(look => look.StyleId), Is.EqualTo(ids), "雰囲気の見た目");
+
+                var property = roomScreen.GetIterator();
                 while (property.NextVisible(true))
                 {
                     if (property.propertyType != SerializedPropertyType.ObjectReference) continue;
@@ -87,6 +109,12 @@ namespace Heyaria.View.Tests
             {
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             }
+        }
+
+        private static IEnumerable<Object> AssetsIn(SerializedObject target, string name)
+        {
+            var array = target.FindProperty(name);
+            return Enumerable.Range(0, array.arraySize).Select(i => array.GetArrayElementAtIndex(i).objectReferenceValue);
         }
 
         private static string ReadData(string name) => AssetDatabase.LoadAssetAtPath<TextAsset>($"Assets/Heyaria/Data/{name}").text;

@@ -62,6 +62,28 @@ namespace Heyaria.View.Tests
             Assert.That(Describe(), Is.EqualTo(before));
         }
 
+        [TestCaseSource(nameof(StyleIds))]
+        public void 部屋のすべての部品に材質と光の割り当てが入る(string styleId)
+        {
+            foreach (var surface in room.Surfaces)
+            {
+                surface.sharedMaterial = null;
+                surface.lightmapIndex = -1;
+                surface.lightmapScaleOffset = Vector4.zero;
+            }
+
+            Wear(styleId);
+
+            var expected = new SerializedObject(LookOf(styleId)).FindProperty("surfaces");
+            for (var i = 0; i < room.Surfaces.Count; i++)
+            {
+                var (surface, wanted) = (room.Surfaces[i], expected.GetArrayElementAtIndex(i));
+                Assert.That(surface.sharedMaterial, Is.EqualTo(wanted.FindPropertyRelative("material").objectReferenceValue), surface.name);
+                Assert.That(surface.lightmapIndex, Is.EqualTo(wanted.FindPropertyRelative("lightmapIndex").intValue), surface.name);
+                Assert.That(surface.lightmapScaleOffset, Is.EqualTo(wanted.FindPropertyRelative("lightmapScaleOffset").vector4Value), surface.name);
+            }
+        }
+
         [Test]
         public void 着せ替えても部屋の形は変わらない()
         {
@@ -76,8 +98,7 @@ namespace Heyaria.View.Tests
 
         private static RoomLook LookOf(string styleId)
         {
-            return AssetDatabase.FindAssets("t:RoomLook").Select(AssetDatabase.GUIDToAssetPath).Select(AssetDatabase.LoadAssetAtPath<RoomLook>)
-                .Single(look => look.StyleId == styleId);
+            return SampleRoom.Looks.Single(look => look.StyleId == styleId);
         }
 
         private void Wear(string styleId)

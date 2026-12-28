@@ -222,12 +222,32 @@ namespace Heyaria.View.Tests
             controller.Select("plant-1");
             StartDragging("a");
 
-            controller.Replace(initial);
+            controller.Reset(initial);
             controller.CancelDrag();
 
-            Assert.That(controller.Layout, Is.SameAs(initial));
+            Assert.That(controller.Layout.Placements.Select(item => (item.Id, item.Position)), Is.EqualTo(new[] { ("a", new GridPoint(2, 2)) }));
             Assert.That(controller.SelectedId, Is.Null);
             Assert.That(controller.DraggedId, Is.Null);
+        }
+
+        [Test]
+        public void 最初に戻しても雰囲気は変わらず選んだ色と配置は戻る()
+        {
+            Start(Place("a", Chair, 2, 2));
+            var initial = controller.Layout;
+            controller.ChangeStyle(Dark);
+            controller.Select("a");
+            controller.PaintSelected("white");
+            controller.TurnSelected();
+            controller.AddAccessory(Plant);
+
+            controller.Reset(initial);
+
+            Assert.That(controller.Layout.Style, Is.SameAs(Dark));
+            var chair = controller.Layout.Placements.Single();
+            Assert.That((chair.Position, chair.Rotation), Is.EqualTo((new GridPoint(2, 2), Rotation.Deg0)));
+            Assert.That(chair.Color, Is.SameAs(Black), "雰囲気に合う色に戻る");
+            Assert.That(chair.IsPainted, Is.False);
         }
 
         [Test]

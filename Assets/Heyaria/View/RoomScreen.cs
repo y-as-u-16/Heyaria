@@ -106,19 +106,16 @@ namespace Heyaria.View
 
         private static string TextOf(TextAsset asset) => asset == null ? null : asset.text;
 
-        /// <summary>読めない雰囲気や、見た目を作っていない雰囲気は、選べないようにして遊べるものだけで始める。</summary>
+        /// <summary>使えない雰囲気は、選べないようにして残りで始める。</summary>
         private bool TryLoadStyles(out string error)
         {
-            if (!RoomLoading.TryLoadStyles(styleData.Select(TextOf), catalog, out var loaded, out error)) return false;
+            if (!RoomLoading.TryLoadStyles(styleData.Select(TextOf), looks, catalog, out styles, out error)) return false;
 
-            if (error.Length > 0) Debug.LogError($"読めない雰囲気があります: {error}", this);
-            styles = loaded.Where(style => LookOf(style) != null).ToList();
-            if (styles.Count < loaded.Count) Debug.LogError("見た目を作っていない雰囲気があります", this);
-            error = "雰囲気の見た目がありません";
-            return styles.Count > 0;
+            if (error.Length > 0) Debug.LogError($"使えない雰囲気があります: {error}", this);
+            return true;
         }
 
-        private RoomLook LookOf(RoomStyle style) => looks.FirstOrDefault(look => look != null && look.StyleId == style.Id);
+        private RoomLook LookOf(RoomStyle style) => RoomLook.Find(looks, style);
 
         private void Build(RoomLayout layout)
         {
@@ -172,7 +169,7 @@ namespace Heyaria.View
             picker.Picked += controller.ChangeStyle;
             bar = new RoomBar(document.rootVisualElement);
             bar.ThemePressed += ChooseStyle;
-            bar.ResetRequested += () => controller.Replace(initialLayout.WithStyle(controller.Layout.Style));
+            bar.ResetRequested += () => controller.Reset(initialLayout);
             bar.ShareRequested += () => StartCoroutine(Share());
             sharing = new PhotoSharing(new DeviceShareSheet(), Path.Combine(Application.temporaryCachePath, PhotoFileName));
             sharing.Noticed += Tell;
@@ -207,7 +204,7 @@ namespace Heyaria.View
         private IEnumerator TellSaveUnreadable()
         {
             yield return new WaitUntil(() => SplashScreen.isFinished);
-            panel.ShowMessage("保存した部屋を読み込めなかったので、最初の状態から始めます");
+            Tell("保存した部屋を読み込めなかったので、最初の状態から始めます");
         }
 
         private void Add(Furniture accessory)

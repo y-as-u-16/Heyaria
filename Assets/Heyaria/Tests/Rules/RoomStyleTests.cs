@@ -95,6 +95,19 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
+        public void 選んだ色は動かしても回しても選んだまま残る()
+        {
+            var layout = Initial.WithStyle(Calm).Paint("chair-1", "red");
+            Assert.That(PlacementRules.TryTurnNearby(layout, "chair-1", TurnDirection.Clockwise, out var turnedNearby), Is.True);
+
+            foreach (var changed in new[] { layout.Move("chair-1", new GridPoint(3, 3)), layout.Turn("chair-1", TurnDirection.Clockwise), turnedNearby })
+            {
+                Assert.That(changed.Get("chair-1").Color, Is.SameAs(Red));
+                Assert.That(changed.Get("chair-1").IsPainted, Is.True);
+            }
+        }
+
+        [Test]
         public void 行って戻ると元の色に戻る()
         {
             Assert.That(Initial.WithStyle(Calm).WithStyle(Bright).Get("chair-1").Color, Is.SameAs(White));
@@ -117,6 +130,19 @@ namespace Heyaria.Rules.Tests
             Assert.That(restored.Style, Is.SameAs(Calm));
             Assert.That(restored.Get("chair-1").Color, Is.SameAs(Black));
             Assert.That(restored.WithStyle(Bright).Get("chair-1").Color, Is.SameAs(White));
+        }
+
+        [Test]
+        public void 部屋の外から戻した家具も色を選んだかを引き継ぐ()
+        {
+            var outside = Initial.WithStyle(Calm).Move("chair-1", new GridPoint(50, 50));
+
+            var unpainted = SaveAndRead(outside).Get("chair-1");
+            var painted = SaveAndRead(outside.Paint("chair-1", "red")).Get("chair-1");
+
+            Assert.That(new[] { unpainted.Position, painted.Position }, Is.All.EqualTo(new GridPoint(1, 1)));
+            Assert.That((unpainted.IsPainted, unpainted.Color), Is.EqualTo((false, Black)));
+            Assert.That((painted.IsPainted, painted.Color), Is.EqualTo((true, Red)));
         }
 
         [Test]
