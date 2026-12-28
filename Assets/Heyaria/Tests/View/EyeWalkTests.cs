@@ -8,6 +8,7 @@ namespace Heyaria.View.Tests
     public class EyeWalkTests
     {
         private const float Frame = 1f / 60f;
+        private static readonly Furniture Fridge = new Furniture("fridge", "冷蔵庫", 1, 1, isTall: true);
 
         [Test]
         public void 初めは入口に立ち見通しのよい方を向く()
@@ -119,15 +120,36 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
-        public void 目の高さより上でも背の高い家具をタップすると歩く()
+        public void 背の高い家具は目の高さより上をタップしても少し手前まで歩く()
         {
-            var fridge = new Furniture("fridge", "冷蔵庫", 1, 1, isTall: true);
-            var walk = Enter(ViewTestRooms.Layout(ViewTestRooms.Place("fridge", fridge, 4, 1)), 90f);
+            var walk = Enter(ViewTestRooms.Layout(ViewTestRooms.Place("fridge", Fridge, 6, 1)), 90f);
 
-            TapAt(walk, new Vector3(4f, EyeCamera.Height + 0.2f, -1.5f));
+            TapAt(walk, new Vector3(6f, EyeCamera.Height + 0.2f, -1.5f));
             WalkOut(walk);
 
             Assert.That(walk.Camera.Spot, Is.EqualTo(new Vector2(3.5f, 1.5f)));
+        }
+
+        [Test]
+        public void 背の高い家具の近くにいるときはタップしても寄らない()
+        {
+            var walk = Enter(ViewTestRooms.Layout(ViewTestRooms.Place("fridge", Fridge, 3, 1)), 90f);
+
+            TapAt(walk, new Vector3(3f, 2f, -1.5f));
+
+            Assert.That(walk.IsWalking, Is.False);
+        }
+
+        [Test]
+        public void 背の高い家具の手前に低い家具があっても回り込んで寄らない()
+        {
+            var layout = ViewTestRooms.Layout(ViewTestRooms.Place("fridge", Fridge, 6, 1), ViewTestRooms.Place("near", ViewTestRooms.Box, 2, 1), ViewTestRooms.Place("far", ViewTestRooms.Box, 3, 1));
+            var walk = Enter(layout, 90f);
+
+            TapAt(walk, new Vector3(6f, EyeCamera.Height + 0.2f, -1.5f));
+            WalkOut(walk);
+
+            Assert.That(walk.Camera.Spot, Is.EqualTo(new Vector2(1.5f, 1.5f)));
         }
 
         [Test]

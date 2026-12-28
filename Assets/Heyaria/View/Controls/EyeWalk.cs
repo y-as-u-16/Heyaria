@@ -19,6 +19,10 @@ namespace Heyaria.View
         private const float WallHeight = 4f;
         private const int StartDirections = 16;
 
+        // 目の高さより背の高い家具は、すぐ前まで寄ると画面がその面だけになる
+        private const float TallFurnitureGap = 2.5f;
+        private const float StepBack = 0.1f;
+
         private readonly RoomLayout layout;
         private readonly Strolling strolling;
         private readonly List<Bounds> walls;
@@ -123,19 +127,33 @@ namespace Heyaria.View
         {
         }
 
-        /// <summary>タップした所に見えている床か、家具の表面。壁・天井・玄関のドアなら false。</summary>
+        /// <summary>タップした所に見えている床か、家具の表面。背の高い家具なら、その少し手前。壁・天井・玄関のドアなら false。</summary>
         private bool TryFindTarget(Ray ray, out Vector2 target)
         {
             target = default;
-            var isFurniture = FurnitureShape.FindHit(layout.Placements, ray, out var point) != null;
-            if (!isFurniture && !TryHitFloor(ray, out point)) return false;
+            var furniture = FurnitureShape.FindHit(layout.Placements, ray, out var point);
+            if (furniture == null && !TryHitFloor(ray, out point)) return false;
 
             // 壁の前まで歩くと、画面が壁だけになって、どこにいるか分からなくなる
             var distance = Vector3.Distance(ray.origin, point);
             if (walls.Any(wall => wall.IntersectRay(ray, out var toWall) && toWall < distance)) return false;
 
             target = BoardSpace.ToCells(point);
-            return true;
+            return furniture == null || FurnitureShape.HeightOf(furniture.Furniture) <= EyeCamera.Height || TryStepBack(ref target);
+        }
+
+        /// <summary>行き先を、今いる場所のほうへ、立てる所まで戻す。戻しきれないほど近くにいれば false。</summary>
+        private bool TryStepBack(ref Vector2 target)
+        {
+            var surface = target;
+            var away = Vector2.Distance(surface, Camera.Spot);
+            for (var gap = TallFurnitureGap; gap < away; gap += StepBack)
+            {
+                target = Vector2.MoveTowards(surface, Camera.Spot, gap);
+                if (strolling.CanStandAt(new GridPoint(Mathf.FloorToInt(target.x), Mathf.FloorToInt(target.y)))) return true;
+            }
+
+            return false;
         }
 
         /// <summary>部屋の床に当たるか。玄関の口の先には床が無く、ドアが見えている。</summary>
