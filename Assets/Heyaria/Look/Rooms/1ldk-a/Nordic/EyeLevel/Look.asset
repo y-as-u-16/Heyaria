@@ -16,9 +16,10 @@ MonoBehaviour:
   furniture: {fileID: 11400000, guid: fb260910eb9c04ef1a0a67e17a671999, type: 2}
   thumbnail: {fileID: 0}
   background: {r: 0.86, g: 0.88, b: 0.9, a: 1}
-  lightRotation: {x: 0.070465855, y: 0.923106, z: -0.3178509, w: 0.2046477}
+  lightRotation: {x: 0.5117933, y: 0.2868422, z: -0.18627751, w: 0.78809255}
   lightColor: {r: 1, g: 0.95, b: 0.88, a: 1}
-  lightIntensity: 0.5
+  lightIntensity: 0.9
+  castsShadows: 1
   surfaces:
   - material: {fileID: 2100000, guid: e78da02c5f7194d0da0eb22473797059, type: 2}
     lightmapIndex: 1
@@ -31,20 +32,35 @@ MonoBehaviour:
     lightmapScaleOffset: {x: 0.4777031, y: 0.47826105, z: -0.0066666873, w: 0.4464494}
   - material: {fileID: 2100000, guid: aab99387c202d472680b21dd52e68004, type: 2}
     lightmapIndex: 0
-    lightmapScaleOffset: {x: 0.16572268, y: 0.16517942, z: 0.6623875, w: 0.025677443}
+    lightmapScaleOffset: {x: 0.16572268, y: 0.16517942, z: 0.44949687, w: 0.6018493}
   - material: {fileID: 2100000, guid: e3c668e3493794431b8ab40d1cf0bdef, type: 2}
     lightmapIndex: 0
-    lightmapScaleOffset: {x: 0.21745986, y: 0.21717747, z: 0.5932003, w: 0.25140798}
+    lightmapScaleOffset: {x: 0.21745986, y: 0.21717747, z: 0.6381222, w: 0.47406423}
+  - material: {fileID: 2100000, guid: e3c668e3493794431b8ab40d1cf0bdef, type: 2}
+    lightmapIndex: 0
+    lightmapScaleOffset: {x: 0.22249737, y: 0.22258234, z: 0.59311974, w: 0.2513215}
+  - material: {fileID: 2100000, guid: 4bf7dda7d2b2147a4a9db58b33e7576d, type: 2}
+    lightmapIndex: -1
+    lightmapScaleOffset: {x: 1, y: 1, z: 0, w: 0}
+  - material: {fileID: 2100000, guid: 4bf7dda7d2b2147a4a9db58b33e7576d, type: 2}
+    lightmapIndex: -1
+    lightmapScaleOffset: {x: 1, y: 1, z: 0, w: 0}
   - material: {fileID: 2100000, guid: bff7bbacc0e834d14bf02254cc24534e, type: 2}
     lightmapIndex: 0
-    lightmapScaleOffset: {x: 0.15857412, y: 0.15757363, z: 0.7035175, w: 0.5297054}
+    lightmapScaleOffset: {x: 0.15857412, y: 0.15757363, z: 0.7250019, w: 0.5843929}
   - material: {fileID: 2100000, guid: 034a95e7d28444a36982f545c4869a06, type: 2}
     lightmapIndex: 0
-    lightmapScaleOffset: {x: 0.028035367, y: 0.026566759, z: 0.5962311, w: 0.6255515}
+    lightmapScaleOffset: {x: 0.028035367, y: 0.026566759, z: 0.13529362, w: 0.72125465}
   - material: {fileID: 2100000, guid: 996e600214e87485a8c03b082c506ab9, type: 2}
     lightmapIndex: 0
-    lightmapScaleOffset: {x: 0.16460088, y: 0.16454597, z: 0.6350617, w: 0.4651407}
-  - material: {fileID: 2100000, guid: bd0ae4f07612f44b29f72000d928f250, type: 2}
+    lightmapScaleOffset: {x: 0.16460088, y: 0.16454597, z: 0.67998356, w: 0.0510782}
+  - material: {fileID: 2100000, guid: c25e9c3ad21e44584ba364b41a00edb7, type: 2}
+    lightmapIndex: 0
+    lightmapScaleOffset: {x: 0.13208556, y: 0.13221285, z: 0.7176132, w: 0.34065804}
+  - material: {fileID: 2100000, guid: 46f589bae0dd7414da372aca2aad1ec7, type: 2}
+    lightmapIndex: 65534
+    lightmapScaleOffset: {x: 0.35490894, y: 0.3521455, z: 0.001953125, w: -0.015654149}
+  - material: {fileID: 2100000, guid: 6a74e688845db47e79a21502cdbcbba0, type: 2}
     lightmapIndex: -1
     lightmapScaleOffset: {x: 1, y: 1, z: 0, w: 0}
   - material: {fileID: 2100000, guid: 5412c23991206454d95ded2d939df420, type: 2}

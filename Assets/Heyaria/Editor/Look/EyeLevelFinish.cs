@@ -14,13 +14,18 @@ namespace Heyaria.Editor
 
         public LookMaterial DoorHandle { get; set; }
 
-        /// <summary>窓の外の明るさ。</summary>
-        public Color Pane { get; set; }
+        public LookMaterial Curtain { get; set; }
+
+        public LookMaterial Rail { get; set; }
+
+        /// <summary>窓の外の絵に掛ける色。</summary>
+        public Color Outside { get; set; }
 
         public Color Lamp { get; set; }
 
         public Color WindowLightColor { get; set; }
 
+        /// <summary>窓 1 つから入る光の量。広い窓ほど、面の明るさを下げて入れる。</summary>
         public float WindowLightIntensity { get; set; }
 
         public Color LampLightColor { get; set; }
@@ -29,9 +34,15 @@ namespace Heyaria.Editor
 
         public float SunIntensity { get; set; }
 
+        /// <summary>四方から家具に届く光に掛ける倍率。小さいほど影が濃い。</summary>
+        public float FurnitureAmbient { get; set; }
+
+        /// <summary>家具を照らす光の向き。壁は影をさえぎらないので、寝かせると隣の部屋の床に影が出る。</summary>
+        public Quaternion FurnitureLightRotation { get; set; }
+
         /// <summary>動かす家具だけを照らす光の強さ。</summary>
         public float FurnitureIntensity { get; set; }
 
-        public IEnumerable<LookMaterial> Materials => new[] { Ceiling, Baseboard, Door, DoorHandle };
+        public IEnumerable<LookMaterial> Materials => new[] { Ceiling, Baseboard, Door, DoorHandle, Curtain, Rail };
     }
 }

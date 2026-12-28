@@ -8,6 +8,8 @@ namespace Heyaria.Editor
     {
         public const float Thickness = 0.22f;
 
+        private const int Sides = 48;
+
         private const float LargeRadius = 0.75f;
         private const float SmallRadius = 0.4f;
 
@@ -49,7 +51,7 @@ namespace Heyaria.Editor
                 new Vector2(Radius, bottom + 0.1f),
                 new Vector2(Radius, Center.y),
             };
-            LatheShape.AddTo(draft, 0, 1f, new Vector3(Center.x, 0f, Center.z), profile);
+            LatheShape.AddTo(draft, 0, 1f, new Vector3(Center.x, 0f, Center.z), profile, Sides);
         }
     }
 }

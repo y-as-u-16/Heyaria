@@ -26,10 +26,11 @@ namespace Heyaria.Editor
         /// <param name="plan">間取り。</param>
         /// <param name="roomFolder">部屋の見た目の置き場所。</param>
         /// <param name="layer">部屋の描画レイヤー。</param>
-        public static void Build(string scenePath, RoomPlan plan, string roomFolder, uint layer)
+        /// <param name="furnitureLayer">家具を照らす光の描画レイヤー。</param>
+        public static void Build(string scenePath, RoomPlan plan, string roomFolder, uint layer, uint furnitureLayer)
         {
             var styles = LookStyle.All().Where(style => style.EyeLevel != null).ToList();
-            BakedRoom BuildRoom(LookStyle style) => new EyeLevelSceneBuilder(plan, style, $"{roomFolder}/{FolderName}", layer).Build(RootName);
+            BakedRoom BuildRoom(LookStyle style) => new EyeLevelSceneBuilder(plan, style, $"{roomFolder}/{FolderName}", layer, furnitureLayer).Build(RootName);
 
             foreach (var style in styles) LookAssets.CreateMaterials(style, style.EyeLevel.Materials);
             EditorSceneManager.SaveScene(EditorSceneManager.OpenScene(scenePath), BakeScenePath, true);
@@ -89,7 +90,8 @@ namespace Heyaria.Editor
                 var size = new Vector2(window.To - window.From - margin, RoomMeshes.WindowTop - RoomMeshes.WindowBottom - margin);
                 var light = CreatePanel(root.transform, window.At(window.Middle, middle) - outward * gap, Quaternion.LookRotation(-outward), size);
                 light.color = finish.WindowLightColor;
-                light.intensity = finish.WindowLightIntensity;
+                // 広い窓ほど部屋が白く飛ぶので、どの窓も光の量をそろえる
+                light.intensity = finish.WindowLightIntensity / size.x;
             }
 
             foreach (var lamp in EyeLevelLamp.All)
@@ -126,9 +128,19 @@ namespace Heyaria.Editor
             var look = RoomLookSaver.Save(style, room, above.Furniture, $"{styleFolder}/{FolderName}", false, reflection);
             var serialized = new SerializedObject(look);
             serialized.FindProperty("lightIntensity").floatValue = style.EyeLevel.FurnitureIntensity;
+            serialized.FindProperty("lightRotation").quaternionValue = style.EyeLevel.FurnitureLightRotation;
+            serialized.FindProperty("castsShadows").boolValue = true;
+            Dim((LightProbes)serialized.FindProperty("lightProbes").objectReferenceValue, style.EyeLevel.FurnitureAmbient);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             source.FindProperty("eyeLevel").objectReferenceValue = look;
             source.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>四方からの光が強いと家具の影が消えるので、家具だけに届く分を弱める。床と壁は変わらない。</summary>
+        private static void Dim(LightProbes probes, float strength)
+        {
+            probes.bakedProbes = probes.bakedProbes.Select(probe => probe * strength).ToArray();
+            EditorUtility.SetDirty(probes);
         }
 
         /// <summary>隠したままシーンに置く。人の目線に切り替えたときだけ見せる。</summary>

@@ -10,11 +10,13 @@ namespace Heyaria.Editor
     {
         private const float LargeRadius = 0.07f;
         private const int CushionSteps = 6;
+        private const float WrinkleStep = 0.22f;
 
         private readonly Vector3 center;
         private readonly Vector3 size;
         private readonly float radius;
         private readonly float puff;
+        private readonly float wrinkle;
         private readonly Quaternion rotation;
 
         /// <param name="center">箱の中心。</param>
@@ -22,12 +24,14 @@ namespace Heyaria.Editor
         /// <param name="radius">角の丸み。</param>
         /// <param name="puff">クッションのように、上下の面の中央をふくらませる高さ。</param>
         /// <param name="tilt">X 軸まわりの傾き（度）。</param>
-        public RoundedBox(Vector3 center, Vector3 size, float radius, float puff = 0f, float tilt = 0f)
+        /// <param name="wrinkle">布のしわの高さ。</param>
+        public RoundedBox(Vector3 center, Vector3 size, float radius, float puff = 0f, float tilt = 0f, float wrinkle = 0f)
         {
             this.center = center;
             this.size = size;
             this.radius = Mathf.Min(radius, Mathf.Min(size.x, size.y, size.z) / 2f);
             this.puff = puff;
+            this.wrinkle = wrinkle;
             rotation = Quaternion.Euler(tilt, 0f, 0f);
         }
 
@@ -46,7 +50,7 @@ namespace Heyaria.Editor
                 }
             }
 
-            if (puff > 0f) draft.SmoothNormals(firstVertex);
+            if (puff > 0f || wrinkle > 0f) draft.SmoothNormals(firstVertex);
         }
 
         private int AddFace(MeshDraft draft, int slot, float patternSize, int axis, float side)
@@ -99,6 +103,7 @@ namespace Heyaria.Editor
             var position = inner + normal * radius;
             var fromEdge = (1f - Square(position.x / half.x)) * (1f - Square(position.z / half.z));
             position.y += puff * fromEdge * (position.y / half.y);
+            position += normal * (wrinkle * WrinkleAt(center + position));
             return (position, normal);
         }
 
@@ -108,7 +113,7 @@ namespace Heyaria.Editor
             var straight = length / 2f - radius;
             var steps = new List<float>();
             for (var i = CornerSteps; i > 0; i--) steps.Add(-straight - radius * Mathf.Tan(Mathf.PI / 4f * i / CornerSteps));
-            var middles = puff > 0f ? CushionSteps : 1;
+            var middles = wrinkle > 0f ? Mathf.Max(CushionSteps, Mathf.CeilToInt(2f * straight / WrinkleStep)) : puff > 0f ? CushionSteps : 1;
             if (straight > 0.0001f) steps.AddRange(Enumerable.Range(0, middles + 1).Select(i => Mathf.Lerp(-straight, straight, (float)i / middles)));
             else steps.Add(0f);
             for (var i = 1; i <= CornerSteps; i++) steps.Add(straight + radius * Mathf.Tan(Mathf.PI / 4f * i / CornerSteps));
@@ -117,6 +122,14 @@ namespace Heyaria.Editor
 
         /// <summary>小さい丸みは画面で見分けがつかないので、面を減らす。</summary>
         private int CornerSteps => radius >= LargeRadius ? 2 : 1;
+
+        /// <summary>細長い山と谷。位置だけで決まるので、隣の面とのつなぎ目がずれない。</summary>
+        private static float WrinkleAt(Vector3 p)
+        {
+            var ridge = 1f - Mathf.Abs(2f * Mathf.PerlinNoise(p.x * 1.1f + p.z * 0.9f + 31.7f, p.z * 0.5f - p.x * 0.35f + p.y * 0.8f + 17.3f) - 1f);
+            var soft = Mathf.PerlinNoise(p.x * 2.3f + 5.1f, p.z * 2.3f + p.y * 1.7f + 9.4f);
+            return Square(Mathf.Clamp01(ridge)) * 0.7f + soft * 0.3f - 0.5f;
+        }
 
         private static float Square(float value) => value * value;
     }

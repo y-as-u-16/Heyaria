@@ -61,6 +61,15 @@ namespace Heyaria.Editor
             foreach (var material in materials) Save(Create(material), PathOf(style, material.Name));
         }
 
+        /// <summary>光を受けない、絵を貼ったマテリアル。</summary>
+        public static Material SavePicture(LookStyle style, string name, string picture, Color tint)
+        {
+            var material = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = name, color = tint, mainTexture = LoadTexture(picture) };
+            return Save(material, PathOf(style, name));
+        }
+
+        public static Material SaveRoomShadow() => Save(new Material(Shader.Find("Heyaria/Room Shadow")), $"{Root}/Materials/Room Shadow.mat");
+
         /// <summary>どの雰囲気でも同じ、単色のマテリアル。</summary>
         public static Material SaveUnlit(string name, Color color) => SaveUnlit($"{Root}/Materials/{name}.mat", name, color);
 
@@ -86,6 +95,14 @@ namespace Heyaria.Editor
             var material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = look.Name, color = look.Tint };
             material.SetFloat("_Smoothness", look.Smoothness);
             material.SetFloat("_Metallic", look.Metallic);
+            if (look.Glow > 0f)
+            {
+                material.SetColor("_EmissionColor", look.Color * look.Glow);
+                material.EnableKeyword("_EMISSION");
+                // URP はこの印を見て、保存のときに光の有無を決め直す
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeDirectEmission;
+            }
+
             var texture = look.Pattern.Texture;
             if (texture == null) return material;
 
@@ -113,7 +130,7 @@ namespace Heyaria.Editor
             return texture != null ? texture : throw new FileNotFoundException("テクスチャがありません", path);
         }
 
-        private static bool IsFloor(string path) => path.Contains("floor") || path.Contains("parquet");
+        private static bool IsSeenClose(string path) => path.Contains("floor") || path.Contains("parquet") || path.Contains("_table_");
 
         private static void ImportTexture(string path)
         {
@@ -124,7 +141,7 @@ namespace Heyaria.Editor
             importer.sRGBTexture = !isNormal;
             importer.mipmapEnabled = true;
             importer.anisoLevel = 4;
-            importer.maxTextureSize = IsFloor(path) && !isNormal ? LargeTexture : SmallTexture;
+            importer.maxTextureSize = IsSeenClose(path) && !isNormal ? LargeTexture : SmallTexture;
             importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
             {
                 name = "iOS",

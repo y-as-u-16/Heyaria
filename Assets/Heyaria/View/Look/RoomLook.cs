@@ -28,6 +28,9 @@ namespace Heyaria.View
         [SerializeField] private Quaternion lightRotation = Quaternion.identity;
         [SerializeField] private Color lightColor;
         [SerializeField] private float lightIntensity;
+
+        // 上から見る部屋には影を受ける面が無いので、人の目線だけで使う
+        [SerializeField] private bool castsShadows;
         [SerializeField] private Surface[] surfaces = Array.Empty<Surface>();
         [SerializeField] private Texture2D[] lightmaps = Array.Empty<Texture2D>();
         [SerializeField] private LightProbes lightProbes;
@@ -70,6 +73,7 @@ namespace Heyaria.View
             furnitureLight.transform.rotation = lightRotation;
             furnitureLight.color = lightColor;
             furnitureLight.intensity = lightIntensity;
+            furnitureLight.shadows = castsShadows ? LightShadows.Soft : LightShadows.None;
             camera.backgroundColor = background;
         }
     }
