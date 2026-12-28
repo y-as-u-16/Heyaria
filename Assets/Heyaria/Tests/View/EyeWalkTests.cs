@@ -87,15 +87,60 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
-        public void 壁の向こうの床が透けて選ばれることはない()
+        public void 壁をタップしても歩かず向こうの床が透けて選ばれることもない()
         {
             var layout = ViewTestRooms.Layout(new[] { "#######", "#..#..#", "#..#..#", "#.....#", "#######" }, new GridPoint(5, 1));
             var walk = Enter(layout, 90f);
 
             TapAt(walk, new Vector3(5.5f, 0f, -1.5f));
+
+            Assert.That(walk.IsWalking, Is.False);
+        }
+
+        [Test]
+        public void 玄関のドアをタップしても歩かない()
+        {
+            var walk = Enter(ViewTestRooms.Layout(new[] { "#####", "#...#", "#...#", "#...#" }, new GridPoint(3, 1)), 180f);
+
+            TapAt(walk, new Vector3(1.5f, 0f, -6f));
+
+            Assert.That(walk.IsWalking, Is.False);
+        }
+
+        [Test]
+        public void 壁ぎわの家具をタップするとその手前まで歩く()
+        {
+            var walk = Enter(ViewTestRooms.Layout(ViewTestRooms.Place("box", ViewTestRooms.Box, 6, 1)), 90f);
+
+            TapAt(walk, new Vector3(6f, 1f, -1.5f));
             WalkOut(walk);
 
-            Assert.That(walk.Camera.Spot, Is.EqualTo(new Vector2(2.5f, 1.5f)));
+            Assert.That(walk.Camera.Spot, Is.EqualTo(new Vector2(5.5f, 1.5f)));
+        }
+
+        [Test]
+        public void 目の高さより上でも背の高い家具をタップすると歩く()
+        {
+            var fridge = new Furniture("fridge", "冷蔵庫", 1, 1, isTall: true);
+            var walk = Enter(ViewTestRooms.Layout(ViewTestRooms.Place("fridge", fridge, 4, 1)), 90f);
+
+            TapAt(walk, new Vector3(4f, EyeCamera.Height + 0.2f, -1.5f));
+            WalkOut(walk);
+
+            Assert.That(walk.Camera.Spot, Is.EqualTo(new Vector2(3.5f, 1.5f)));
+        }
+
+        [Test]
+        public void 歩いている途中に壁をタップしても元の行き先まで歩く()
+        {
+            var walk = Enter(ViewTestRooms.Layout(), 90f);
+            TapAt(walk, new Vector3(5.5f, 0f, -1.5f));
+            for (var i = 0; i < 20; i++) walk.Advance(Frame);
+
+            TapAt(walk, new Vector3(7f, 2f, -1.5f));
+            WalkOut(walk);
+
+            Assert.That(walk.Camera.Spot, Is.EqualTo(new Vector2(5.5f, 1.5f)));
         }
 
         [Test]

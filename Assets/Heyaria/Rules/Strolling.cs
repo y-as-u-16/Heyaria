@@ -10,7 +10,7 @@ namespace Heyaria.Rules
     /// </summary>
     public sealed class Strolling
     {
-        // 壁の表面をタップした点から、その壁の手前の床が見えるように、壁を少し狭めて調べる
+        // 行きたい点が壁の表面ちょうどでも、手前の床を選べるように、壁を少し狭めて調べる
         private const double WallMargin = -0.01;
 
         private readonly RoomMap map;

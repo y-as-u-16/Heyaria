@@ -123,21 +123,27 @@ namespace Heyaria.View
         {
         }
 
-        /// <summary>タップした所に見えている床。家具や壁が手前にあれば、その手前の面。天井や壁の上の方なら false。</summary>
+        /// <summary>タップした所に見えている床か、家具の表面。壁・天井・玄関のドアなら false。</summary>
         private bool TryFindTarget(Ray ray, out Vector2 target)
         {
             target = default;
-            if (!new Plane(Vector3.up, 0f).Raycast(ray, out var distance)) return false;
+            var isFurniture = FurnitureShape.FindHit(layout.Placements, ray, out var point) != null;
+            if (!isFurniture && !TryHitFloor(ray, out point)) return false;
 
-            foreach (var wall in walls)
-            {
-                if (wall.IntersectRay(ray, out var toWall)) distance = Mathf.Min(distance, toWall);
-            }
+            // 壁の前まで歩くと、画面が壁だけになって、どこにいるか分からなくなる
+            var distance = Vector3.Distance(ray.origin, point);
+            if (walls.Any(wall => wall.IntersectRay(ray, out var toWall) && toWall < distance)) return false;
 
-            if (FurnitureShape.FindHit(layout.Placements, ray, out var hit) != null) distance = Mathf.Min(distance, Vector3.Distance(ray.origin, hit));
-            var point = ray.GetPoint(distance);
-            target = new Vector2(point.x, -point.z);
+            target = BoardSpace.ToCells(point);
             return true;
+        }
+
+        /// <summary>部屋の床に当たるか。玄関の口の先には床が無く、ドアが見えている。</summary>
+        private bool TryHitFloor(Ray ray, out Vector3 point)
+        {
+            var isHit = new Plane(Vector3.up, 0f).Raycast(ray, out var distance);
+            point = ray.GetPoint(distance);
+            return isHit && layout.Room.Map.IsFloorAt(BoardSpace.ToCell(point));
         }
 
         private float Remaining()
