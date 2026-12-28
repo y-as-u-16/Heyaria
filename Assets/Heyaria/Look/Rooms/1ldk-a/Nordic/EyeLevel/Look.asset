@@ -16,7 +16,7 @@ MonoBehaviour:
   furniture: {fileID: 11400000, guid: fb260910eb9c04ef1a0a67e17a671999, type: 2}
   thumbnail: {fileID: 0}
   background: {r: 0.86, g: 0.88, b: 0.9, a: 1}
-  lightRotation: {x: 0.37470156, y: 0.313653, z: -0.13638021, w: 0.8617546}
+  lightRotation: {x: 0.5117933, y: 0.2868422, z: -0.18627751, w: 0.78809255}
   lightColor: {r: 1, g: 0.95, b: 0.88, a: 1}
   lightIntensity: 0.9
   castsShadows: 1

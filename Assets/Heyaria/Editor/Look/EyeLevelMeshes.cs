@@ -17,7 +17,7 @@ namespace Heyaria.Editor
         private const float BaseboardThickness = 0.05f;
         private const float CasingWidth = 0.13f;
 
-        // 家具と壁のすき間（0.07）より薄くする
+        // 家具の胴と壁のすき間（0.07）より薄くする。取っ手などの出っ張りは、壁に向けると当たることがある
         private const float CasingThickness = 0.065f;
         private const float CorniceHeight = 0.09f;
         private const float RevealDepth = 0.5f;

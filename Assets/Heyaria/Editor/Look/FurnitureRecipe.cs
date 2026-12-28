@@ -64,6 +64,12 @@ namespace Heyaria.Editor
         /// <summary>角の丸みが見えない、細かい部品。</summary>
         public void FlatBox(int slot, Vector3 center, Vector3 size) => draft.AddFlatBox(center, size, Materials[slot].Pattern.Size, slot);
 
+        /// <summary>既製の形と同じ画像を貼る箱。ずらす量で、画像の中の板 1 枚分に収める。</summary>
+        public void FlatBox(int slot, Vector3 center, Vector3 size, float patternSize, Vector2 patternOffset)
+        {
+            draft.AddFlatBox(center, size, patternSize, slot, patternOffset);
+        }
+
         public void Box(int slot, Vector3 center, Vector3 size, float radius, float puff = 0f, float tilt = 0f, float wrinkle = 0f)
         {
             new RoundedBox(center, size, radius, puff, tilt, wrinkle).AddTo(draft, slot, Materials[slot].Pattern.Size);

@@ -49,10 +49,10 @@ namespace Heyaria.Editor
         /// <summary>引き出しと取っ手のある側が正面。</summary>
         private static FurnitureRecipe Table()
         {
-            const int metal = 1, drawer = 2;
-            var recipe = new FurnitureRecipe("table", 0.6f, TableWood, Metal, Wood);
+            const int wood = 0, metal = 1;
+            var recipe = new FurnitureRecipe("table", 0.6f, TableWood, Metal);
             recipe.Model("wooden_table_02", new Vector3(3.86f, 1.5f, 3.86f), "wood");
-            recipe.Box(drawer, new Vector3(0f, 1.23f, -1.2f), new Vector3(1.6f, 0.28f, 1f), 0.02f);
+            recipe.FlatBox(wood, new Vector3(0f, 1.23f, -1.2f), new Vector3(1.6f, 0.28f, 1f), 5.5f, new Vector2(-0.4f, 0.01f));
             recipe.Box(metal, new Vector3(0f, 1.23f, -1.73f), new Vector3(0.6f, 0.05f, 0.08f), 0.02f);
             return recipe;
         }

@@ -43,7 +43,7 @@ namespace Heyaria.Editor
                 LampLightIntensity = 4.5f,
                 SunIntensity = 2.2f,
                 FurnitureIntensity = 0.9f,
-                FurnitureLightRotation = Quaternion.Euler(47f, 40f, 0f),
+                FurnitureLightRotation = Quaternion.Euler(66f, 40f, 0f),
                 FurnitureAmbient = 0.55f,
             };
             return new LookStyle("nordic", "Nordic", finish, light, NordicFurniture.All()) { EyeLevel = eyeLevel };

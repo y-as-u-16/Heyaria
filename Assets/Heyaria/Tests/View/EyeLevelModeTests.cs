@@ -152,6 +152,32 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 影を重ねるシェーダーが組み立てられ影の分け方の違う画質にも合う()
+        {
+            var material = inside.GetComponentsInChildren<MeshRenderer>(true).First(part => part.name == "Floor Shadow").sharedMaterial;
+
+            foreach (var keyword in new[] { "_MAIN_LIGHT_SHADOWS", "_MAIN_LIGHT_SHADOWS_CASCADE" })
+            {
+                Assert.That(material.shader.keywordSpace.FindKeyword(keyword).isValid, Is.True, keyword);
+            }
+
+            ShaderUtil.CompilePass(material, 0, true);
+            Assert.That(ShaderUtil.ShaderHasError(material.shader), Is.False);
+        }
+
+        [Test]
+        public void 背の高い家具の影が間の壁を越えて隣の部屋に出ない()
+        {
+            const float wallThickness = 1f;
+            var saved = new SerializedObject(Nordic.EyeLevel).FindProperty("lightRotation").quaternionValue;
+            var direction = saved * Vector3.forward;
+            var tallest = LookStyle.All()[0].Furniture.Max(recipe => Nordic.Furniture.Find(recipe.FurnitureId).Body.GetComponent<MeshFilter>().sharedMesh.bounds.max.y);
+
+            Assert.That(tallest * Mathf.Max(Mathf.Abs(direction.x), Mathf.Abs(direction.z)) / -direction.y, Is.LessThan(wallThickness));
+            Assert.That(Quaternion.Angle(saved, LookStyle.All()[0].EyeLevel.FurnitureLightRotation), Is.LessThan(0.1f));
+        }
+
+        [Test]
         public void 部屋のどこに立ってどちらを見ても外が見えない()
         {
             inside.gameObject.SetActive(true);

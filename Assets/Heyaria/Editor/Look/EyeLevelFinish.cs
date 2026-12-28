@@ -25,6 +25,7 @@ namespace Heyaria.Editor
 
         public Color WindowLightColor { get; set; }
 
+        /// <summary>窓 1 つから入る光の量。広い窓ほど、面の明るさを下げて入れる。</summary>
         public float WindowLightIntensity { get; set; }
 
         public Color LampLightColor { get; set; }
@@ -36,7 +37,7 @@ namespace Heyaria.Editor
         /// <summary>四方から家具に届く光に掛ける倍率。小さいほど影が濃い。</summary>
         public float FurnitureAmbient { get; set; }
 
-        /// <summary>家具を照らす光の向き。影もこの向きに落ちる。</summary>
+        /// <summary>家具を照らす光の向き。壁は影をさえぎらないので、寝かせると隣の部屋の床に影が出る。</summary>
         public Quaternion FurnitureLightRotation { get; set; }
 
         /// <summary>動かす家具だけを照らす光の強さ。</summary>

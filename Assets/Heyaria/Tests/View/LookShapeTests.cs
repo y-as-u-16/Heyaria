@@ -11,6 +11,9 @@ namespace Heyaria.View.Tests
     public class LookShapeTests
     {
         private const float Tolerance = 0.001f;
+
+        // 葉の根元と先は三角形がつぶれていて、計算の誤差で裏返る
+        private const float DegenerateArea = 0.000001f;
         private readonly List<Mesh> created = new List<Mesh>();
 
         [TearDown]
@@ -73,6 +76,8 @@ namespace Heyaria.View.Tests
             Assert.That(OpenEdgesOf(made), Is.Zero);
             for (var axis = 0; axis < 3; axis++) Assert.That(made.bounds.size[axis], Is.EqualTo(size[axis]).Within(wrinkle * 2f));
             Assert.That(made.normals.Select(normal => normal.magnitude), Is.All.EqualTo(1f).Within(Tolerance));
+            var top = made.vertices.Where(p => p.y > 1.2f && Mathf.Abs(p.x) < 0.8f && Mathf.Abs(p.z) < 0.5f).Select(p => p.y).ToList();
+            Assert.That(top.Max() - top.Min(), Is.GreaterThan(wrinkle / 5f));
         }
 
         [Test]
@@ -86,6 +91,7 @@ namespace Heyaria.View.Tests
             Assert.That(made.bounds.size.z, Is.InRange(0.27f, 0.3f + Tolerance));
             Assert.That(made.uv.SelectMany(uv => new[] { uv.x, uv.y }), Is.All.InRange(0f, 1f));
             Assert.That(made.normals.Count(normal => normal.y > 0f), Is.EqualTo(made.vertexCount / 2));
+            Assert.That(FacesAgainstNormals(made), Is.Zero);
         }
 
         [Test]
@@ -114,6 +120,17 @@ namespace Heyaria.View.Tests
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return Keep(mesh);
+        }
+
+        /// <summary>面の表が、法線と逆を向いている三角形の数。逆だと、その側から見えない。</summary>
+        private static int FacesAgainstNormals(Mesh mesh)
+        {
+            var (points, normals, corners) = (mesh.vertices, mesh.normals, mesh.triangles);
+            return Enumerable.Range(0, corners.Length / 3).Count(i =>
+            {
+                var (a, b, c) = (corners[i * 3], corners[i * 3 + 1], corners[i * 3 + 2]);
+                return Vector3.Dot(Vector3.Cross(points[b] - points[a], points[c] - points[a]), normals[a] + normals[b] + normals[c]) < -DegenerateArea;
+            });
         }
 
         /// <summary>片側にしか面が無い辺の数。0 なら穴が無い。</summary>
