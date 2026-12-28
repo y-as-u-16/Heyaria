@@ -51,7 +51,7 @@ namespace Heyaria.Editor
             for (var i = 0; i < styles.Count; i++) SaveThumbnail(layout.WithStyle(roomStyles[i]), looks[i], FolderOf(styles[i]));
             AssetDatabase.SaveAssets();
             // 絵を写すために着せ替えたシーンは、保存せずに開き直す
-            EyeLevelBuilder.Build(ScenePath, plan, RoomFolder, RoomLayer);
+            EyeLevelBuilder.Build(ScenePath, plan, RoomFolder, RoomLayer, FurnitureLayer);
         }
 
         /// <summary>上から見る部屋はそのままにして、人の目線で見る部屋だけを作り直す。</summary>
@@ -61,7 +61,7 @@ namespace Heyaria.Editor
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
             var layout = RoomDataLoader.LoadRoom(LoadText(RoomPath).text, RoomDataLoader.LoadCatalog(LoadText(FurniturePath).text));
-            EyeLevelBuilder.Build(ScenePath, new RoomPlan(layout.Room), RoomFolder, RoomLayer);
+            EyeLevelBuilder.Build(ScenePath, new RoomPlan(layout.Room), RoomFolder, RoomLayer, FurnitureLayer);
         }
 
         /// <summary>書き間違いを、時間のかかる焼き込みの前に見つける。</summary>

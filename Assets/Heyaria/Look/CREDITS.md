@@ -17,3 +17,4 @@
 | Lebombo | クラシックの環境光 | https://polyhaven.com/a/lebombo | 512 × 256 px |
 
 Sofa 03 を除く家具・壁・床の形は、`Assets/Heyaria/Editor/Look/` のコードで作った自作のものです。
+窓の外の景色の絵（`outside_garden.jpg`）も、コードで描いた自作のものです。

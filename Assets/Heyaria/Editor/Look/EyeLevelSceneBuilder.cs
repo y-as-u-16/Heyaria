@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Heyaria.View;
 using UnityEditor;
 using UnityEngine;
@@ -17,13 +18,15 @@ namespace Heyaria.Editor
         private readonly EyeLevelMeshes meshes;
         private readonly string folder;
         private readonly uint layer;
+        private readonly uint furnitureLayer;
 
-        public EyeLevelSceneBuilder(RoomPlan plan, LookStyle style, string folder, uint layer)
+        public EyeLevelSceneBuilder(RoomPlan plan, LookStyle style, string folder, uint layer, uint furnitureLayer)
         {
             this.plan = plan;
             this.style = style;
             this.folder = folder;
             this.layer = layer;
+            this.furnitureLayer = furnitureLayer;
             meshes = new EyeLevelMeshes(plan);
         }
 
@@ -31,11 +34,13 @@ namespace Heyaria.Editor
         {
             var root = new GameObject(name).AddComponent<BakedRoom>();
             var finish = style.EyeLevel;
-            AddBaked("Floor", new RoomMeshes(plan).Floor(), style.Finish.Floor, root.transform, hasLightmapUv: true);
-            AddBaked("Walls", meshes.Walls().ToMesh("Walls"), style.Finish.Wall, root.transform);
+            var floor = AddBaked("Floor", new RoomMeshes(plan).Floor(), style.Finish.Floor, root.transform, hasLightmapUv: true);
+            var walls = AddBaked("Walls", meshes.Walls().ToMesh("Walls"), style.Finish.Wall, root.transform);
             AddBaked("Ceiling", meshes.Ceiling().ToMesh("Ceiling"), finish.Ceiling, root.transform);
             AddBaked("Beams", meshes.Beams().ToMesh("Beams"), style.Finish.Wall, root.transform);
             AddBaked("Baseboards", meshes.Baseboards().ToMesh("Baseboards"), finish.Baseboard, root.transform);
+            AddBaked("Trims", meshes.Trims().ToMesh("Trims"), finish.Baseboard, root.transform);
+            foreach (var surface in new[] { floor, walls }) AddShadow(surface, root.transform);
             AddDoors(root.transform);
             AddWindows(root.transform);
             var lamps = new MeshDraft();
@@ -72,7 +77,10 @@ namespace Heyaria.Editor
         {
             const float bottom = RoomMeshes.WindowBottom, top = RoomMeshes.WindowTop, middle = (bottom + top) / 2f;
             var frames = new MeshDraft();
-            var panes = new MeshDraft();
+            var outside = new MeshDraft();
+            var rails = new MeshDraft();
+            var curtains = new MeshDraft();
+            var curtain = style.EyeLevel.Curtain;
             foreach (var window in plan.Windows)
             {
                 Vector3 Size(float along, float height, float deep) => window.IsAlongX ? new Vector3(along, height, deep) : new Vector3(deep, height, along);
@@ -88,11 +96,36 @@ namespace Heyaria.Editor
                     frames.AddFlatBox(window.At(window.Middle, height), Size(length, FrameThickness, FrameDepth * 0.9f), 1f);
                 }
 
-                panes.AddFlatBox(window.At(window.Middle, middle), Size(length, top - bottom, 0.02f), 1f);
+                EyeLevelOutside.AddRailTo(rails, window);
+                EyeLevelCurtain.AddTo(curtains, window, curtain.Pattern.Size);
             }
 
+            foreach (var windows in plan.Windows.GroupBy(window => (window.Side, window.Line))) EyeLevelOutside.AddPictureTo(outside, windows.ToList());
+
             AddBaked("Window Frames", frames.ToMesh("Window Frames"), style.Finish.WindowFrame, parent);
-            AddGlowing("Window Panes", panes, "Eye Level Pane", style.EyeLevel.Pane, parent);
+            AddBaked("Rails", rails.ToMesh("Rails"), style.EyeLevel.Rail, parent);
+            AddCurtains(curtains, curtain, parent);
+            Add("Outside", outside.ToMesh("Outside"), LookAssets.SavePicture(style, "Eye Level Outside", EyeLevelOutside.Picture, style.EyeLevel.Outside), parent);
+        }
+
+        /// <summary>ひだは細かく、焼き込むと黒くにじむので、家具と同じ光で照らす。</summary>
+        private void AddCurtains(MeshDraft draft, LookMaterial cloth, Transform parent)
+        {
+            var renderer = Add("Curtains", draft.ToMesh("Curtains"), LookAssets.Load(style, cloth), parent);
+            renderer.renderingLayerMask = layer | furnitureLayer;
+            RoomBaker.BlockLightOnly(renderer);
+        }
+
+        /// <summary>家具の影を受ける面。床や壁と同じ形を重ねる。</summary>
+        private void AddShadow(Renderer surface, Transform parent)
+        {
+            var shadow = new GameObject($"{surface.name} Shadow", typeof(MeshFilter), typeof(MeshRenderer));
+            shadow.transform.SetParent(parent, false);
+            shadow.GetComponent<MeshFilter>().sharedMesh = surface.GetComponent<MeshFilter>().sharedMesh;
+            var renderer = shadow.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = LookAssets.SaveRoomShadow();
+            renderer.renderingLayerMask = layer;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
         }
 
         /// <summary>自分で光って見える面。窓の光と照明の光は別に焼き込むので、影も作らない。</summary>
@@ -101,11 +134,12 @@ namespace Heyaria.Editor
             Add(name, draft.ToMesh(name), LookAssets.SaveUnlit(style, materialName, color), parent);
         }
 
-        private void AddBaked(string name, Mesh mesh, LookMaterial material, Transform parent, bool hasLightmapUv = false)
+        private Renderer AddBaked(string name, Mesh mesh, LookMaterial material, Transform parent, bool hasLightmapUv = false)
         {
             if (!hasLightmapUv) RoomSceneBuilder.AddLightmapUv(mesh);
             var renderer = Add(name, mesh, LookAssets.Load(style, material), parent);
             GameObjectUtility.SetStaticEditorFlags(renderer.gameObject, StaticEditorFlags.ContributeGI);
+            return renderer;
         }
 
         private Renderer Add(string name, Mesh mesh, Material material, Transform parent)

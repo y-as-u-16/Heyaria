@@ -15,6 +15,8 @@ namespace Heyaria.Editor
 
         public bool IsEmpty => positions.Count == 0;
 
+        public int VertexCount => positions.Count;
+
         public int AddVertex(Vector3 position, Vector3 normal, Vector2 uv)
         {
             positions.Add(position);

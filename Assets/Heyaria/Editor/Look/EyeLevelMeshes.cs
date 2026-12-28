@@ -15,6 +15,11 @@ namespace Heyaria.Editor
         private const float BeamBottom = 2.7f;
         private const float BaseboardHeight = 0.16f;
         private const float BaseboardThickness = 0.05f;
+        private const float CasingWidth = 0.13f;
+
+        // 家具と壁のすき間（0.07）より薄くする
+        private const float CasingThickness = 0.065f;
+        private const float CorniceHeight = 0.09f;
         private const float RevealDepth = 0.5f;
         private const float DoorTop = 2.85f;
 
@@ -90,15 +95,46 @@ namespace Heyaria.Editor
             return draft;
         }
 
+        /// <summary>窓と玄関のまわりの枠と、天井との境目の細い縁。</summary>
+        public MeshDraft Trims()
+        {
+            var draft = new MeshDraft();
+            void Add(WallRun run, float from, float to, float bottom, float top, float thickness)
+            {
+                draft.AddFlatBox(run.At((from + to) / 2f, (bottom + top) / 2f, -thickness / 2f), run.Size(to - from, top - bottom, thickness), 1f);
+            }
+
+            void AddCasing(WallRun run, float from, float to, float top)
+            {
+                Add(run, from - CasingWidth, from, 0f, top + CasingWidth, CasingThickness);
+                Add(run, to, to + CasingWidth, 0f, top + CasingWidth, CasingThickness);
+                Add(run, from, to, top, top + CasingWidth, CasingThickness);
+            }
+
+            foreach (var run in Runs())
+            {
+                Add(run, run.From, run.To, CeilingHeight - CorniceHeight, CeilingHeight, BaseboardThickness);
+                if (run.Window is { } window) AddCasing(run, window.From, window.To, RoomMeshes.WindowTop);
+                if (!run.IsOpening) continue;
+
+                var (middle, half) = ((run.From + run.To) / 2f, DoorWidthOf(run) / 2f);
+                AddCasing(run, middle - half, middle + half, DoorTop);
+            }
+
+            return draft;
+        }
+
         /// <summary>玄関のドアの板。</summary>
         public IEnumerable<(Vector3 Center, Vector3 Size)> Doors()
         {
             return Runs().Where(run => run.IsOpening).Select(run =>
             {
-                var width = Mathf.Min(run.To - run.From - 0.4f, 1.7f);
+                var width = DoorWidthOf(run);
                 return (run.At((run.From + run.To) / 2f, DoorTop / 2f, -0.04f), run.Size(width, DoorTop, 0.1f));
             });
         }
+
+        private static float DoorWidthOf(WallRun run) => Mathf.Min(run.To - run.From - 0.4f, 1.7f);
 
         private IEnumerable<CellRect> FloorBlocks()
         {

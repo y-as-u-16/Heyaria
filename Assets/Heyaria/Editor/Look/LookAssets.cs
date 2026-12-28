@@ -61,6 +61,15 @@ namespace Heyaria.Editor
             foreach (var material in materials) Save(Create(material), PathOf(style, material.Name));
         }
 
+        /// <summary>光を受けない、絵を貼ったマテリアル。</summary>
+        public static Material SavePicture(LookStyle style, string name, string picture, Color tint)
+        {
+            var material = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = name, color = tint, mainTexture = LoadTexture(picture) };
+            return Save(material, PathOf(style, name));
+        }
+
+        public static Material SaveRoomShadow() => Save(new Material(Shader.Find("Heyaria/Room Shadow")), $"{Root}/Materials/Room Shadow.mat");
+
         /// <summary>どの雰囲気でも同じ、単色のマテリアル。</summary>
         public static Material SaveUnlit(string name, Color color) => SaveUnlit($"{Root}/Materials/{name}.mat", name, color);
 
