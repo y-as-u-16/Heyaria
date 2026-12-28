@@ -16,7 +16,7 @@ namespace Heyaria.View.Tests
         public void SetUp()
         {
             scene = EditorSceneManager.OpenPreviewScene("Assets/Scenes/Room.unity");
-            bakedRoom = scene.GetRootGameObjects().Select(root => root.GetComponent<BakedRoom>()).Single(room => room != null);
+            bakedRoom = scene.GetRootGameObjects().Single(root => root.name == "Baked Room").GetComponent<BakedRoom>();
         }
 
         [TearDown]

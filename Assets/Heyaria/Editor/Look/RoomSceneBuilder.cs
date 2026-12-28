@@ -141,8 +141,7 @@ namespace Heyaria.Editor
         private void AddWindow(WindowOpening window, Transform parent, float bottom, float top, float offsetY)
         {
             var isAlongX = window.IsAlongX;
-            var wall = window.Line + 0.5f;
-            Vector3 At(float along, float height) => isAlongX ? new Vector3(along, height, -wall) : new Vector3(wall, height, -along);
+            Vector3 At(float along, float height) => window.At(along, height);
             Vector3 Size(float along, float height, float deep) => isAlongX ? new Vector3(along, height, deep) : new Vector3(deep, height, along);
 
             var frame = new MeshDraft();
@@ -192,7 +191,7 @@ namespace Heyaria.Editor
             return renderer;
         }
 
-        private static void AddLightmapUv(Mesh mesh)
+        internal static void AddLightmapUv(Mesh mesh)
         {
             UnwrapParam.SetDefaults(out var settings);
             // 既定のすき間では、日の当たる外壁の明るさが、部屋の中の壁の縁ににじむ

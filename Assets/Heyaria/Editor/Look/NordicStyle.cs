@@ -27,7 +27,22 @@ namespace Heyaria.Editor
                 FurnitureColor = new Color(1f, 0.95f, 0.88f),
                 FurnitureIntensity = 0.55f,
             };
-            return new LookStyle("nordic", "Nordic", finish, light, NordicFurniture.All());
+            var eyeLevel = new EyeLevelFinish
+            {
+                Ceiling = new LookMaterial("Eye Level Ceiling", LookPattern.Plain, 0xEDECE8, 0.02f),
+                Baseboard = new LookMaterial("Eye Level Baseboard", LookPattern.Plain, 0xE6E0D9, 0.25f),
+                Door = new LookMaterial("Eye Level Door", LookPattern.OakVeneer, 0xC4A078, 0.35f),
+                DoorHandle = new LookMaterial("Eye Level Door Handle", LookPattern.Plain, 0x45423E, 0.5f),
+                Pane = new Color(0.93f, 0.97f, 1f),
+                Lamp = new Color(1f, 0.985f, 0.95f),
+                WindowLightColor = new Color(0.95f, 0.98f, 1f),
+                WindowLightIntensity = 7f,
+                LampLightColor = new Color(1f, 0.95f, 0.88f),
+                LampLightIntensity = 6.5f,
+                SunIntensity = 1.6f,
+                FurnitureIntensity = 0.5f,
+            };
+            return new LookStyle("nordic", "Nordic", finish, light, NordicFurniture.All()) { EyeLevel = eyeLevel };
         }
     }
 }

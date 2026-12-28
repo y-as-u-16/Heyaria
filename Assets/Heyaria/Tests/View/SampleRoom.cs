@@ -17,8 +17,17 @@ namespace Heyaria.View.Tests
         public static IReadOnlyList<RoomStyle> Styles { get; } = new[] { "nordic", "hotel", "classic" }
             .Select(id => RoomDataLoader.LoadStyle(TextAt($"Assets/Heyaria/Data/Styles/{id}.json"), Catalog)).ToList();
 
-        /// <summary>作ってあるすべての見た目。</summary>
-        public static IReadOnlyList<RoomLook> Looks => AssetDatabase.FindAssets("t:RoomLook").Select(AssetDatabase.GUIDToAssetPath)
+        /// <summary>上から見るときの、作ってあるすべての見た目。</summary>
+        public static IReadOnlyList<RoomLook> Looks
+        {
+            get
+            {
+                var all = AllLooks;
+                return all.Where(look => all.All(other => other.EyeLevel != look)).ToList();
+            }
+        }
+
+        private static IReadOnlyList<RoomLook> AllLooks => AssetDatabase.FindAssets("t:RoomLook").Select(AssetDatabase.GUIDToAssetPath)
             .Select(AssetDatabase.LoadAssetAtPath<RoomLook>).ToList();
 
         public static RoomLayout Layout

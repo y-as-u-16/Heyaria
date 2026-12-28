@@ -80,13 +80,7 @@ namespace Heyaria.View
         }
 
         /// <summary>画面のその場所から、奥へまっすぐ伸びる線。</summary>
-        public Ray RayAt(Vector2 position)
-        {
-            var slope = EdgeSlope();
-            var x = (position.x / screen.x * 2f - 1f) * slope.x;
-            var y = (position.y / screen.y * 2f - 1f) * slope.y;
-            return new Ray(Position, Rotation * new Vector3(x, y, 1f));
-        }
+        public Ray RayAt(Vector2 position) => ScreenRay.At(position, screen, FieldOfView, Position, Rotation);
 
         /// <summary>画面のその場所に見えている、床から <paramref name="height"/> の高さの点。</summary>
         public bool TryHitFloor(Vector2 position, float height, out Vector3 point)
@@ -95,13 +89,6 @@ namespace Heyaria.View
             var isHit = new Plane(Vector3.up, new Vector3(0f, height, 0f)).Raycast(ray, out var distance);
             point = isHit ? ray.GetPoint(distance) : Vector3.zero;
             return isHit;
-        }
-
-        /// <summary>画面の右端と上端の、奥行き 1 あたりのずれ。</summary>
-        private Vector2 EdgeSlope()
-        {
-            var vertical = Mathf.Tan(FieldOfView * Mathf.Deg2Rad / 2f);
-            return new Vector2(vertical * screen.x / screen.y, vertical);
         }
 
         /// <summary>始めの向きで、部屋の 8 つの角がすべて見せる範囲に入る距離。小さい部屋でも <see cref="MinDistance"/> より近づかない。</summary>

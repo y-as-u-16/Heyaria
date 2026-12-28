@@ -37,7 +37,8 @@ namespace Heyaria.View.Tests
             var property = new SerializedObject(LookOf(styleId)).GetIterator();
             while (property.NextVisible(true))
             {
-                if (property.propertyType != SerializedPropertyType.ObjectReference) continue;
+                // 人の目線は、まだ作っていない雰囲気がある
+                if (property.propertyType != SerializedPropertyType.ObjectReference || property.name == "eyeLevel") continue;
 
                 Assert.That(property.objectReferenceValue, Is.Not.Null, property.propertyPath);
             }

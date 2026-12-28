@@ -32,6 +32,7 @@ namespace Heyaria.View
         [SerializeField] private Material shadowMaterial;
         [SerializeField] private Light furnitureLight;
         [SerializeField] private BakedRoom bakedRoom;
+        [SerializeField] private BakedRoom eyeLevelRoom;
         [SerializeField] private UIDocument document;
 
         private readonly List<Finger> fingers = new List<Finger>();
@@ -40,6 +41,7 @@ namespace Heyaria.View
         private RoomLayout initialLayout;
         private bool isSaveUnreadable;
         private GestureReader gestures;
+        private EyeLevelMode eyeLevel;
         private UiTouchFilter uiTouches;
         private BlockFactory blocks;
         private FurnitureBuilder builder;
@@ -91,7 +93,8 @@ namespace Heyaria.View
 
             TouchInput.ReadInto(fingers);
             uiTouches.RemoveUiTouches(fingers);
-            gestures.Read(fingers);
+            if (eyeLevel.IsOn) eyeLevel.Read(fingers);
+            else gestures.Read(fingers);
             // 動かしている間は、指を離すまで決まっていない
             if (controller.DraggedId == null) keeper.Keep(controller.Layout);
             Draw();
@@ -120,7 +123,9 @@ namespace Heyaria.View
         private void Build(RoomLayout layout)
         {
             controller = new RoomController(layout, CurrentScreenSize);
-            gestures = new GestureReader(controller, (Screen.dpi > 0f ? Screen.dpi : FallbackDpi) * TapSlopInches);
+            var tapSlop = (Screen.dpi > 0f ? Screen.dpi : FallbackDpi) * TapSlopInches;
+            gestures = new GestureReader(controller, tapSlop);
+            eyeLevel = new EyeLevelMode(viewCamera, furnitureLight, bakedRoom, eyeLevelRoom, tapSlop);
             uiTouches = new UiTouchFilter(IsOverPanel);
             blocks = new BlockFactory(cube, blockMaterial);
             Dress(layout.Style);
@@ -155,6 +160,7 @@ namespace Heyaria.View
         {
             bar.Show(shownStyle.Theme);
             picker.Mark(shownStyle);
+            bar.AllowEntering(eyeLevel.IsReadyFor(controller.Layout.Room, LookOf(shownStyle)));
         }
 
         private void BuildPanel()
@@ -171,6 +177,8 @@ namespace Heyaria.View
             bar.ThemePressed += ChooseStyle;
             bar.ResetRequested += () => controller.Reset(initialLayout);
             bar.ShareRequested += () => StartCoroutine(Share());
+            bar.EnterRequested += EnterRoom;
+            bar.LeaveRequested += LeaveRoom;
             sharing = new PhotoSharing(new DeviceShareSheet(), Path.Combine(Application.temporaryCachePath, PhotoFileName));
             sharing.Noticed += Tell;
             keeper.Failed += () => Tell("部屋を保存できませんでした。このまま遊べますが、アプリを閉じると変更が消えることがあります");
@@ -183,6 +191,35 @@ namespace Heyaria.View
         {
             controller.Deselect();
             picker.Show();
+        }
+
+        private void EnterRoom()
+        {
+            // 共有の画像は、上から見た部屋を写し終えるまで待つ
+            if (sharing.IsBusy) return;
+
+            controller.Rest();
+            if (!eyeLevel.TryEnter(controller.Layout, LookOf(shownStyle), CurrentScreenSize))
+            {
+                Tell("立てる場所がありません。家具を動かして、床を空けてください");
+                return;
+            }
+
+            ShowInside(true);
+            Tell("なぞると見回し、床をタップすると歩きます");
+        }
+
+        private void LeaveRoom()
+        {
+            eyeLevel.Leave(LookOf(shownStyle));
+            gestures.WaitForRelease();
+            ShowInside(false);
+        }
+
+        private void ShowInside(bool isInside)
+        {
+            bar.ShowInside(isInside);
+            panel.SetShown(!isInside);
         }
 
         // 選ぶシートは下のパネルを覆うので、開いたままだと知らせが隠れる
@@ -283,6 +320,7 @@ namespace Heyaria.View
             var insets = new Vector4(lower.x, lower.y, upper.x, upper.y);
             var isLandscape = screenSize.x > screenSize.y;
             controller.Resize(screenSize, isLandscape ? AreaBetweenPanels(RuntimePanelUtils.ScreenToPanel(uiPanel, Vector2.one).x) : new Rect(Vector2.zero, screenSize));
+            if (eyeLevel.IsOn) eyeLevel.Walk.Resize(screenSize);
             panel.Arrange(insets, isLandscape);
             picker.Arrange(insets, isLandscape);
             bar.Arrange(insets, isLandscape);
@@ -310,9 +348,18 @@ namespace Heyaria.View
         private void Draw()
         {
             if (!ReferenceEquals(shownStyle, controller.Layout.Style)) ChangeLook(controller.Layout.Style);
-            viewCamera.transform.SetPositionAndRotation(controller.Camera.Position, controller.Camera.Rotation);
-            shell.Follow(controller.Camera.Rotation, Time.deltaTime);
-            furniture.Follow(controller, Time.deltaTime);
+            if (eyeLevel.IsOn)
+            {
+                eyeLevel.Follow(Time.deltaTime);
+                furniture.Pose(controller.Layout);
+            }
+            else
+            {
+                viewCamera.transform.SetPositionAndRotation(controller.Camera.Position, controller.Camera.Rotation);
+                shell.Follow(controller.Camera.Rotation, Time.deltaTime);
+                furniture.Follow(controller, Time.deltaTime);
+            }
+
             if (!ReferenceEquals(shownLayout, controller.Layout) || shownSelection != controller.SelectedId)
             {
                 shownLayout = controller.Layout;

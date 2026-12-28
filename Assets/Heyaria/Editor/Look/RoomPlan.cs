@@ -46,6 +46,13 @@ namespace Heyaria.Editor
 
         public float Middle => (From + To) / 2f;
 
+        /// <summary>壁の厚みの真ん中にある点。</summary>
+        public Vector3 At(float along, float height)
+        {
+            var wall = Line + 0.5f;
+            return IsAlongX ? new Vector3(along, height, -wall) : new Vector3(wall, height, -along);
+        }
+
         /// <summary>窓のある行か列の、窓の幅の中か。</summary>
         public bool Contains(float x, float y)
         {

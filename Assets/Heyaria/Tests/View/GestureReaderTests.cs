@@ -42,6 +42,21 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 触れている指を離すまで待つと残った指では何も起きない()
+        {
+            recorder.IsFurnitureUnderFinger = true;
+            reader.Read(new[] { Touching(1, 100, 100) });
+
+            reader.WaitForRelease();
+            reader.Read(new[] { Touching(1, 160, 100) });
+            reader.Read(new[] { Lifted(1, 160, 100) });
+            Assert.That(recorder.Log, Is.EqualTo(new[] { "press" }));
+
+            reader.Read(new[] { Touching(2, 100, 100) });
+            Assert.That(recorder.Log, Is.EqualTo(new[] { "press", "press" }));
+        }
+
+        [Test]
         public void 家具の無い所のタップは家具のタップと区別する()
         {
             reader.Read(new[] { Touching(1, 100, 100) });

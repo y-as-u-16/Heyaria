@@ -212,11 +212,26 @@
 
 .bar-buttons {
     flex-shrink: 0;
-    align-items: flex-end;
     margin: 5px 7px 0 7px;
 }
 
-.landscape .bar-buttons {
+.bar-buttons,
+.bar-actions {
+    align-items: flex-end;
+}
+
+.landscape .bar-buttons,
+.landscape .bar-actions {
+    align-items: flex-start;
+}
+
+/* 縦に 4 つ並べると、小さい iPhone の縦向きで部屋の右奥に重なる */
+.bar-last {
+    flex-direction: row-reverse;
+}
+
+.landscape .bar-last {
+    flex-direction: column;
     align-items: flex-start;
 }
 

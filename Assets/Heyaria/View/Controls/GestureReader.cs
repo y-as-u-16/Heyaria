@@ -60,6 +60,9 @@ namespace Heyaria.View
             }
         }
 
+        /// <summary>今の操作をやめ、触れている指がすべて離れるまで何もしない。操作を渡す相手を切り替えるときに使う。</summary>
+        public void WaitForRelease() => state = State.WaitingForRelease;
+
         private void ReadOneFinger(IReadOnlyList<Finger> fingers, List<Finger> touching)
         {
             if (touching.Count >= 2)

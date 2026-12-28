@@ -18,6 +18,7 @@ namespace Heyaria.View
         private const long MessageMillisecondsPerLetter = 110;
 
         private readonly VisualElement root;
+        private readonly VisualElement panel;
         private readonly VisualElement tray;
         private readonly VisualElement detail;
         private readonly Label title;
@@ -33,7 +34,7 @@ namespace Heyaria.View
         {
             root = Add(parent, new VisualElement { pickingMode = PickingMode.Ignore }, "decor");
             message = Add(root, new Label { pickingMode = PickingMode.Ignore }, "decor-message", HiddenClass);
-            var panel = Add(root, new VisualElement(), "decor-panel");
+            panel = Add(root, new VisualElement(), "decor-panel");
             tray = Add(panel, new VisualElement(), "decor-tray");
             cards = accessories.Select(accessory => new AccessoryCard(tray, accessory, () => AddRequested?.Invoke(accessory))).ToList();
 
@@ -65,6 +66,9 @@ namespace Heyaria.View
             detail.EnableInClassList(HiddenClass, selectedId == null);
             if (selectedId != null) ShowDetail(layout.Get(selectedId));
         }
+
+        /// <summary>パネルを隠すか出す。知らせは、隠している間も出る。</summary>
+        public void SetShown(bool isShown) => panel.EnableInClassList(HiddenClass, !isShown);
 
         public void ShowMessage(string text)
         {
