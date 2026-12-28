@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -53,9 +54,11 @@ namespace Heyaria.Editor
             foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { $"{Root}/Textures" })) ImportTexture(AssetDatabase.GUIDToAssetPath(guid));
         }
 
-        public static void CreateMaterials(LookStyle style)
+        public static void CreateMaterials(LookStyle style) => CreateMaterials(style, style.Materials);
+
+        public static void CreateMaterials(LookStyle style, IEnumerable<LookMaterial> materials)
         {
-            foreach (var material in style.Materials) Save(Create(material), PathOf(style, material.Name));
+            foreach (var material in materials) Save(Create(material), PathOf(style, material.Name));
         }
 
         /// <summary>どの雰囲気でも同じ、単色のマテリアル。</summary>

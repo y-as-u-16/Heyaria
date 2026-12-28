@@ -11,6 +11,7 @@ namespace Heyaria.Editor
     /// <summary>窓からの光を、床と壁にはライトマップ、動かす家具にはライトプローブとして焼き込む。</summary>
     internal static class RoomBaker
     {
+        /// <summary>上から見る部屋の、ライトマップの細かさ。</summary>
         private const float TexelsPerCell = 14f;
         private static readonly WallSide[] SunnySides = { WallSide.North, WallSide.West };
         private static readonly float[] ProbeHeights = { 0.3f, 1.4f, 2.9f };
@@ -19,9 +20,9 @@ namespace Heyaria.Editor
         {
             AddProbes(plan, room);
             SetSky(style);
-            Lightmapping.lightingSettings = LookAssets.Save(CreateSettings(), settingsPath);
+            Lightmapping.lightingSettings = LookAssets.Save(CreateSettings(TexelsPerCell), settingsPath);
 
-            var sun = CreateSun(style.Light);
+            var sun = CreateSun(style.Light, style.Light.SunIntensity);
             var blockers = CreateBlockers(plan, style);
             try
             {
@@ -34,7 +35,7 @@ namespace Heyaria.Editor
             }
         }
 
-        private static void AddProbes(RoomPlan plan, Transform room)
+        public static void AddProbes(RoomPlan plan, Transform room)
         {
             var group = new GameObject("Light Probes").AddComponent<LightProbeGroup>();
             group.transform.SetParent(room, false);
@@ -52,7 +53,7 @@ namespace Heyaria.Editor
             group.probePositions = positions.ToArray();
         }
 
-        private static void SetSky(LookStyle style)
+        public static void SetSky(LookStyle style)
         {
             var sky = new Material(Shader.Find("Skybox/Panoramic")) { mainTexture = LookAssets.LoadSky(style.Light.Sky) };
             // 画像に写った窓の光も、日差しと同じ側から来るようにする
@@ -65,7 +66,7 @@ namespace Heyaria.Editor
             RenderSettings.defaultReflectionResolution = 128;
         }
 
-        private static LightingSettings CreateSettings()
+        public static LightingSettings CreateSettings(float texelsPerCell)
         {
             return new LightingSettings
             {
@@ -74,7 +75,7 @@ namespace Heyaria.Editor
                 realtimeGI = false,
                 lightmapper = LightingSettings.Lightmapper.ProgressiveGPU,
                 directionalityMode = LightmapsMode.NonDirectional,
-                lightmapResolution = TexelsPerCell,
+                lightmapResolution = texelsPerCell,
                 lightmapMaxSize = 1024,
                 lightmapPadding = 4,
                 directSampleCount = 64,
@@ -85,14 +86,14 @@ namespace Heyaria.Editor
             };
         }
 
-        private static GameObject CreateSun(RoomLight room)
+        public static GameObject CreateSun(RoomLight room, float intensity)
         {
             var light = new GameObject("Baked Sun", typeof(Light)).GetComponent<Light>();
             light.type = LightType.Directional;
             light.lightmapBakeType = LightmapBakeType.Baked;
             light.transform.rotation = room.SunRotation;
             light.color = room.SunColor;
-            light.intensity = room.SunIntensity;
+            light.intensity = intensity;
             light.shadows = LightShadows.Soft;
             light.shadowAngle = 2f;
             return light.gameObject;

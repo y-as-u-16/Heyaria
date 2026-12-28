@@ -109,6 +109,38 @@ namespace Heyaria.View.Tests
             Assert.That(root.Q<Label>(className: "bar-theme-name").text, Is.EqualTo("別のお題"));
         }
 
+        [UnityTest]
+        public IEnumerator 中から見ている間は戻るボタンだけになる()
+        {
+            var entered = 0;
+            var left = 0;
+            bar.EnterRequested += () => entered++;
+            bar.LeaveRequested += () => left++;
+            Assert.That(ShownButtons(), Is.EqualTo(new[] { "共有", "中から見る", "最初に戻す", "i" }));
+
+            Click("中から見る");
+            bar.ShowInside(true);
+            yield return WaitForLayout();
+            Assert.That(entered, Is.EqualTo(1));
+            Assert.That(ShownButtons(), Is.EqualTo(new[] { "上から見る" }));
+            Assert.That(root.Q(className: "bar-theme").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+
+            Click("上から見る");
+            bar.ShowInside(false);
+            yield return WaitForLayout();
+            Assert.That(left, Is.EqualTo(1));
+            Assert.That(ShownButtons(), Is.EqualTo(new[] { "共有", "中から見る", "最初に戻す", "i" }));
+        }
+
+        [UnityTest]
+        public IEnumerator 中から見られない雰囲気では入口を出さない()
+        {
+            bar.AllowEntering(false);
+            yield return WaitForLayout();
+
+            Assert.That(ShownButtons(), Is.EqualTo(new[] { "共有", "最初に戻す", "i" }));
+        }
+
         private static IEnumerator WaitForLayout()
         {
             for (var i = 0; i < 3; i++)
@@ -116,6 +148,11 @@ namespace Heyaria.View.Tests
                 EditorApplication.QueuePlayerLoopUpdate();
                 yield return null;
             }
+        }
+
+        private string[] ShownButtons()
+        {
+            return root.Q(className: "bar-buttons").Query<Label>(className: "decor-button").Where(button => button.worldBound.height > 1f).ToList().Select(button => button.text).ToArray();
         }
 
         private bool IsAsking() => !root.Q(className: "confirm").ClassListContains("hidden");

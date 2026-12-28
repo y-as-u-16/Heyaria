@@ -1,0 +1,98 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Heyaria.Rules
+{
+    /// <summary>
+    /// 飾った部屋の中を、人の目線で見て歩くときの、立てるマスと道順。
+    /// 見て回るだけなので、入口から行けない所でも、床が空いていれば立てる。
+    /// </summary>
+    public sealed class Strolling
+    {
+        private readonly RoomMap map;
+        private readonly HashSet<GridPoint> obstacles;
+
+        public Strolling(RoomLayout layout)
+        {
+            map = layout.Room.Map;
+            obstacles = new HashSet<GridPoint>(layout.Placements.Where(item => !item.Furniture.IsWalkable).SelectMany(item => item.Footprint.Cells()));
+        }
+
+        public bool CanStandAt(GridPoint cell) => map.IsFloorAt(cell) && !obstacles.Contains(cell);
+
+        /// <summary>その点にいちばん近い、立てるマスを探す。</summary>
+        /// <param name="x">間取りの X。マスの中央は、マスの X に 0.5 を足した値。</param>
+        /// <param name="y">間取りの Y。</param>
+        /// <param name="cell">見つけたマス。</param>
+        /// <returns>どこにも立てなければ false。</returns>
+        public bool TryFindStand(double x, double y, out GridPoint cell)
+        {
+            var all = new CellRect(new GridPoint(0, 0), map.Width, map.Depth).Cells().Where(CanStandAt);
+            return TryFindNearest(all, x, y, out cell);
+        }
+
+        /// <summary>歩いて行けるマスのうち、行きたい点にいちばん近い所までの道順。1 マスずつ、上下左右に進む。</summary>
+        /// <param name="from">今いるマス。</param>
+        /// <param name="x">行きたい点の、間取りの X。</param>
+        /// <param name="y">行きたい点の、間取りの Y。</param>
+        /// <returns>先頭は今いるマス。今いるマスに立てなければ空。</returns>
+        public IReadOnlyList<GridPoint> FindRoute(GridPoint from, double x, double y)
+        {
+            var previous = Explore(from);
+            if (!TryFindNearest(previous.Keys, x, y, out var cell)) return Array.Empty<GridPoint>();
+
+            var route = new List<GridPoint> { cell };
+            while (!cell.Equals(from))
+            {
+                cell = previous[cell];
+                route.Add(cell);
+            }
+
+            route.Reverse();
+            return route.AsReadOnly();
+        }
+
+        /// <summary>歩いて行けるすべてのマスと、その 1 つ前のマス。近い順に並ぶ。</summary>
+        private Dictionary<GridPoint, GridPoint> Explore(GridPoint from)
+        {
+            var previous = new Dictionary<GridPoint, GridPoint>();
+            if (!CanStandAt(from)) return previous;
+
+            previous.Add(from, from);
+            var queue = new Queue<GridPoint>();
+            queue.Enqueue(from);
+            while (queue.Count > 0)
+            {
+                var cell = queue.Dequeue();
+                foreach (var next in new[] { cell.Offset(1, 0), cell.Offset(-1, 0), cell.Offset(0, 1), cell.Offset(0, -1) })
+                {
+                    if (previous.ContainsKey(next) || !CanStandAt(next)) continue;
+
+                    previous.Add(next, cell);
+                    queue.Enqueue(next);
+                }
+            }
+
+            return previous;
+        }
+
+        private static bool TryFindNearest(IEnumerable<GridPoint> cells, double x, double y, out GridPoint nearest)
+        {
+            nearest = default;
+            var shortest = double.PositiveInfinity;
+            foreach (var cell in cells)
+            {
+                var dx = cell.X + 0.5 - x;
+                var dy = cell.Y + 0.5 - y;
+                var distance = dx * dx + dy * dy;
+                if (distance >= shortest) continue;
+
+                shortest = distance;
+                nearest = cell;
+            }
+
+            return !double.IsPositiveInfinity(shortest);
+        }
+    }
+}

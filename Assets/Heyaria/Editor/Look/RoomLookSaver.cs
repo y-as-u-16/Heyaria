@@ -14,7 +14,8 @@ namespace Heyaria.Editor
         /// <param name="furniture">雰囲気の家具。</param>
         /// <param name="folder">この部屋と雰囲気の置き場所。</param>
         /// <param name="staysInScene">最後に焼き込み、シーンに残す雰囲気か。画像は写さずに、シーンのものを使う。</param>
-        public static RoomLook Save(LookStyle style, BakedRoom room, FurnitureModelCatalog furniture, string folder, bool staysInScene)
+        /// <param name="reflection">使い回す映り込みの画像。省くと、いま焼き込んだものを使う。</param>
+        public static RoomLook Save(LookStyle style, BakedRoom room, FurnitureModelCatalog furniture, string folder, bool staysInScene, Texture reflection = null)
         {
             Texture Keep(Texture baked) => staysInScene ? baked : CopyTexture(baked, folder);
 
@@ -29,7 +30,7 @@ namespace Heyaria.Editor
             serialized.FindProperty("lightColor").colorValue = style.Light.FurnitureColor;
             serialized.FindProperty("lightIntensity").floatValue = style.Light.FurnitureIntensity;
             serialized.FindProperty("lightProbes").objectReferenceValue = probes;
-            serialized.FindProperty("reflection").objectReferenceValue = Keep(BakedReflection());
+            serialized.FindProperty("reflection").objectReferenceValue = reflection != null ? reflection : Keep(BakedReflection());
             serialized.FillArray("lightmaps", lightmaps, (entry, texture) => entry.objectReferenceValue = texture);
             serialized.FillArray("surfaces", room.Surfaces, (entry, renderer) =>
             {

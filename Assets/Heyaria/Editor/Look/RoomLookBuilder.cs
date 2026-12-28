@@ -51,7 +51,17 @@ namespace Heyaria.Editor
             for (var i = 0; i < styles.Count; i++) SaveThumbnail(layout.WithStyle(roomStyles[i]), looks[i], FolderOf(styles[i]));
             AssetDatabase.SaveAssets();
             // 絵を写すために着せ替えたシーンは、保存せずに開き直す
-            EditorSceneManager.OpenScene(ScenePath);
+            EyeLevelBuilder.Build(ScenePath, plan, RoomFolder, RoomLayer);
+        }
+
+        /// <summary>上から見る部屋はそのままにして、人の目線で見る部屋だけを作り直す。</summary>
+        [MenuItem("Heyaria/人の目線の部屋だけを作り直す")]
+        public static void RebuildEyeLevel()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+            var layout = RoomDataLoader.LoadRoom(LoadText(RoomPath).text, RoomDataLoader.LoadCatalog(LoadText(FurniturePath).text));
+            EyeLevelBuilder.Build(ScenePath, new RoomPlan(layout.Room), RoomFolder, RoomLayer);
         }
 
         /// <summary>書き間違いを、時間のかかる焼き込みの前に見つける。</summary>

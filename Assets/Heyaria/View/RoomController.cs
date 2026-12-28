@@ -137,11 +137,17 @@ namespace Heyaria.View
             return result.Outcome;
         }
 
-        /// <summary>最初の配置に戻す。雰囲気と視点は変えない。</summary>
-        public void Reset(RoomLayout initial)
+        /// <summary>家具から手を放し、選ぶのもやめる。家具は今の場所に残る。</summary>
+        public void Rest()
         {
             LetGo();
             Deselect();
+        }
+
+        /// <summary>最初の配置に戻す。雰囲気と視点は変えない。</summary>
+        public void Reset(RoomLayout initial)
+        {
+            Rest();
             Apply(initial.WithStyle(Layout.Style), null);
         }
 
