@@ -10,7 +10,7 @@ namespace Heyaria.Editor
         private const float Top = RoomMeshes.WindowTop - 0.04f;
         private const float Bottom = RoomMeshes.WindowBottom + 0.02f;
         private const float FromWallCenter = 0.3f;
-        private const float FoldDepth = 0.055f;
+        private const float FoldDepth = 0.042f;
         private const float Thickness = 0.02f;
         private const int Folds = 4;
         private const int StepsPerFold = 8;

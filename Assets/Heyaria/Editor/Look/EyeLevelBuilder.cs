@@ -90,7 +90,8 @@ namespace Heyaria.Editor
                 var size = new Vector2(window.To - window.From - margin, RoomMeshes.WindowTop - RoomMeshes.WindowBottom - margin);
                 var light = CreatePanel(root.transform, window.At(window.Middle, middle) - outward * gap, Quaternion.LookRotation(-outward), size);
                 light.color = finish.WindowLightColor;
-                light.intensity = finish.WindowLightIntensity;
+                // 広い窓ほど部屋が白く飛ぶので、どの窓も光の量をそろえる
+                light.intensity = finish.WindowLightIntensity / size.x;
             }
 
             foreach (var lamp in EyeLevelLamp.All)

@@ -95,6 +95,14 @@ namespace Heyaria.Editor
             var material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = look.Name, color = look.Tint };
             material.SetFloat("_Smoothness", look.Smoothness);
             material.SetFloat("_Metallic", look.Metallic);
+            if (look.Glow > 0f)
+            {
+                material.SetColor("_EmissionColor", look.Color * look.Glow);
+                material.EnableKeyword("_EMISSION");
+                // URP はこの印を見て、保存のときに光の有無を決め直す
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeDirectEmission;
+            }
+
             var texture = look.Pattern.Texture;
             if (texture == null) return material;
 

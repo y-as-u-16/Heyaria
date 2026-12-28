@@ -49,19 +49,19 @@ namespace Heyaria.Editor
         }
 
         /// <summary>角の丸みが見えない細い部品に使う、面の少ない箱。</summary>
-        public void AddFlatBox(Vector3 center, Vector3 size, float patternSize)
+        public void AddFlatBox(Vector3 center, Vector3 size, float patternSize, int slot = 0)
         {
             var min = center - size / 2f;
             var max = center + size / 2f;
             var across = Vector3.right * size.x;
             var up = Vector3.up * size.y;
             var deep = Vector3.forward * size.z;
-            AddFlatQuad(0, min + deep, -deep, up, patternSize);
-            AddFlatQuad(0, min + across, deep, up, patternSize);
-            AddFlatQuad(0, min, across, up, patternSize);
-            AddFlatQuad(0, max - up, -across, up, patternSize);
-            AddFlatQuad(0, min + up, across, deep, patternSize);
-            AddFlatQuad(0, min + deep, across, -deep, patternSize);
+            AddFlatQuad(slot, min + deep, -deep, up, patternSize);
+            AddFlatQuad(slot, min + across, deep, up, patternSize);
+            AddFlatQuad(slot, min, across, up, patternSize);
+            AddFlatQuad(slot, max - up, -across, up, patternSize);
+            AddFlatQuad(slot, min + up, across, deep, patternSize);
+            AddFlatQuad(slot, min + deep, across, -deep, patternSize);
         }
 
         public void SmoothNormals(int firstVertex)

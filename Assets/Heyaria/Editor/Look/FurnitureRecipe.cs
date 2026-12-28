@@ -55,9 +55,18 @@ namespace Heyaria.Editor
             new LeafShape(Vector3.up * 0.4f, direction, reach, rise, width).AddTo(draft, slot, Materials[slot].Pattern.Size);
         }
 
-        public void Box(int slot, Vector3 center, Vector3 size, float radius, float puff = 0f, float tilt = 0f)
+        /// <summary>葉脈の模様を 1 枚に 1 つ貼る葉。</summary>
+        public void BroadLeaf(int slot, float height, float direction, float reach, float rise, float width)
         {
-            new RoundedBox(center, size, radius, puff, tilt).AddTo(draft, slot, Materials[slot].Pattern.Size);
+            new BroadLeafShape(Vector3.up * height, direction, reach, rise, width).AddTo(draft, slot);
+        }
+
+        /// <summary>角の丸みが見えない、細かい部品。</summary>
+        public void FlatBox(int slot, Vector3 center, Vector3 size) => draft.AddFlatBox(center, size, Materials[slot].Pattern.Size, slot);
+
+        public void Box(int slot, Vector3 center, Vector3 size, float radius, float puff = 0f, float tilt = 0f, float wrinkle = 0f)
+        {
+            new RoundedBox(center, size, radius, puff, tilt, wrinkle).AddTo(draft, slot, Materials[slot].Pattern.Size);
         }
 
         /// <summary>床に置いた薄い布。少しずつ高くして重ねると、縁取りになる。</summary>

@@ -24,6 +24,9 @@ namespace Heyaria.Editor
         public static readonly LookPattern WoodFloor = new LookPattern("wood_floor", new Color32(0x7F, 0x5F, 0x42, 0xFF), FloorSize);
         public static readonly LookPattern HerringboneParquet = new LookPattern("herringbone_parquet", new Color32(0x92, 0x70, 0x4D, 0xFF), FloorSize);
 
+        /// <summary>葉脈のある葉 1 枚。自作の絵。</summary>
+        public static readonly LookPattern BroadLeaf = new LookPattern("broad_leaf", new Color32(0x62, 0x87, 0x4C, 0xFF), 1f);
+
         /// <summary>既製の、北欧風のソファの布。</summary>
         public static readonly LookPattern PlainSofaCloth = new LookPattern("sofa_01", new Color32(0x96, 0x8C, 0x82, 0xFF), 1f);
 

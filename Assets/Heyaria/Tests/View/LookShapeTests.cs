@@ -61,6 +61,47 @@ namespace Heyaria.View.Tests
             Assert.That(Vector3.Distance(Keep(draft.ToMesh("Post")).bounds.center, new Vector3(2f, 0.5f, 3f)), Is.LessThan(Tolerance));
         }
 
+        [Test]
+        public void しわを付けても面がつながり決めた高さより大きくずれない()
+        {
+            const float wrinkle = 0.05f;
+            var size = new Vector3(2f, 0.6f, 1.4f);
+            var draft = new MeshDraft();
+            new RoundedBox(Vector3.up, size, 0.1f, wrinkle: wrinkle).AddTo(draft, 0, 1f);
+            var made = Keep(draft.ToMesh("Cloth"));
+
+            Assert.That(OpenEdgesOf(made), Is.Zero);
+            for (var axis = 0; axis < 3; axis++) Assert.That(made.bounds.size[axis], Is.EqualTo(size[axis]).Within(wrinkle * 2f));
+            Assert.That(made.normals.Select(normal => normal.magnitude), Is.All.EqualTo(1f).Within(Tolerance));
+        }
+
+        [Test]
+        public void 幅の広い葉は表と裏があり模様が1枚に1つ収まる()
+        {
+            var draft = new MeshDraft();
+            new BroadLeafShape(Vector3.up, 90f, 0.5f, 0.2f, 0.3f).AddTo(draft, 0);
+            var made = Keep(draft.ToMesh("Leaf"));
+
+            Assert.That(made.bounds.max.x, Is.EqualTo(0.5f).Within(Tolerance));
+            Assert.That(made.bounds.size.z, Is.InRange(0.27f, 0.3f + Tolerance));
+            Assert.That(made.uv.SelectMany(uv => new[] { uv.x, uv.y }), Is.All.InRange(0f, 1f));
+            Assert.That(made.normals.Count(normal => normal.y > 0f), Is.EqualTo(made.vertexCount / 2));
+        }
+
+        [Test]
+        public void カーテンは保存しても布を通る光が残る()
+        {
+            var style = LookStyle.All()[0];
+
+            Assert.That(LookAssets.Load(style, style.EyeLevel.Curtain).IsKeywordEnabled("_EMISSION"), Is.True);
+        }
+
+        [Test]
+        public void 窓の外の絵が無いとエラーになる()
+        {
+            Assert.That(() => LookAssets.SavePicture(LookStyle.All()[0], "Nowhere", "nowhere", Color.white), Throws.TypeOf<FileNotFoundException>());
+        }
+
         /// <summary>z が増えるほど低くなる坂。</summary>
         private Mesh Slope()
         {
@@ -73,6 +114,21 @@ namespace Heyaria.View.Tests
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return Keep(mesh);
+        }
+
+        /// <summary>片側にしか面が無い辺の数。0 なら穴が無い。</summary>
+        private static int OpenEdgesOf(Mesh mesh)
+        {
+            var points = mesh.vertices.Select(point => Vector3Int.RoundToInt(point * 10000f)).ToArray();
+            var corners = mesh.triangles;
+            var edges = new HashSet<(Vector3Int, Vector3Int)>();
+            for (var i = 0; i < corners.Length; i++)
+            {
+                var next = i % 3 == 2 ? i - 2 : i + 1;
+                edges.Add((points[corners[i]], points[corners[next]]));
+            }
+
+            return edges.Count(edge => !edges.Contains((edge.Item2, edge.Item1)));
         }
 
         private Mesh Shrink(Mesh original, Vector3 size)

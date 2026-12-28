@@ -17,7 +17,8 @@ namespace Heyaria.Editor
         {
             Name = name;
             Pattern = pattern;
-            Tint = PatternTint.For(LookColor.Of(rgb), pattern.Average);
+            Color = LookColor.Of(rgb);
+            Tint = PatternTint.For(Color, pattern.Average);
             Smoothness = smoothness;
             Metallic = metallic;
         }
@@ -28,11 +29,17 @@ namespace Heyaria.Editor
 
         public LookPattern Pattern { get; }
 
+        /// <summary>仕上がりの平均の色。</summary>
+        public Color Color { get; }
+
         public Color Tint { get; }
 
         public float Smoothness { get; }
 
         public float Metallic { get; }
+
+        /// <summary>自分で光って見える強さ。薄い布を通る光に使う。</summary>
+        public float Glow { get; set; }
     }
 
     internal static class LookColor

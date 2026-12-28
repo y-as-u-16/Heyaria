@@ -18,7 +18,7 @@ MonoBehaviour:
   background: {r: 0.86, g: 0.88, b: 0.9, a: 1}
   lightRotation: {x: 0.37470156, y: 0.313653, z: -0.13638021, w: 0.8617546}
   lightColor: {r: 1, g: 0.95, b: 0.88, a: 1}
-  lightIntensity: 1
+  lightIntensity: 0.9
   castsShadows: 1
   surfaces:
   - material: {fileID: 2100000, guid: e78da02c5f7194d0da0eb22473797059, type: 2}
@@ -59,7 +59,7 @@ MonoBehaviour:
     lightmapScaleOffset: {x: 0.13208556, y: 0.13221285, z: 0.7176132, w: 0.34065804}
   - material: {fileID: 2100000, guid: 46f589bae0dd7414da372aca2aad1ec7, type: 2}
     lightmapIndex: 65534
-    lightmapScaleOffset: {x: 0.3572754, y: 0.3521455, z: 0.001953125, w: -0.015654149}
+    lightmapScaleOffset: {x: 0.35490894, y: 0.3521455, z: 0.001953125, w: -0.015654149}
   - material: {fileID: 2100000, guid: 6a74e688845db47e79a21502cdbcbba0, type: 2}
     lightmapIndex: -1
     lightmapScaleOffset: {x: 1, y: 1, z: 0, w: 0}
