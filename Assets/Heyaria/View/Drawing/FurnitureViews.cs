@@ -10,7 +10,7 @@ namespace Heyaria.View
     internal sealed class FurnitureViews : IDisposable
     {
         private readonly Dictionary<string, FurnitureView> views = new Dictionary<string, FurnitureView>();
-        private readonly FurnitureBuilder builder;
+        private FurnitureBuilder builder;
         private readonly Transform parent;
         private RoomLayout shownLayout;
         private RoomProblems shownProblems;
@@ -29,6 +29,16 @@ namespace Heyaria.View
         public void Follow(RoomController controller, float deltaTime)
         {
             Show(controller.Layout, controller.DraggedId, controller.SelectedId, controller.Problems, deltaTime);
+        }
+
+        /// <summary>家具の見た目を作り直す。位置と向き、選択の印、赤い表示は、次の <see cref="Follow"/> で同じに戻る。</summary>
+        public void Rebuild(FurnitureBuilder newBuilder)
+        {
+            Dispose();
+            builder = newBuilder;
+            selectedId = null;
+            shownProblems = null;
+            foreach (var item in shownLayout.Placements) Create(item);
         }
 
         /// <summary>画像に写すために、動きの途中を飛ばし、選択の印と赤い表示を消す。次の <see cref="Follow"/> で元に戻る。</summary>

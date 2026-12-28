@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Heyaria.Rules;
 using UnityEngine;
@@ -23,14 +24,15 @@ namespace Heyaria.View
         /// <summary>保存した配置を読む。保存していないか、読めなければ、最初の配置を返す。</summary>
         /// <param name="initial">部屋の最初の配置。</param>
         /// <param name="catalog">今の家具の一覧。</param>
+        /// <param name="styles">今の雰囲気の一覧。</param>
         /// <param name="isUnreadable">保存してあるのに読めなかったか。</param>
-        public RoomLayout Load(RoomLayout initial, FurnitureCatalog catalog, out bool isUnreadable)
+        public RoomLayout Load(RoomLayout initial, FurnitureCatalog catalog, IEnumerable<RoomStyle> styles, out bool isUnreadable)
         {
             isUnreadable = false;
             keptLayout = initial;
             try
             {
-                if (File.Exists(path)) keptLayout = RoomSave.FromJson(File.ReadAllText(path), initial, catalog);
+                if (File.Exists(path)) keptLayout = RoomSave.FromJson(File.ReadAllText(path), initial, catalog, styles);
             }
             catch (Exception exception) when (exception is RoomDataException || IsFileError(exception))
             {

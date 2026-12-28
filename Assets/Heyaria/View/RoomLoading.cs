@@ -1,10 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Heyaria.Rules;
 
 namespace Heyaria.View
 {
-    /// <summary>部屋とお題の JSON を読む。失敗しても例外を外へ出さず、画面に出す文にして返す。</summary>
+    /// <summary>部屋と雰囲気の JSON を読む。失敗しても例外を外へ出さず、画面に出す文にして返す。</summary>
     public static class RoomLoading
     {
         public static bool TryLoad(string furnitureJson, string roomJson, out FurnitureCatalog catalog, out RoomLayout layout, out string error)
@@ -21,12 +22,27 @@ namespace Heyaria.View
             return isLoaded;
         }
 
-        public static bool TryLoadTheme(string json, out Theme theme, out string error)
+        /// <summary>雰囲気を読む。読めないものと見た目の無いものは飛ばし、1 つでも使えれば true を返す。</summary>
+        /// <param name="jsons">雰囲気ごとの JSON。</param>
+        /// <param name="looks">雰囲気ごとの見た目。</param>
+        /// <param name="catalog">家具の一覧。</param>
+        /// <param name="styles">使える雰囲気。</param>
+        /// <param name="error">飛ばした理由。すべて使えれば空。</param>
+        public static bool TryLoadStyles(IEnumerable<string> jsons, IReadOnlyCollection<RoomLook> looks, FurnitureCatalog catalog, out IReadOnlyList<RoomStyle> styles, out string error)
         {
-            Theme readTheme = null;
-            var isLoaded = TryRead(() => readTheme = RoomDataLoader.LoadTheme(json), out error, json);
-            theme = readTheme;
-            return isLoaded;
+            var loaded = new List<RoomStyle>();
+            var errors = new List<string>();
+            foreach (var json in jsons)
+            {
+                RoomStyle style = null;
+                if (!TryRead(() => style = RoomDataLoader.LoadStyle(json, catalog), out var reason, json)) errors.Add(reason);
+                else if (RoomLook.Find(looks, style) == null) errors.Add($"雰囲気 \"{style.Id}\" の見た目がありません");
+                else loaded.Add(style);
+            }
+
+            styles = loaded;
+            error = loaded.Count == 0 && errors.Count == 0 ? "雰囲気のデータがありません" : string.Join("\n", errors);
+            return loaded.Count > 0;
         }
 
         private static bool TryRead(Action read, out string error, params string[] files)

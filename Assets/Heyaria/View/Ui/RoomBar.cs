@@ -12,14 +12,16 @@ namespace Heyaria.View
         public const float LandscapeWidth = 140f;
 
         private readonly VisualElement root;
+        private readonly Label themeName;
         private readonly VisualElement confirmation;
 
-        public RoomBar(VisualElement parent, Theme theme)
+        public RoomBar(VisualElement parent)
         {
             root = UiParts.Add(parent, new VisualElement { pickingMode = PickingMode.Ignore }, "bar");
             var card = UiParts.Add(root, new VisualElement(), "bar-theme");
-            UiParts.Add(card, new Label("お題") { pickingMode = PickingMode.Ignore }, "bar-theme-label");
-            UiParts.Add(card, new Label(theme.Name) { pickingMode = PickingMode.Ignore }, "bar-theme-name");
+            card.AddManipulator(new Clickable(() => ThemePressed?.Invoke()));
+            UiParts.Add(card, new Label("お題 ›") { pickingMode = PickingMode.Ignore }, "bar-theme-label");
+            themeName = UiParts.Add(card, new Label { pickingMode = PickingMode.Ignore }, "bar-theme-name");
             var buttons = UiParts.Add(root, new VisualElement { pickingMode = PickingMode.Ignore }, "bar-buttons");
             UiParts.AddButton(buttons, "共有", () => ShareRequested?.Invoke()).AddToClassList("bar-share");
             UiParts.AddButton(buttons, "最初に戻す", () => ShowConfirmation(true)).AddToClassList("bar-reset");
@@ -27,12 +29,17 @@ namespace Heyaria.View
             confirmation = CreateConfirmation(parent);
         }
 
+        /// <summary>お題を押した。</summary>
+        public event Action ThemePressed;
+
         public event Action ShareRequested;
 
         /// <summary>確かめる画面で「戻す」を押した。</summary>
         public event Action ResetRequested;
 
         public event Action LicensesRequested;
+
+        public void Show(Theme theme) => themeName.text = theme.Name;
 
         /// <param name="insets">切り欠きやホームバーを避ける余白。x は左、y は下、z は右、w は上。</param>
         /// <param name="isLandscape">横向きか。</param>

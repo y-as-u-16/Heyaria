@@ -16,7 +16,7 @@ Unity Hub で 6000.7.1f1 と iOS Build Support を入れ、「Add project from d
 | 場所 | 中身 |
 |---|---|
 | `Assets/Heyaria/Rules` | 配置と搬入のルール。`UnityEngine` は使えない |
-| `Assets/Heyaria/Data` | 家具の一覧・部屋・お題の JSON と、ライセンスの一覧 |
+| `Assets/Heyaria/Data` | 家具の一覧・部屋・雰囲気（お題）の JSON と、ライセンスの一覧 |
 | `Assets/Heyaria/View` | 画面の表示と操作。ルールを参照する |
 | `Assets/Heyaria/Tests/Rules` | ルールの単体テスト |
 | `Assets/Heyaria/Tests/View` | 操作の判定・視点・配置・見た目の単体テスト（Unity でだけ動く） |
@@ -54,8 +54,9 @@ dotnet test dotnet/Heyaria.Rules.Tests
 | 「しまう」 | 選んだ小物を片付ける（家具には出ない） |
 | 家具の無い所をタップ、または「×」 | 選ぶのをやめる |
 | 家具の無い所をドラッグ | 視点が回る |
+| 左上のお題 | お題と雰囲気を選ぶ。部屋と家具の見た目が変わる。配置と、自分で選んだ色はそのまま残る |
 | 「共有」 | 部屋全体を、いま見ている向きから画像（1080 x 1350）にして、iPhone の共有の画面を開く。ボタン・選択の印・赤い表示は写らない |
-| 「最初に戻す」 | 確かめてから、家具・色・小物を部屋の最初の状態に戻す |
+| 「最初に戻す」 | 確かめてから、家具・色・小物を部屋の最初の状態に戻す（雰囲気はそのまま） |
 | 「i」 | 使っているソフトウェアのライセンスを読む。開いている間は、触っても部屋は動かない |
 | 2 本指 | 広げると拡大、狭めると縮小、そのまま動かすと見る場所が動く |
 
@@ -63,15 +64,17 @@ dotnet test dotnet/Heyaria.Rules.Tests
 - 重なる場所で指を離しても、家具は赤いまま残る。いつでも置き直せる
 - 奥の壁だけが高く見える。視点を回すと入れ替わる
 - 見た目をまだ作っていない家具は箱で表示する。白い帯がある側が正面
-- 配置・色・小物は、変えるたびに端末の中へ保存し、次に開いたときに続きから始まる（視点は保存しない）
+- 配置・色・小物・雰囲気は、変えるたびに端末の中へ保存し、次に開いたときに続きから始まる（視点は保存しない）
 - エディタでは共有の画面は開かず、書き出した画像の場所を Console に出す
 
 ## 保存するデータ
 
-`Application.persistentDataPath` の `room.json` に、版の番号・部屋の ID・家具ごとの位置と向きと色を書きます。端末の外へは送りません。形は `Assets/Heyaria/Rules/Json/RoomSave.cs` で決めています。
+`Application.persistentDataPath` の `room.json` に、版の番号・部屋の ID・雰囲気の ID・家具ごとの位置と向きと、自分で選んだ色を書きます。端末の外へは送りません。形は `Assets/Heyaria/Rules/Json/RoomSave.cs` で決めています。
 
 - 壊れている、版が違う、別の部屋のデータだったときは、最初の状態から始めて画面で知らせる
 - 家具の一覧が変わっていたら、使えるものだけを戻す。最初からある家具は必ず置き、無くなった小物は飛ばし、無くなった色は最初の色にする
+- 色を選んでいない家具には色を書かず、雰囲気に合う色にする
+- 雰囲気が書いていない前のデータや、無くなった雰囲気のデータは、一覧の先頭の雰囲気で始める。前のデータで最初の色のままの家具は、色を選んでいないものとして読む
 - 前の版を読めなくなる形に変えるときは、`RoomSave.cs` の `Version` を増やす
 
 ## iPhone 向けのビルド
@@ -103,26 +106,39 @@ dotnet test dotnet/Heyaria.Rules.Tests
 - 省けるのは、`tall`・`flat`・`walkable`・`limit`・`colors` だけ
 - 間取りと家具の大きさは、一辺 100 マスまで
 
-お題は `Assets/Heyaria/Data/Themes` に `id` と `name` を書き、シーン `Room.unity` の `RoomScreen` の Theme Data に指定します。
+雰囲気は `Assets/Heyaria/Data/Styles` に 1 つずつ書きます。
+
+- `id` と `name`: 雰囲気の名前
+- `theme`: お題の `id` と `name`
+- `colors`: 色を選んでいない家具の色。`furniture` は家具、`color` は色の `id`。書かない家具は、家具の一覧の最初の色になる
 
 書き間違いは、読み込むときに場所と理由の分かるエラーになります。
 
 ## 部屋と家具の見た目
 
-床・壁・家具の形とマテリアルはコードから作り、昼の光は前もって計算してシーンに焼き込んであります。間取り、家具の形や質感を変えたら、Unity のメニューの Heyaria > 部屋の見た目を作り直す を実行し、変わったファイルをコミットします。
+床・壁・家具の形とマテリアルはコードから作り、光は雰囲気ごとに前もって計算してあります。間取り、家具の形や質感を変えたら、Unity のメニューの Heyaria > 部屋の見た目を作り直す を実行し、変わったファイルをコミットします。
 
-- 家具の形: `Assets/Heyaria/Editor/Look/FurnitureRecipe.cs`
-- 色と質感: `Assets/Heyaria/Editor/Look/LookMaterial.cs`
+- 雰囲気ごとの材質・光・家具の形: `Assets/Heyaria/Editor/Look` の `NordicStyle.cs` と `NordicFurniture.cs`、`HotelStyle.cs` と `HotelFurniture.cs`
+- 使えるテクスチャ: 同じ場所の `LookPattern.cs`
 - 選べる色: `Assets/Heyaria/Data/furniture.json`（作り直さなくてよい）
 - 画面のパネルとボタン、書き出す画像の文字: `Assets/Heyaria/View/Ui`（大きさや色は `Heyaria.tss`、ライセンスの画面は `Licenses.uss`）
-- 光: `Assets/Heyaria/Editor/Look/RoomBaker.cs`
+- 光の計算の細かさ: `Assets/Heyaria/Editor/Look/RoomBaker.cs`
+
+雰囲気を足すときは、次の順に進めます。選ぶ画面には自動で並びます。
+
+1. `Data/Styles` に `<id>.json` を書く。ファイル名は中の `id` と同じにする
+2. `NordicStyle.cs` にならって仕上げ・光・家具を書き、`LookStyle.cs` の `All()` に足す。先頭が、初めて遊ぶときの雰囲気になる
+3. テクスチャを足すなら、`Look/Textures` に `<名前>_diff.jpg` と `<名前>_nor_gl.jpg` を置き、`LookPattern.cs` に書く。床の色は、名前に `floor` が入っていると細かいまま使う
+4. 同じメニューを実行する。途中で失敗したら、もう一度最後まで実行する（途中の光が混ざるため）
+
+選ぶ画面の小さな絵もこのメニューが作ります。最初の配置や最初の色を変えたら、作り直します。
 
 作り直すまでは、変えた間取りは光のない単色の床と壁で表示されます。外から素材を足すときは、再配布できるライセンスのものだけを使い、`Assets/Heyaria/Look/CREDITS.md` に書きます。
 
 ## 開発の決まり
 
 - 配置と搬入のルールは、Unity に依存しない C# で書いて単体テストを付ける
-- 家・家具・お題は JSON のデータで持つ
+- 家・家具・雰囲気は JSON のデータで持つ
 - Asset Store の素材は再配布できないため `Assets/AssetStore/` に入れ、コミットしない
 - コミットの前に `./scripts/check-no-secrets.sh` を実行する
 

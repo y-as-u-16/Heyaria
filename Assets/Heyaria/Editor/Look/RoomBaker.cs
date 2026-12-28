@@ -8,26 +8,21 @@ using Object = UnityEngine.Object;
 
 namespace Heyaria.Editor
 {
-    /// <summary>昼の光を、床と壁にはライトマップ、動かす家具にはライトプローブとして焼き込む。</summary>
+    /// <summary>窓からの光を、床と壁にはライトマップ、動かす家具にはライトプローブとして焼き込む。</summary>
     internal static class RoomBaker
     {
-        public static readonly Quaternion SunRotation = Quaternion.Euler(38f, 155f, 0f);
-        public static readonly Color SunColor = new Color(1f, 0.95f, 0.88f);
-
-        private const float SunIntensity = 2.1f;
-        private const float SkyIntensity = 1.35f;
         private const float TexelsPerCell = 14f;
         private static readonly WallSide[] SunnySides = { WallSide.North, WallSide.West };
         private static readonly float[] ProbeHeights = { 0.3f, 1.4f, 2.9f };
 
-        public static void Bake(RoomPlan plan, Transform room, string settingsPath)
+        public static void Bake(RoomPlan plan, LookStyle style, Transform room, string settingsPath)
         {
             AddProbes(plan, room);
-            SetSky();
+            SetSky(style);
             Lightmapping.lightingSettings = LookAssets.Save(CreateSettings(), settingsPath);
 
-            var sun = CreateSun();
-            var blockers = CreateBlockers(plan);
+            var sun = CreateSun(style.Light);
+            var blockers = CreateBlockers(plan, style);
             try
             {
                 if (!Lightmapping.Bake()) throw new System.InvalidOperationException("光の焼き込みに失敗しました");
@@ -57,15 +52,16 @@ namespace Heyaria.Editor
             group.probePositions = positions.ToArray();
         }
 
-        private static void SetSky()
+        private static void SetSky(LookStyle style)
         {
             var path = $"{LookAssets.Root}/Textures/unfinished_office.exr";
             var sky = new Material(Shader.Find("Skybox/Panoramic")) { mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(path) };
             // 画像に写った窓の光も、日差しと同じ側から来るようにする
             sky.SetFloat("_Rotation", 180f);
-            RenderSettings.skybox = LookAssets.Save(sky, $"{LookAssets.Root}/Materials/Sky.mat");
+            sky.SetColor("_Tint", style.Light.SkyTint);
+            RenderSettings.skybox = LookAssets.Save(sky, LookAssets.PathOf(style, "Sky"));
             RenderSettings.ambientMode = AmbientMode.Skybox;
-            RenderSettings.ambientIntensity = SkyIntensity;
+            RenderSettings.ambientIntensity = style.Light.SkyIntensity;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
             RenderSettings.defaultReflectionResolution = 128;
         }
@@ -90,14 +86,14 @@ namespace Heyaria.Editor
             };
         }
 
-        private static GameObject CreateSun()
+        private static GameObject CreateSun(RoomLight room)
         {
             var light = new GameObject("Baked Sun", typeof(Light)).GetComponent<Light>();
             light.type = LightType.Directional;
             light.lightmapBakeType = LightmapBakeType.Baked;
-            light.transform.rotation = SunRotation;
-            light.color = SunColor;
-            light.intensity = SunIntensity;
+            light.transform.rotation = room.SunRotation;
+            light.color = room.SunColor;
+            light.intensity = room.SunIntensity;
             light.shadows = LightShadows.Soft;
             light.shadowAngle = 2f;
             return light.gameObject;
@@ -110,7 +106,7 @@ namespace Heyaria.Editor
             ((MeshRenderer)renderer).receiveGI = ReceiveGI.LightProbes;
         }
 
-        private static GameObject CreateBlockers(RoomPlan plan)
+        private static GameObject CreateBlockers(RoomPlan plan, LookStyle style)
         {
             var root = new GameObject("Light Blockers");
             var walls = new RoomMeshes(plan).LightBlockers(SunnySides);
@@ -120,7 +116,7 @@ namespace Heyaria.Editor
                 part.transform.SetParent(root.transform, false);
                 part.GetComponent<MeshFilter>().sharedMesh = draft.ToMesh("Light Blocker");
                 var renderer = part.GetComponent<MeshRenderer>();
-                renderer.sharedMaterial = LookAssets.Load(LookMaterial.Wall);
+                renderer.sharedMaterial = LookAssets.Load(style, style.Finish.Wall);
                 BlockLightOnly(renderer);
             }
 

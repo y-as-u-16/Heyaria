@@ -31,6 +31,7 @@ namespace Heyaria.View
         [SerializeField] private string fingerprint = "";
         [SerializeField] private TallWall[] tallWalls = Array.Empty<TallWall>();
         [SerializeField] private GoalMark[] goalMarks = Array.Empty<GoalMark>();
+        [SerializeField] private Renderer[] surfaces = Array.Empty<Renderer>();
 
         /// <summary>この部屋から作ったものか。JSON を直したあとに作り直していなければ false。</summary>
         public bool IsMadeFrom(Room room) => fingerprint == FingerprintOf(room);
@@ -51,6 +52,12 @@ namespace Heyaria.View
             var goals = room.Goals.Select(goal => $"{goal.Id}:{string.Join(" ", goal.Cells)}");
             return string.Join("/", rows) + $"|{room.Entrance} {room.PassageWidth}|" + string.Join("/", goals);
         }
+
+        /// <summary>雰囲気に合わせて見た目が変わる部分。</summary>
+        internal IReadOnlyList<Renderer> Surfaces => surfaces;
+
+        /// <summary>床や壁の見た目を、雰囲気に合わせて入れ替える。</summary>
+        public void Wear(RoomLook look) => look.Dress(surfaces);
 
         public void Show(RoomProblems problems)
         {

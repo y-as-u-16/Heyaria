@@ -260,7 +260,7 @@ namespace Heyaria.View.Tests
             var document = gameObject.AddComponent<UIDocument>();
             document.panelSettings = settings;
             var root = document.rootVisualElement;
-            var bar = new RoomBar(root, new Theme("test", "テストのお題"));
+            var bar = new RoomBar(root);
             var page = new LicensePage(root, notices);
             bar.LicensesRequested += page.Show;
             bar.Arrange(Vector4.zero, width > height);

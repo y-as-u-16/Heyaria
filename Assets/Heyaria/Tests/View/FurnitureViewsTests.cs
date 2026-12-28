@@ -15,6 +15,7 @@ namespace Heyaria.View.Tests
 
         private Transform root;
         private Material material;
+        private FurnitureBuilder builder;
         private RoomController controller;
         private FurnitureViews views;
 
@@ -23,9 +24,9 @@ namespace Heyaria.View.Tests
         {
             root = new GameObject("Room").transform;
             material = new Material(Shader.Find("Heyaria/Contact Shadow"));
-            var cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             controller = new RoomController(Layout(Place("a", Box, 2, 2)), Portrait);
-            views = new FurnitureViews(controller.Layout, new FurnitureBuilder(null, new BlockFactory(cube, material), cube, material), root);
+            builder = CreateBuilder("Cube.fbx");
+            views = new FurnitureViews(controller.Layout, builder, root);
         }
 
         [TearDown]
@@ -106,6 +107,40 @@ namespace Heyaria.View.Tests
             Assert.That(root.Find("plant-1").position.y, Is.EqualTo(0f).Within(0.001f));
         }
 
+        [Test]
+        public void 見た目を作り直しても位置と色と選択と赤が残る()
+        {
+            controller = new RoomController(Layout(Place("a", Box, 2, 2), Place("b", Box, 2, 2, Rotation.Deg90)), Portrait);
+            controller.AddAccessory(Plant);
+            controller.Select("plant-1");
+            controller.PaintSelected("black");
+            controller.Select("a");
+            for (var i = 0; i < 120; i++) views.Follow(controller, Frame);
+            var before = Names().Select(name => (name, root.Find(name).position, root.Find(name).rotation, ColorOf(name))).ToArray();
+
+            views.Rebuild(CreateBuilder("Sphere.fbx"));
+            builder.Dispose();
+            views.Follow(controller, Frame);
+
+            var after = Names().Select(name => (name, root.Find(name).position, root.Find(name).rotation, ColorOf(name))).ToArray();
+            Assert.That(after.Select(item => item.name), Is.EqualTo(before.Select(item => item.name)));
+            for (var i = 0; i < after.Length; i++)
+            {
+                Assert.That(Vector3.Distance(after[i].position, before[i].position), Is.LessThan(0.01f), "降りてくる動きを見せない");
+                Assert.That(Quaternion.Angle(after[i].rotation, before[i].rotation), Is.LessThan(0.1f), after[i].name);
+                Assert.That(after[i].Item4, Is.EqualTo(before[i].Item4));
+                Assert.That(BodyOf(after[i].name).GetComponent<MeshFilter>().sharedMesh, Is.EqualTo(Resources.GetBuiltinResource<Mesh>("Sphere.fbx")), "新しい見た目で作る");
+            }
+
+            Assert.That(GlowOf("a"), Is.GreaterThan(0.9f));
+        }
+
+        private FurnitureBuilder CreateBuilder(string meshName)
+        {
+            var mesh = Resources.GetBuiltinResource<Mesh>(meshName);
+            return new FurnitureBuilder(null, new BlockFactory(mesh, material), mesh, material);
+        }
+
         /// <summary>足元の板の赤み。光る縁取りは 1、ふだんの影はもっと暗い。</summary>
         private float GlowOf(string id)
         {
@@ -114,7 +149,9 @@ namespace Heyaria.View.Tests
             return properties.GetColor("_Color").r;
         }
 
-        private Color ColorOf(string id) => root.Find(id).GetComponentsInChildren<Renderer>().First(renderer => renderer.name != "Shadow").sharedMaterials[0].color;
+        private Color ColorOf(string id) => BodyOf(id).sharedMaterials[0].color;
+
+        private Renderer BodyOf(string id) => root.Find(id).GetComponentsInChildren<Renderer>().First(renderer => renderer.name != "Shadow");
 
         private string[] Names() => root.Cast<Transform>().Select(child => child.name).ToArray();
     }
