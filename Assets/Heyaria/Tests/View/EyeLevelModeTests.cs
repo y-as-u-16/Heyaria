@@ -125,6 +125,8 @@ namespace Heyaria.View.Tests
                 var serialized = new SerializedObject(look);
                 Assert.That(serialized.FindProperty("surfaces").arraySize, Is.EqualTo(inside.Surfaces.Count));
                 Assert.That(serialized.FindProperty("lightmaps").arraySize, Is.GreaterThan(0));
+                AssertFilled(serialized.FindProperty("surfaces"), "material");
+                AssertFilled(serialized.FindProperty("lightmaps"), null);
                 foreach (var name in new[] { "furniture", "lightProbes", "reflection" }) Assert.That(serialized.FindProperty(name).objectReferenceValue, Is.Not.Null, name);
             }
 
@@ -150,6 +152,16 @@ namespace Heyaria.View.Tests
                         Assert.That(isClosed, Is.True, $"{cell} から上下 {pitch} 度、向き {yaw} 度");
                     }
                 }
+            }
+        }
+
+        private static void AssertFilled(SerializedProperty array, string field)
+        {
+            for (var i = 0; i < array.arraySize; i++)
+            {
+                var element = array.GetArrayElementAtIndex(i);
+                var reference = field == null ? element : element.FindPropertyRelative(field);
+                Assert.That(reference.objectReferenceValue, Is.Not.Null, reference.propertyPath);
             }
         }
 

@@ -10,13 +10,18 @@ namespace Heyaria.Rules
     /// </summary>
     public sealed class Strolling
     {
+        // 壁の表面をタップした点から、その壁の手前の床が見えるように、壁を少し狭めて調べる
+        private const double WallMargin = -0.01;
+
         private readonly RoomMap map;
         private readonly HashSet<GridPoint> obstacles;
+        private readonly List<GridPoint> walls;
 
         public Strolling(RoomLayout layout)
         {
             map = layout.Room.Map;
             obstacles = new HashSet<GridPoint>(layout.Placements.Where(item => !item.Furniture.IsWalkable).SelectMany(item => item.Footprint.Cells()));
+            walls = Cells().Where(cell => map.KindAt(cell) == CellKind.Wall).ToList();
         }
 
         public bool CanStandAt(GridPoint cell) => map.IsFloorAt(cell) && !obstacles.Contains(cell);
@@ -28,11 +33,13 @@ namespace Heyaria.Rules
         /// <returns>どこにも立てなければ false。</returns>
         public bool TryFindStand(double x, double y, out GridPoint cell)
         {
-            var all = new CellRect(new GridPoint(0, 0), map.Width, map.Depth).Cells().Where(CanStandAt);
-            return TryFindNearest(all, x, y, out cell);
+            return TryFindNearest(Cells().Where(CanStandAt), x, y, out cell);
         }
 
-        /// <summary>歩いて行けるマスのうち、行きたい点にいちばん近い所までの道順。1 マスずつ、上下左右に進む。</summary>
+        /// <summary>
+        /// 歩いて行けるマスのうち、行きたい点にいちばん近い所までの道順。1 マスずつ、上下左右に進む。
+        /// 壁の裏の床のほうが近くても選ばない。壁のこちら側に行ける床が無ければ動かない。
+        /// </summary>
         /// <param name="from">今いるマス。</param>
         /// <param name="x">行きたい点の、間取りの X。</param>
         /// <param name="y">行きたい点の、間取りの Y。</param>
@@ -40,7 +47,8 @@ namespace Heyaria.Rules
         public IReadOnlyList<GridPoint> FindRoute(GridPoint from, double x, double y)
         {
             var previous = Explore(from);
-            if (!TryFindNearest(previous.Keys, x, y, out var cell)) return Array.Empty<GridPoint>();
+            if (previous.Count == 0) return Array.Empty<GridPoint>();
+            if (!TryFindNearest(previous.Keys.Where(near => IsSameSide(near, x, y)), x, y, out var cell)) cell = from;
 
             var route = new List<GridPoint> { cell };
             while (!cell.Equals(from))
@@ -51,6 +59,15 @@ namespace Heyaria.Rules
 
             route.Reverse();
             return route.AsReadOnly();
+        }
+
+        private IEnumerable<GridPoint> Cells() => new CellRect(new GridPoint(0, 0), map.Width, map.Depth).Cells();
+
+        /// <summary>そのマスの中央と点の間に、壁が無いか。</summary>
+        private bool IsSameSide(GridPoint cell, double x, double y)
+        {
+            var line = new CellLine(cell.X + 0.5, cell.Y + 0.5, x, y);
+            return !walls.Any(wall => line.Crosses(wall, WallMargin));
         }
 
         /// <summary>歩いて行けるすべてのマスと、その 1 つ前のマス。近い順に並ぶ。</summary>

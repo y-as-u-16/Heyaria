@@ -77,11 +77,25 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
-        public void 部屋の外を選んでも床の上で止まる()
+        public void 壁の向こうの部屋の外を選ぶと動かない()
         {
             var strolling = new Strolling(Layout(Walled(3, 3)));
 
-            Assert.That(strolling.FindRoute(new GridPoint(1, 1), 99, -50).Last(), Is.EqualTo(new GridPoint(3, 1)));
+            Assert.That(strolling.FindRoute(new GridPoint(1, 1), 99, -50), Is.EqualTo(new[] { new GridPoint(1, 1) }));
+        }
+
+        [TestCase(4.0, 1.5)]
+        [TestCase(3.6, 1.5)]
+        public void 家具越しに壁を選んでも壁の裏の部屋へは行かない(double x, double y)
+        {
+            // 左右の部屋は下でつながっていて、左の部屋の壁際は家具でふさがっている
+            var room = FromMap(new GridPoint(1, 1), new GridPoint(5, 1), 1, "#######", "#...#.#", "#...#.#", "#...#.#", "#.....#", "#######");
+            var furniture = new CellRect(new GridPoint(2, 1), 2, 3).Cells().Select(cell => Place($"box{cell}", Box, cell.X, cell.Y)).ToArray();
+            var strolling = new Strolling(Layout(room, furniture));
+
+            var route = strolling.FindRoute(new GridPoint(1, 3), x, y);
+
+            Assert.That(route.Last(), Is.EqualTo(new GridPoint(1, 1)));
         }
     }
 }

@@ -34,8 +34,9 @@ namespace Heyaria.View
             UiParts.AddButton(actions, "共有", () => ShareRequested?.Invoke()).AddToClassList("bar-share");
             enter = UiParts.AddButton(actions, "中から見る", () => EnterRequested?.Invoke());
             enter.AddToClassList("bar-reset");
-            UiParts.AddButton(actions, "最初に戻す", () => ShowConfirmation(true)).AddToClassList("bar-reset");
-            UiParts.AddButton(actions, "i", () => LicensesRequested?.Invoke()).AddToClassList("bar-info");
+            var last = UiParts.Add(actions, new VisualElement { pickingMode = PickingMode.Ignore }, "bar-last");
+            UiParts.AddButton(last, "最初に戻す", () => ShowConfirmation(true)).AddToClassList("bar-reset");
+            UiParts.AddButton(last, "i", () => LicensesRequested?.Invoke()).AddToClassList("bar-info");
             confirmation = CreateConfirmation(parent);
         }
 

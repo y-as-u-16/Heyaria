@@ -39,7 +39,7 @@ namespace Heyaria.View.Tests
         public void もう一度入ると前に見ていた場所と向きから始まる()
         {
             var layout = ViewTestRooms.Layout();
-            var last = new EyeCamera(new Vector2(3.4f, 3.6f), 200f, ViewTestRooms.Portrait);
+            var last = new EyeCamera(new Vector2(3.4f, 3.6f), 200f, ViewTestRooms.Portrait).Looked(new Vector2(0f, 300f));
 
             EyeWalk.TryEnter(layout, ViewTestRooms.Landscape, last, out var walk);
 
@@ -55,7 +55,7 @@ namespace Heyaria.View.Tests
 
             EyeWalk.TryEnter(layout, ViewTestRooms.Portrait, last, out var walk);
 
-            Assert.That(IsClear(layout, walk.Camera.Spot), Is.True);
+            Assert.That(DistanceToBlocked(new Strolling(layout), walk.Camera.Spot), Is.GreaterThanOrEqualTo(StrollPath.Clearance));
             Assert.That(Vector2.Distance(walk.Camera.Spot, last.Spot), Is.LessThan(1.5f));
             Assert.That(walk.Camera.Yaw, Is.EqualTo(200f));
         }
@@ -101,7 +101,10 @@ namespace Heyaria.View.Tests
         [Test]
         public void 天井をタップしても歩かない()
         {
-            var walk = Enter(ViewTestRooms.Layout(), 135f);
+            var layout = ViewTestRooms.Layout();
+            // 後ろにも歩ける床がある所に立ち、線を逆向きに伸ばした床へ歩かないことを確かめる
+            var middle = new EyeCamera(new Vector2(4.5f, 3.5f), 135f, ViewTestRooms.Portrait);
+            Assert.That(EyeWalk.TryEnter(layout, ViewTestRooms.Portrait, middle, out var walk), Is.True);
             walk.Orbit(new Vector2(0f, -100000f));
 
             walk.Press(ViewTestRooms.Portrait / 2f);
@@ -127,7 +130,11 @@ namespace Heyaria.View.Tests
             for (var i = 0; i < 20; i++) walk.Advance(Frame);
 
             TapAt(walk, new Vector3(5.5f, 0f, -3.5f));
-            WalkOut(walk);
+            while (walk.IsWalking)
+            {
+                walk.Advance(Frame);
+                Assert.That(walk.Camera.Spot.y, Is.LessThan(3.51f), "前の行き先へは向かわない");
+            }
 
             Assert.That(walk.Camera.Spot, Is.EqualTo(new Vector2(5.5f, 3.5f)));
         }
@@ -138,31 +145,84 @@ namespace Heyaria.View.Tests
             var layout = SampleRoom.Layout;
             var walk = Enter(layout);
             TapAt(walk, new Vector3(4.5f, 0f, -9.5f));
+            Assert.That(walk.IsWalking, Is.True);
 
             walk.Advance(30f);
 
-            Assert.That(IsClear(layout, walk.Camera.Spot), Is.True);
+            Assert.That(DistanceToBlocked(new Strolling(layout), walk.Camera.Spot), Is.GreaterThanOrEqualTo(StrollPath.Clearance - 0.01f));
         }
 
         [Test]
-        public void 部屋のどこからどこへ歩いても壁や家具に入らない()
+        public void 画面を回すと画角が変わりタップした床へ歩ける()
         {
+            var walk = Enter(ViewTestRooms.Layout(), 135f);
+
+            walk.Resize(ViewTestRooms.Landscape);
+            TapAt(walk, new Vector3(4.6f, 0f, -4.4f), ViewTestRooms.Landscape);
+            WalkOut(walk);
+
+            Assert.That(walk.Camera.FieldOfView, Is.LessThan(new EyeCamera(Vector2.one, 0f, ViewTestRooms.Portrait).FieldOfView));
+            Assert.That(walk.Camera.Spot, Is.EqualTo(new Vector2(4.5f, 4.5f)));
+        }
+
+        [Test]
+        public void 歩きながら見回しても行き先に着く()
+        {
+            var walk = Enter(ViewTestRooms.Layout(), 135f);
+            TapAt(walk, new Vector3(4.6f, 0f, -4.4f));
+
+            walk.Advance(Frame);
+            walk.Orbit(new Vector2(200f, 0f));
+            var looked = walk.Camera.Rotation;
+            WalkOut(walk);
+
+            Assert.That(walk.Camera.Spot, Is.EqualTo(new Vector2(4.5f, 4.5f)));
+            Assert.That(walk.Camera.Rotation, Is.EqualTo(looked));
+        }
+
+        [Test]
+        public void 部屋のどこからどこへ歩いても壁や家具に入らず行き先に着く()
+        {
+            const float step = 0.1f;
             var layout = SampleRoom.Layout;
             var strolling = new Strolling(layout);
             var map = layout.Room.Map;
-            var stands = new CellRect(new GridPoint(0, 0), map.Width, map.Depth).Cells().Where(strolling.CanStandAt).Select(StrollPath.CenterOf).ToList();
+            var stands = new CellRect(new GridPoint(0, 0), map.Width, map.Depth).Cells().Where(strolling.CanStandAt).ToList();
             foreach (var from in stands)
             {
                 foreach (var to in stands)
                 {
-                    var spot = from;
-                    foreach (var point in StrollPath.Find(strolling, from, to))
+                    var spot = StrollPath.CenterOf(from);
+                    foreach (var point in StrollPath.Find(strolling, spot, StrollPath.CenterOf(to)))
                     {
-                        Assert.That(StrollPath.IsClear(strolling, spot, point), Is.True, $"{from} から {to} の途中の {spot} から {point}");
+                        // 道を作る計算を答え合わせに使うと、計算の間違いに気づけない
+                        for (var walked = 0f; walked < Vector2.Distance(spot, point); walked += step)
+                        {
+                            var passing = Vector2.MoveTowards(spot, point, walked);
+                            var distance = DistanceToBlocked(strolling, passing);
+                            if (distance < StrollPath.Clearance - 0.01f) Assert.Fail($"{from} から {to} の途中の {passing} は、壁か家具まで {distance}");
+                        }
+
                         spot = point;
                     }
+
+                    var isReachable = strolling.FindRoute(from, to.X + 0.5, to.Y + 0.5).LastOrDefault().Equals(to);
+                    if (isReachable && spot != StrollPath.CenterOf(to)) Assert.Fail($"{from} から {to} に着かない");
                 }
             }
+        }
+
+        [TestCase(1.5f, 1.5f, 5.5f, 1.5f, false, TestName = "まっすぐ進むと家具に当たる")]
+        [TestCase(2.71f, 1.5f, 2.71f, 1.5f, false, TestName = "家具に近すぎる")]
+        [TestCase(2.69f, 1.5f, 2.69f, 1.5f, true, TestName = "家具から少し離れている")]
+        [TestCase(2.5f, 1.5f, 3.5f, 2.5f, false, TestName = "斜めに進むと家具の角をかすめる")]
+        [TestCase(1.5f, 2.5f, 6.5f, 2.5f, true, TestName = "家具の横を通り抜ける")]
+        [TestCase(1.5f, 1.5f, 1.5f, -2.5f, false, TestName = "壁の外へは出られない")]
+        public void 線が壁と家具から離れているかを見分ける(float fromX, float fromY, float toX, float toY, bool expected)
+        {
+            var strolling = new Strolling(ViewTestRooms.Layout(ViewTestRooms.Place("box", ViewTestRooms.Box, 3, 1)));
+
+            Assert.That(StrollPath.IsClear(strolling, new Vector2(fromX, fromY), new Vector2(toX, toY)), Is.EqualTo(expected));
         }
 
         [Test]
@@ -187,12 +247,28 @@ namespace Heyaria.View.Tests
             return walk;
         }
 
-        private static bool IsClear(RoomLayout layout, Vector2 spot) => StrollPath.IsClear(new Strolling(layout), spot, spot);
+        /// <summary>いちばん近い、立てないマスまでの距離。</summary>
+        private static float DistanceToBlocked(Strolling strolling, Vector2 spot)
+        {
+            var nearest = float.MaxValue;
+            for (var y = Mathf.FloorToInt(spot.y) - 1; y <= Mathf.FloorToInt(spot.y) + 1; y++)
+            {
+                for (var x = Mathf.FloorToInt(spot.x) - 1; x <= Mathf.FloorToInt(spot.x) + 1; x++)
+                {
+                    if (strolling.CanStandAt(new GridPoint(x, y))) continue;
+                    var closest = new Vector2(Mathf.Clamp(spot.x, x, x + 1f), Mathf.Clamp(spot.y, y, y + 1f));
+                    nearest = Mathf.Min(nearest, Vector2.Distance(spot, closest));
+                }
+            }
 
-        private static void TapAt(EyeWalk walk, Vector3 point)
+            return nearest;
+        }
+
+        private static void TapAt(EyeWalk walk, Vector3 point) => TapAt(walk, point, ViewTestRooms.Portrait);
+
+        private static void TapAt(EyeWalk walk, Vector3 point, Vector2 screen)
         {
             var camera = walk.Camera;
-            var screen = ViewTestRooms.Portrait;
             var local = Quaternion.Inverse(camera.Rotation) * (point - camera.Position);
             var slope = Mathf.Tan(camera.FieldOfView * Mathf.Deg2Rad / 2f);
             var x = local.x / local.z / (slope * screen.x / screen.y);

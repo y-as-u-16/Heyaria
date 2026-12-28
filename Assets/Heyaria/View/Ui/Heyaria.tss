@@ -225,6 +225,16 @@
     align-items: flex-start;
 }
 
+/* 縦に 4 つ並べると、小さい iPhone の縦向きで部屋の右奥に重なる */
+.bar-last {
+    flex-direction: row-reverse;
+}
+
+.landscape .bar-last {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
 .bar-share,
 .bar-reset {
     flex: 0 0 auto;

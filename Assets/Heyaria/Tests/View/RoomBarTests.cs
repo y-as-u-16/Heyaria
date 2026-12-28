@@ -141,6 +141,22 @@ namespace Heyaria.View.Tests
             Assert.That(ShownButtons(), Is.EqualTo(new[] { "共有", "最初に戻す", "i" }));
         }
 
+        [UnityTest]
+        public IEnumerator 小さい縦向きの画面でもボタンの列が部屋に重ならない()
+        {
+            // iPhone SE の縦向きは余白が無く、部屋の奥の壁が上から 180 の所に見える
+            bar.Arrange(Vector4.zero, false);
+            yield return WaitForLayout();
+
+            var buttons = root.Q(className: "bar-actions").Query<Label>(className: "decor-button").ToList();
+            var info = buttons.Single(button => button.text == "i");
+            var reset = buttons.Single(button => button.text == "最初に戻す");
+            Assert.That(buttons.Max(button => button.worldBound.yMax), Is.LessThan(180f));
+            Assert.That(info.worldBound.xMax, Is.LessThanOrEqualTo(reset.worldBound.xMin));
+            Assert.That(info.worldBound.width, Is.EqualTo(48f).Within(0.5f));
+            Assert.That(info.worldBound.yMin, Is.GreaterThan(root.Q(className: "bar-theme").worldBound.yMax));
+        }
+
         private static IEnumerator WaitForLayout()
         {
             for (var i = 0; i < 3; i++)

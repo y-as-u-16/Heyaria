@@ -53,6 +53,16 @@ namespace Heyaria.View.Tests
 
             Assert.That(after.Position, Is.EqualTo(before.Position));
             Assert.That(after.Rotation, Is.EqualTo(before.Rotation));
+            Assert.That(after.FieldOfView, Is.LessThan(before.FieldOfView), "横向きは左右が広いので、上下の画角を狭くする");
+            Assert.That(Vector3.Angle(after.RayAt(ViewTestRooms.Landscape / 2f).direction, after.Rotation * Vector3.forward), Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void 場所を移っても見ている向きは変わらない()
+        {
+            var before = new EyeCamera(Spot, 30f, ViewTestRooms.Portrait).Looked(new Vector2(0f, 300f));
+
+            Assert.That(before.MovedTo(new Vector2(5f, 4f)).Rotation, Is.EqualTo(before.Rotation));
         }
 
         [Test]

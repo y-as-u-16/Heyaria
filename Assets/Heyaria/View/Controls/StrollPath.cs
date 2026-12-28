@@ -11,6 +11,9 @@ namespace Heyaria.View
         /// <summary>壁や家具から空ける長さ。マスの中央を通れば必ず空くように、0.5 より小さくする。</summary>
         public const float Clearance = 0.3f;
 
+        // ちょうど Clearance だけ離れた所は、通れるとみなす
+        private const float Reach = Clearance - 0.001f;
+
         public static Vector2 CenterOf(GridPoint cell) => new Vector2(cell.X + 0.5f, cell.Y + 0.5f);
 
         /// <summary>今いる場所から行き先までに、順に通る点。今いる場所は含めない。</summary>
@@ -37,11 +40,12 @@ namespace Heyaria.View
         {
             var min = CellAt(Vector2.Min(from, to) - Vector2.one * Clearance);
             var max = CellAt(Vector2.Max(from, to) + Vector2.one * Clearance);
+            var line = new CellLine(from.x, from.y, to.x, to.y);
             for (var y = min.Y; y <= max.Y; y++)
             {
                 for (var x = min.X; x <= max.X; x++)
                 {
-                    if (!strolling.CanStandAt(new GridPoint(x, y)) && Crosses(from, to, x, y)) return false;
+                    if (!strolling.CanStandAt(new GridPoint(x, y)) && line.Crosses(new GridPoint(x, y), Reach)) return false;
                 }
             }
 
@@ -49,32 +53,5 @@ namespace Heyaria.View
         }
 
         private static GridPoint CellAt(Vector2 spot) => new GridPoint(Mathf.FloorToInt(spot.x), Mathf.FloorToInt(spot.y));
-
-        /// <summary>線が、まわりを <see cref="Clearance"/> だけ広げたマスを通るか。</summary>
-        private static bool Crosses(Vector2 from, Vector2 to, int x, int y)
-        {
-            // ちょうど Clearance だけ離れた所は、通れるとみなす
-            const float reach = Clearance - 0.001f;
-            var enter = 0f;
-            var leave = 1f;
-            for (var axis = 0; axis < 2; axis++)
-            {
-                var low = (axis == 0 ? x : y) - reach;
-                var high = (axis == 0 ? x : y) + 1f + reach;
-                var length = to[axis] - from[axis];
-                if (Mathf.Abs(length) < 0.00001f)
-                {
-                    if (from[axis] < low || from[axis] > high) return false;
-                    continue;
-                }
-
-                var first = (low - from[axis]) / length;
-                var second = (high - from[axis]) / length;
-                enter = Mathf.Max(enter, Mathf.Min(first, second));
-                leave = Mathf.Min(leave, Mathf.Max(first, second));
-            }
-
-            return enter <= leave;
-        }
     }
 }
