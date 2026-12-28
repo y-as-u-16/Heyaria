@@ -18,6 +18,9 @@ namespace Heyaria.Editor
 
         public LookMaterial Rail { get; set; }
 
+        /// <summary>窓の外の絵の名前。</summary>
+        public string OutsidePicture { get; set; } = "outside_garden";
+
         /// <summary>窓の外の絵に掛ける色。</summary>
         public Color Outside { get; set; }
 

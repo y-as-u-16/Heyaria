@@ -37,11 +37,28 @@ namespace Heyaria.View.Tests
             var property = new SerializedObject(LookOf(styleId)).GetIterator();
             while (property.NextVisible(true))
             {
-                // 人の目線は、まだ作っていない雰囲気がある
-                if (property.propertyType != SerializedPropertyType.ObjectReference || property.name == "eyeLevel") continue;
+                if (property.propertyType != SerializedPropertyType.ObjectReference) continue;
 
                 Assert.That(property.objectReferenceValue, Is.Not.Null, property.propertyPath);
             }
+        }
+
+        [TestCaseSource(nameof(StyleIds))]
+        public void 材質と光の作り直し忘れが無い(string styleId)
+        {
+            var style = LookStyle.All().Single(item => item.Id == styleId);
+            foreach (var wanted in style.Materials.Concat(style.EyeLevel.Materials))
+            {
+                var saved = LookAssets.Load(style, wanted);
+                // 明るい材質の色は 1 を超えるので、16 進の文字列にすると違いが丸められて消える
+                Assert.That(Vector4.Distance(saved.color, wanted.Tint), Is.LessThan(0.001f), wanted.Name);
+                Assert.That(Vector4.Distance(saved.GetColor("_EmissionColor"), wanted.Glow > 0f ? wanted.Color * wanted.Glow : Color.black), Is.LessThan(0.001f), wanted.Name);
+                Assert.That(saved.GetFloat("_Metallic"), Is.EqualTo(wanted.Metallic).Within(0.001f), wanted.Name);
+                Assert.That(saved.GetFloat("_Smoothness"), Is.EqualTo(wanted.Smoothness).Within(0.001f), wanted.Name);
+                Assert.That(saved.mainTexture == null ? null : saved.mainTexture.name, Is.EqualTo(wanted.Pattern.Texture == null ? null : $"{wanted.Pattern.Texture}_diff"), wanted.Name);
+            }
+
+            Assert.That(new SerializedObject(LookOf(styleId).EyeLevel).FindProperty("lightIntensity").floatValue, Is.EqualTo(style.EyeLevel.FurnitureIntensity));
         }
 
         [TestCaseSource(nameof(StyleIds))]

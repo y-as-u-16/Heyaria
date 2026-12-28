@@ -86,7 +86,7 @@ namespace Heyaria.Editor
 
         public IReadOnlyList<FurnitureRecipe> Furniture { get; }
 
-        /// <summary>人の目線で見るときの仕上げ。まだ用意していなければ null で、上からだけ見られる。</summary>
+        /// <summary>人の目線で見るときの仕上げ。null なら、上からだけ見られる。</summary>
         public EyeLevelFinish EyeLevel { get; set; }
 
         public IEnumerable<LookMaterial> Materials => Finish.Materials.Concat(Furniture.SelectMany(recipe => recipe.Materials)).Distinct();

@@ -19,7 +19,9 @@ namespace Heyaria.View.Tests
         private Camera camera;
         private EyeLevelMode mode;
 
-        private static RoomLook Nordic => SampleRoom.Looks.Single(look => look.StyleId == "nordic");
+        private static IEnumerable<string> StyleIds => LookStyle.All().Select(style => style.Id);
+
+        private static RoomLook Nordic => LookOf("nordic");
 
         [SetUp]
         public void SetUp()
@@ -29,8 +31,7 @@ namespace Heyaria.View.Tests
             inside = roots.Single(root => root.name == "Eye Level Room").GetComponent<BakedRoom>();
             light = GameObject.Find("Furniture Light").GetComponent<Light>();
             camera = Camera.main;
-            above.Wear(Nordic);
-            Nordic.LightUp(light, camera);
+            WearAbove(Nordic);
             camera.fieldOfView = OrbitCamera.FieldOfView;
             mode = new EyeLevelMode(camera, light, above, inside, 10f);
         }
@@ -46,17 +47,19 @@ namespace Heyaria.View.Tests
             Assert.That(mode.IsOn, Is.False);
         }
 
-        [Test]
-        public void 中に入ると部屋と光が入れ替わり戻ると元どおりになる()
+        [TestCaseSource(nameof(StyleIds))]
+        public void 中に入ると部屋と光が入れ替わり戻ると元どおりになる(string styleId)
         {
+            var look = LookOf(styleId);
+            WearAbove(look);
             var before = Describe();
 
-            Assert.That(mode.TryEnter(SampleRoom.Layout, Nordic, ViewTestRooms.Portrait), Is.True);
+            Assert.That(mode.TryEnter(SampleRoom.Layout, look, ViewTestRooms.Portrait), Is.True);
             Assert.That(mode.IsOn, Is.True);
             Assert.That(Describe().Zip(before, Equals), Has.None.True);
             Assert.That(camera.transform.position.y, Is.EqualTo(EyeCamera.Height));
 
-            mode.Leave(Nordic);
+            mode.Leave(look);
 
             Assert.That(mode.IsOn, Is.False);
             Assert.That(Describe(), Is.EqualTo(before));
@@ -88,6 +91,21 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 上に戻って雰囲気を替えてから入ると替えた雰囲気になる()
+        {
+            var seen = new List<object[]>();
+            foreach (var look in SampleRoom.Looks)
+            {
+                WearAbove(look);
+                mode.TryEnter(SampleRoom.Layout, look, ViewTestRooms.Portrait);
+                seen.Add(LookInside());
+                mode.Leave(look);
+            }
+
+            for (var part = 0; part < seen[0].Length; part++) Assert.That(seen.Select(parts => parts[part]), Is.Unique);
+        }
+
+        [Test]
         public void 入る前から触れていた指を離しても歩き出さない()
         {
             mode.TryEnter(SampleRoom.Layout, Nordic, ViewTestRooms.Portrait);
@@ -109,8 +127,11 @@ namespace Heyaria.View.Tests
         public void 人の目線を作った雰囲気と間取りでだけ使える()
         {
             var room = SampleRoom.Layout.Room;
+            var unfinished = ScriptableObject.CreateInstance<RoomLook>();
 
-            foreach (var look in SampleRoom.Looks) Assert.That(mode.IsReadyFor(room, look), Is.EqualTo(HasEyeLevel(look)), look.StyleId);
+            foreach (var look in SampleRoom.Looks) Assert.That(mode.IsReadyFor(room, look), Is.True, look.StyleId);
+            Assert.That(mode.IsReadyFor(room, unfinished), Is.False);
+            Object.DestroyImmediate(unfinished);
             Assert.That(mode.IsReadyFor(ViewTestRooms.Layout().Room, Nordic), Is.False);
             Assert.That(new EyeLevelMode(camera, light, above, null, 10f).IsReadyFor(room, Nordic), Is.False);
         }
@@ -118,7 +139,7 @@ namespace Heyaria.View.Tests
         [Test]
         public void 人の目線の部屋の素材が欠けず部品の数も合っている()
         {
-            var looks = SampleRoom.Looks.Where(HasEyeLevel).Select(look => look.EyeLevel).ToList();
+            var looks = SampleRoom.Looks.Select(look => look.EyeLevel).ToList();
 
             Assert.That(looks, Is.Not.Empty.And.All.Not.Null);
             foreach (var look in looks)
@@ -165,16 +186,18 @@ namespace Heyaria.View.Tests
             Assert.That(ShaderUtil.ShaderHasError(material.shader), Is.False);
         }
 
-        [Test]
-        public void 背の高い家具の影が間の壁を越えて隣の部屋に出ない()
+        [TestCaseSource(nameof(StyleIds))]
+        public void 背の高い家具の影が間の壁を越えて隣の部屋に出ない(string styleId)
         {
+            var look = LookOf(styleId);
+            var style = StyleOf(styleId);
             const float wallThickness = 1f;
-            var saved = new SerializedObject(Nordic.EyeLevel).FindProperty("lightRotation").quaternionValue;
+            var saved = new SerializedObject(look.EyeLevel).FindProperty("lightRotation").quaternionValue;
             var direction = saved * Vector3.forward;
-            var tallest = LookStyle.All()[0].Furniture.Max(recipe => Nordic.Furniture.Find(recipe.FurnitureId).Body.GetComponent<MeshFilter>().sharedMesh.bounds.max.y);
+            var tallest = style.Furniture.Max(recipe => look.Furniture.Find(recipe.FurnitureId).Body.GetComponent<MeshFilter>().sharedMesh.bounds.max.y);
 
             Assert.That(tallest * Mathf.Max(Mathf.Abs(direction.x), Mathf.Abs(direction.z)) / -direction.y, Is.LessThan(wallThickness));
-            Assert.That(Quaternion.Angle(saved, LookStyle.All()[0].EyeLevel.FurnitureLightRotation), Is.LessThan(0.1f));
+            Assert.That(Quaternion.Angle(saved, style.EyeLevel.FurnitureLightRotation), Is.LessThan(0.1f));
         }
 
         [Test]
@@ -209,7 +232,21 @@ namespace Heyaria.View.Tests
             }
         }
 
-        private static bool HasEyeLevel(RoomLook look) => LookStyle.All().Single(style => style.Id == look.StyleId).EyeLevel != null;
+        private static RoomLook LookOf(string styleId) => SampleRoom.Looks.Single(look => look.StyleId == styleId);
+
+        private static LookStyle StyleOf(string styleId) => LookStyle.All().Single(style => style.Id == styleId);
+
+        private void WearAbove(RoomLook look)
+        {
+            above.Wear(look);
+            look.LightUp(light, camera);
+        }
+
+        private object[] LookInside()
+        {
+            Material MaterialOf(string part) => inside.Surfaces.Single(surface => surface.name == part).sharedMaterial;
+            return new object[] { MaterialOf(EyeLevelParts.Walls), MaterialOf(EyeLevelParts.Outside), MaterialOf(EyeLevelParts.Lamps), LightmapSettings.lightmaps[0].lightmapColor, LightmapSettings.lightProbes };
+        }
 
         private object[] Describe()
         {

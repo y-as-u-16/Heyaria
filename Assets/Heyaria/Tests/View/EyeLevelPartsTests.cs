@@ -16,6 +16,8 @@ namespace Heyaria.View.Tests
         // 家具の胴は、マス目より片側 0.07 だけ小さい
         private const float FurnitureGap = 0.07f;
 
+        private static IEnumerable<string> StyleIds => LookStyle.All().Select(style => style.Id);
+
         private readonly List<Mesh> created = new List<Mesh>();
         private RoomPlan plan;
         private IReadOnlyDictionary<string, MeshDraft> parts;
@@ -35,9 +37,10 @@ namespace Heyaria.View.Tests
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         }
 
-        [Test]
-        public void 作り直し忘れが無い()
+        [TestCaseSource(nameof(StyleIds))]
+        public void どの雰囲気でも同じ形を使え作り直し忘れが無い(string styleId)
         {
+            parts = EyeLevelParts.All(plan, LookStyle.All().Single(style => style.Id == styleId).EyeLevel);
             var room = EditorSceneManager.OpenScene("Assets/Scenes/Room.unity", OpenSceneMode.Single).GetRootGameObjects().Single(root => root.name == "Eye Level Room");
 
             foreach (var name in parts.Keys)

@@ -7,8 +7,6 @@ namespace Heyaria.Editor
     /// <summary>窓の外に見える、ベランダの手すりと景色の絵。</summary>
     internal static class EyeLevelOutside
     {
-        public const string Picture = "outside_garden";
-
         private const float PictureDistance = 7f;
         private const float PictureWidth = 20f;
         private const float PictureMargin = 6f;

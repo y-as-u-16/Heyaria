@@ -8,8 +8,10 @@ namespace Heyaria.Editor
     /// <summary>角の丸い箱。家具の多くはこの形の組み合わせで作る。</summary>
     internal readonly struct RoundedBox
     {
+        public const int DefaultLeastSteps = 6;
+
         private const float LargeRadius = 0.07f;
-        private const int CushionSteps = 6;
+        private const float HugeRadius = 0.2f;
         private const float WrinkleStep = 0.22f;
 
         private readonly Vector3 center;
@@ -17,6 +19,7 @@ namespace Heyaria.Editor
         private readonly float radius;
         private readonly float puff;
         private readonly float wrinkle;
+        private readonly int leastSteps;
         private readonly Quaternion rotation;
 
         /// <param name="center">箱の中心。</param>
@@ -25,13 +28,15 @@ namespace Heyaria.Editor
         /// <param name="puff">クッションのように、上下の面の中央をふくらませる高さ。</param>
         /// <param name="tilt">X 軸まわりの傾き（度）。</param>
         /// <param name="wrinkle">布のしわの高さ。</param>
-        public RoundedBox(Vector3 center, Vector3 size, float radius, float puff = 0f, float tilt = 0f, float wrinkle = 0f)
+        /// <param name="leastSteps">ふくらみやしわを付ける面を、最低いくつに分けるか。1 まで減らすと、薄い向きの細かすぎる面を省ける。</param>
+        public RoundedBox(Vector3 center, Vector3 size, float radius, float puff = 0f, float tilt = 0f, float wrinkle = 0f, int leastSteps = DefaultLeastSteps)
         {
             this.center = center;
             this.size = size;
             this.radius = Mathf.Min(radius, Mathf.Min(size.x, size.y, size.z) / 2f);
             this.puff = puff;
             this.wrinkle = wrinkle;
+            this.leastSteps = leastSteps;
             rotation = Quaternion.Euler(tilt, 0f, 0f);
         }
 
@@ -113,7 +118,7 @@ namespace Heyaria.Editor
             var straight = length / 2f - radius;
             var steps = new List<float>();
             for (var i = CornerSteps; i > 0; i--) steps.Add(-straight - radius * Mathf.Tan(Mathf.PI / 4f * i / CornerSteps));
-            var middles = wrinkle > 0f ? Mathf.Max(CushionSteps, Mathf.CeilToInt(2f * straight / WrinkleStep)) : puff > 0f ? CushionSteps : 1;
+            var middles = wrinkle > 0f ? Mathf.Max(leastSteps, Mathf.CeilToInt(2f * straight / WrinkleStep)) : puff > 0f ? leastSteps : 1;
             if (straight > 0.0001f) steps.AddRange(Enumerable.Range(0, middles + 1).Select(i => Mathf.Lerp(-straight, straight, (float)i / middles)));
             else steps.Add(0f);
             for (var i = 1; i <= CornerSteps; i++) steps.Add(straight + radius * Mathf.Tan(Mathf.PI / 4f * i / CornerSteps));
@@ -121,7 +126,7 @@ namespace Heyaria.Editor
         }
 
         /// <summary>小さい丸みは画面で見分けがつかないので、面を減らす。</summary>
-        private int CornerSteps => radius >= LargeRadius ? 2 : 1;
+        private int CornerSteps => radius >= HugeRadius ? 5 : radius >= LargeRadius ? 2 : 1;
 
         /// <summary>細長い山と谷。位置だけで決まるので、隣の面とのつなぎ目がずれない。</summary>
         private static float WrinkleAt(Vector3 p)
