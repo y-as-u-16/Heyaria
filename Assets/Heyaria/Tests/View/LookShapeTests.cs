@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -5,6 +6,7 @@ using Heyaria.Editor;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Heyaria.View.Tests
 {
@@ -16,6 +18,8 @@ namespace Heyaria.View.Tests
         // 葉の根元と先は三角形がつぶれていて、計算の誤差で裏返る
         private const float DegenerateArea = 0.000001f;
         private readonly List<Object> created = new List<Object>();
+
+        private static IEnumerable<string> StyleIds => LookStyle.All().Select(style => style.Id);
 
         [TearDown]
         public void TearDown()
@@ -66,6 +70,26 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void なめらかに回した形は同じ点の法線がそろう()
+        {
+            var profile = new[] { (0.5f, 0f), (0.3f, 0.5f), (0.4f, 1f) };
+
+            Assert.That(SplitNormalsOf(profile, (recipe, points) => recipe.Lathe(0, Vector3.zero, points)), Is.GreaterThan(0));
+            Assert.That(SplitNormalsOf(profile, (recipe, points) => recipe.SmoothLathe(0, Vector3.zero, points)), Is.Zero);
+        }
+
+        [Test]
+        public void 大きな丸みは面を増やしても穴が無く決めた大きさになる()
+        {
+            var size = new Vector3(2f, 0.6f, 1.4f);
+            var made = Keep(BoxOf(size, 0.25f));
+
+            Assert.That(OpenEdgesOf(made), Is.Zero);
+            Assert.That(Vector3.Distance(made.bounds.size, size), Is.LessThan(Tolerance));
+            Assert.That(made.triangles.Length, Is.GreaterThan(Keep(BoxOf(size, 0.15f)).triangles.Length));
+        }
+
+        [Test]
         public void しわを付けても面がつながり決めた高さより大きくずれない()
         {
             const float wrinkle = 0.05f;
@@ -79,6 +103,22 @@ namespace Heyaria.View.Tests
             Assert.That(made.normals.Select(normal => normal.magnitude), Is.All.EqualTo(1f).Within(Tolerance));
             var top = made.vertices.Where(p => p.y > 1.2f && Mathf.Abs(p.x) < 0.8f && Mathf.Abs(p.z) < 0.5f).Select(p => p.y).ToList();
             Assert.That(top.Max() - top.Min(), Is.GreaterThan(wrinkle / 5f));
+        }
+
+        [Test]
+        public void しわの面を減らしても穴が無く大きさはほぼ変わらない()
+        {
+            Mesh ClothOf(int leastSteps)
+            {
+                var draft = new MeshDraft();
+                new RoundedBox(Vector3.up, new Vector3(0.8f, 0.26f, 1.2f), 0.1f, 0.05f, wrinkle: 0.03f, leastSteps: leastSteps).AddTo(draft, 0, 1f);
+                return Keep(draft.ToMesh("Cloth"));
+            }
+
+            var (fine, coarse) = (ClothOf(RoundedBox.DefaultLeastSteps), ClothOf(1));
+            Assert.That(coarse.triangles.Length, Is.LessThan(fine.triangles.Length * 0.7f));
+            Assert.That(OpenEdgesOf(coarse), Is.Zero);
+            Assert.That(Vector3.Distance(coarse.bounds.size, fine.bounds.size), Is.LessThan(0.03f));
         }
 
         [TestCase(0f)]
@@ -104,6 +144,22 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void クッションのひもだけ別の材質にできる()
+        {
+            Mesh CushionOf(int? pipingSlot)
+            {
+                var recipe = new FurnitureRecipe("cushion", 0f, Plain("Cloth"), Plain("Piping"));
+                recipe.PipedCushion(0, Vector3.up, new Vector3(1f, 0.2f, 1f), 0.09f, 0.05f, pipingSlot: pipingSlot);
+                return Keep(recipe.ToMesh());
+            }
+
+            var (same, separate) = (CushionOf(null), CushionOf(1));
+            Assert.That(same.subMeshCount, Is.EqualTo(1));
+            Assert.That(separate.subMeshCount, Is.EqualTo(2));
+            Assert.That(separate.triangles, Has.Length.EqualTo(same.triangles.Length));
+        }
+
+        [Test]
         public void 天井の照明は天井に付いた丸い形で真下から縁へ模様が進む()
         {
             foreach (var lamp in EyeLevelLamp.All)
@@ -126,10 +182,10 @@ namespace Heyaria.View.Tests
             }
         }
 
-        [Test]
-        public void 保存した照明の絵は中心から縁へ暗くなる()
+        [TestCaseSource(nameof(StyleIds))]
+        public void 保存した照明の絵は中心から縁へ暗くなる(string styleId)
         {
-            var style = LookStyle.All()[0];
+            var style = StyleOf(styleId);
             var path = LookAssets.PathOf(style, "Eye Level Lamp");
             var picture = (Texture2D)AssetDatabase.LoadAssetAtPath<Material>(path).mainTexture;
 
@@ -169,12 +225,21 @@ namespace Heyaria.View.Tests
             Assert.That(FacesAgainstNormals(made), Is.Zero);
         }
 
-        [Test]
-        public void カーテンは保存しても布を通る光が残る()
+        [TestCaseSource(nameof(StyleIds))]
+        public void カーテンは保存しても布を通る光が残る(string styleId)
         {
-            var style = LookStyle.All()[0];
+            var style = StyleOf(styleId);
 
             Assert.That(LookAssets.Load(style, style.EyeLevel.Curtain).IsKeywordEnabled("_EMISSION"), Is.True);
+        }
+
+        [TestCaseSource(nameof(StyleIds))]
+        public void 窓の外には決めた絵が見える(string styleId)
+        {
+            var style = StyleOf(styleId);
+            var picture = AssetDatabase.LoadAssetAtPath<Material>(LookAssets.PathOf(style, "Eye Level Outside")).mainTexture;
+
+            Assert.That(picture.name, Is.EqualTo(style.EyeLevel.OutsidePicture));
         }
 
         [Test]
@@ -182,6 +247,8 @@ namespace Heyaria.View.Tests
         {
             Assert.That(() => LookAssets.SavePicture(LookStyle.All()[0], "Nowhere", "nowhere", Color.white), Throws.TypeOf<FileNotFoundException>());
         }
+
+        private static LookStyle StyleOf(string styleId) => LookStyle.All().Single(style => style.Id == styleId);
 
         /// <summary>z が増えるほど低くなる坂。</summary>
         private Mesh Slope()
@@ -221,6 +288,26 @@ namespace Heyaria.View.Tests
             }
 
             return edges.Count(edge => !edges.Contains((edge.Item2, edge.Item1)));
+        }
+
+        /// <summary>同じ点なのに面の向きが食い違い、段に見える所の数。</summary>
+        private int SplitNormalsOf((float, float)[] profile, Action<FurnitureRecipe, (float, float)[]> turn)
+        {
+            var recipe = new FurnitureRecipe("post", 0f, Plain("Post"));
+            turn(recipe, profile);
+            var mesh = Keep(recipe.ToMesh());
+            var normals = mesh.normals;
+            return mesh.vertices.Select((point, i) => (Key: Vector3Int.RoundToInt(point * 10000f), Normal: normals[i]))
+                .GroupBy(corner => corner.Key).Count(same => same.Any(corner => Vector3.Distance(corner.Normal, same.First().Normal) > Tolerance));
+        }
+
+        private static LookMaterial Plain(string name) => new LookMaterial(name, LookPattern.Plain, 0xFFFFFF, 0f);
+
+        private static Mesh BoxOf(Vector3 size, float radius)
+        {
+            var draft = new MeshDraft();
+            new RoundedBox(Vector3.zero, size, radius).AddTo(draft, 0, 1f);
+            return draft.ToMesh("Box");
         }
 
         private static string HexOf(Color color) => ColorUtility.ToHtmlStringRGB(color);

@@ -10,12 +10,12 @@
 | Beige Wall 001 | 壁 | https://polyhaven.com/a/beige_wall_001 | 512 px |
 | Oak Veneer 01 | 北欧風とクラシックの家具の木 | https://polyhaven.com/a/oak_veneer_01 | 512 px |
 | Black Oak Veneer | ホテル風の家具の木 | https://polyhaven.com/a/black_oak_veneer | 512 px |
-| Terlenka | 北欧風とクラシックの布、玄関マット | https://polyhaven.com/a/terlenka | 512 px |
-| Jogging Melange | ホテル風の布、玄関マット、北欧風のソファとラグ | https://polyhaven.com/a/jogging_melange | 512 px |
+| Terlenka | 北欧風とクラシックの布、ホテル風のシーツ、玄関マット | https://polyhaven.com/a/terlenka | 512 px |
+| Jogging Melange | ホテル風の布とカーテン、玄関マット、北欧風のソファとラグ | https://polyhaven.com/a/jogging_melange | 512 px |
 | Wooden Table 02 | 北欧風のテーブルの形と木 | https://polyhaven.com/a/wooden_table_02 | 色 1024 px、凹凸 512 px。明るい木の色に変え、木目の濃淡を弱めた |
 | Sofa 03 | クラシックのソファの形と模様 | https://polyhaven.com/a/sofa_03 | 512 px。形は、クッションの房を外し、布と枠の 2 つに分けた |
 | Unfinished Office | 北欧風とホテル風の環境光 | https://polyhaven.com/a/unfinished_office | 512 × 256 px |
 | Lebombo | クラシックの環境光 | https://polyhaven.com/a/lebombo | 512 × 256 px |
 
 Sofa 03・Wooden Table 02 を除く家具・壁・床の形は、`Assets/Heyaria/Editor/Look/` のコードで作った自作のものです。
-窓の外の景色の絵（`outside_garden.jpg`）と葉の絵（`broad_leaf_*.jpg`）も、コードで描いた自作のものです。
+窓の外の景色の絵（`outside_garden.jpg`・`outside_city.jpg`）と葉の絵（`broad_leaf_*.jpg`）も、コードで描いた自作のものです。

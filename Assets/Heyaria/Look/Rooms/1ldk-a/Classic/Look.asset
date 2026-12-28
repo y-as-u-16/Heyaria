@@ -19,6 +19,7 @@ MonoBehaviour:
   lightRotation: {x: 0.06668271, y: 0.9327081, z: -0.26744974, w: 0.23255026}
   lightColor: {r: 1, g: 0.94, b: 0.86, a: 1}
   lightIntensity: 0.65
+  castsShadows: 0
   surfaces:
   - material: {fileID: 2100000, guid: 457dc1cc720f14d00a9ed2550814df84, type: 2}
     lightmapIndex: 0
@@ -101,3 +102,4 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 102cd5309c1e44edebc547fafc6d8dd2, type: 3}
   lightProbes: {fileID: 25800000, guid: e59c356ff98064376b5b30d1034e8b8a, type: 2}
   reflection: {fileID: 8900000, guid: 7f5401a188b3f4faca90b4c4c9fd52fc, type: 3}
+  eyeLevel: {fileID: 11400000, guid: 551d2e20db47849d6bcdab14a7ae43e8, type: 2}

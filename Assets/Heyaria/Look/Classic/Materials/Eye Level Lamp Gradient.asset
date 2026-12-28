@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!28 &2800000
+Texture2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Eye Level Lamp Gradient
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 4
+  m_Width: 4
+  m_Height: 64
+  m_CompleteImageSize: 1024
+  m_MipsStripped: 0
+  m_TextureFormat: 4
+  m_MipCount: 1
+  m_IsReadable: 1
+  m_IsPreProcessed: 0
+  m_IgnoreMipmapLimit: 1
+  m_MipmapLimitGroupName: 
+  m_StreamingMipmaps: 0
+  m_StreamingMipmapsPriority: 0
+  m_VTOnly: 0
+  m_AlphaIsTransparency: 0
+  m_ImageCount: 1
+  m_TextureDimension: 2
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 1
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 1
+    m_WrapV: 1
+    m_WrapW: 1
+  m_LightmapFormat: 0
+  m_ColorSpace: 1
+  m_PlatformBlob: 
+  image data: 1024
+  _typelessdata: fff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d6fffff2d5fffff2d5fffff2d5fffff2d5fffef1d5fffef1d5fffef1d5fffef1d5fffef1d5fffef1d5fffef1d5fffef1d5fffef1d4fffef1d4fffef1d4fffef1d4fffef1d4fffef1d4fffef1d4fffef1d4fffef0d4fffef0d4fffef0d4fffef0d4fffdf0d3fffdf0d3fffdf0d3fffdf0d3fffdefd2fffdefd2fffdefd2fffdefd2fffdefd2fffdefd2fffdefd2fffdefd2fffceed1fffceed1fffceed1fffceed1fffceed0fffceed0fffceed0fffceed0fffcedd0fffcedd0fffcedd0fffcedd0fffbedcffffbedcffffbedcffffbedcffffbeccefffbeccefffbeccefffbeccefffaebcdfffaebcdfffaebcdfffaebcdfffaeaccfffaeaccfffaeaccfffaeaccfff9eacbfff9eacbfff9eacbfff9eacbfff9e9cafff9e9cafff9e9cafff9e9cafff8e8c9fff8e8c9fff8e8c9fff8e8c9fff8e7c8fff8e7c8fff8e7c8fff8e7c8fff7e6c6fff7e6c6fff7e6c6fff7e6c6fff6e5c5fff6e5c5fff6e5c5fff6e5c5fff6e4c4fff6e4c4fff6e4c4fff6e4c4fff5e3c2fff5e3c2fff5e3c2fff5e3c2fff4e2c1fff4e2c1fff4e2c1fff4e2c1fff4e0bffff4e0bffff4e0bffff4e0bffff3dfbefff3dfbefff3dfbefff3dfbefff2debcfff2debcfff2debcfff2debcfff1ddbafff1ddbafff1ddbafff1ddbafff0dbb8fff0dbb8fff0dbb8fff0dbb8ffefdab7ffefdab7ffefdab7ffefdab7ffeed8b5ffeed8b5ffeed8b5ffeed8b5ffedd7b3ffedd7b3ffedd7b3ffedd7b3ffecd5b1ffecd5b1ffecd5b1ffecd5b1ffebd4afffebd4afffebd4afffebd4afffead2acffead2acffead2acffead2acffe9d0aaffe9d0aaffe9d0aaffe9d0aaffe8cea8ffe8cea8ffe8cea8ffe8cea8ffe7cda6ffe7cda6ffe7cda6ffe7cda6ffe5cba3ffe5cba3ffe5cba3ffe5cba3ffe4c9a1ffe4c9a1ffe4c9a1ffe4c9a1ffe3c79effe3c79effe3c79effe3c79effe2c59cffe2c59cffe2c59cffe2c59cffe0c399ffe0c399ffe0c399ffe0c399ffdfc196ffdfc196ffdfc196ffdfc196ffdebe93ffdebe93ffdebe93ffdebe93ffdcbc90ffdcbc90ffdcbc90ffdcbc90ffdbba8effdbba8effdbba8effdbba8effd9b88bffd9b88bffd9b88bffd9b88bffd8b587ffd8b587ffd8b587ffd8b587ffd6b384ffd6b384ffd6b384ffd6b384ffd4b081ffd4b081ffd4b081ffd4b081ffd3ae7effd3ae7effd3ae7effd3ae7effd1ab7bffd1ab7bffd1ab7bffd1ab7bffcfa977ffcfa977ffcfa977ffcfa977ffcea674ffcea674ffcea674ffcea674ffcca370ffcca370ffcca370ffcca370ff
+  m_StreamData:
+    serializedVersion: 2
+    offset: 0
+    size: 0
+    path: 

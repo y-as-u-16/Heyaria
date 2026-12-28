@@ -36,7 +36,7 @@ namespace Heyaria.View
         [SerializeField] private LightProbes lightProbes;
         [SerializeField] private Texture reflection;
 
-        // 人の目線で見られるように作っていない雰囲気では null
+        // 仕上げを書いていない雰囲気では null
         [SerializeField] private RoomLook eyeLevel;
 
         /// <summary>雰囲気に合う見た目を探す。まだ作っていなければ null を返す。</summary>
@@ -49,7 +49,7 @@ namespace Heyaria.View
         /// <summary>雰囲気を選ぶときに見せる、小さな絵。</summary>
         public Texture2D Thumbnail => thumbnail;
 
-        /// <summary>人の目線で見るときの、部屋と光の見た目。まだ作っていなければ null。</summary>
+        /// <summary>人の目線で見るときの、部屋と光の見た目。作っていなければ null。</summary>
         public RoomLook EyeLevel => eyeLevel;
 
         /// <summary>床や壁を着せ替える。<paramref name="renderers"/> は、焼き込んだときと同じ並びにする。</summary>

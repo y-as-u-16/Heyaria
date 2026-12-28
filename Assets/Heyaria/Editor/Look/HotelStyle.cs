@@ -28,7 +28,28 @@ namespace Heyaria.Editor
                 FurnitureColor = new Color(1f, 0.84f, 0.7f),
                 FurnitureIntensity = 0.7f,
             };
-            return new LookStyle("hotel", "Hotel", finish, light, HotelFurniture.All());
+            var eyeLevel = new EyeLevelFinish
+            {
+                Ceiling = new LookMaterial("Eye Level Ceiling", LookPattern.Plain, 0xD8D0C5, 0.02f),
+                Baseboard = new LookMaterial("Eye Level Baseboard", LookPattern.Plain, 0x463A31, 0.15f),
+                Door = new LookMaterial("Eye Level Door", LookPattern.BlackOak, 0x54412F, 0.4f),
+                DoorHandle = new LookMaterial("Eye Level Door Handle", LookPattern.Plain, 0xB08D57, 0.6f, 0.6f),
+                Curtain = new LookMaterial("Eye Level Curtain", LookPattern.JoggingMelange, 0x8C8178, 0.05f) { Glow = 0.16f },
+                Rail = new LookMaterial("Eye Level Rail", LookPattern.Plain, 0x2F2B28, 0.4f),
+                OutsidePicture = "outside_city",
+                Outside = Color.white,
+                Lamp = new Color(1f, 0.93f, 0.8f),
+                LampEdge = new Color(0.76f, 0.56f, 0.36f),
+                WindowLightColor = new Color(1f, 0.83f, 0.7f),
+                WindowLightIntensity = 14f,
+                LampLightColor = new Color(1f, 0.92f, 0.82f),
+                LampLightIntensity = 9f,
+                SunIntensity = 3f,
+                FurnitureIntensity = 0.95f,
+                FurnitureLightRotation = Quaternion.Euler(66f, 40f, 0f),
+                FurnitureAmbient = 0.55f,
+            };
+            return new LookStyle("hotel", "Hotel", finish, light, HotelFurniture.All()) { EyeLevel = eyeLevel };
         }
     }
 }
