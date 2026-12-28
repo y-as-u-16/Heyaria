@@ -546,9 +546,11 @@ MonoBehaviour:
   styleData:
   - {fileID: 4900000, guid: 94bbb4c792d94d4a8a262e6d249bf155, type: 3}
   - {fileID: 4900000, guid: afa2cb5382d274f43aecfb7cae63c0c5, type: 3}
+  - {fileID: 4900000, guid: a034021a1ba814150b5e91affc352aa5, type: 3}
   looks:
   - {fileID: 11400000, guid: fd3f20c15bdab4aa2ab451e35ef2c87b, type: 2}
   - {fileID: 11400000, guid: a0ceb2cff1c114ea388efd0d8610a38f, type: 2}
+  - {fileID: 11400000, guid: 7950fd7f9d58f4be1aa1d3780ef4d186, type: 2}
   licenseData: {fileID: 4900000, guid: cbbb2c4cac284ec4a897879b9293981c, type: 3}
   viewCamera: {fileID: 330585545}
   cube: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}

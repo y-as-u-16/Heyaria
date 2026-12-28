@@ -52,18 +52,20 @@ namespace Heyaria.View.Tests
             Assert.That(Directory.GetFiles(folder), Is.EqualTo(new[] { path }), "書きかけのファイルを残さない");
         }
 
-        [Test]
-        public void 選んだ雰囲気から始まり選んだ色も残る()
+        [TestCase(1, "charcoal")]
+        [TestCase(2, "beige")]
+        public void 選んだ雰囲気から始まり配置と選んだ色も残る(int index, string bedColor)
         {
             var keeper = new RoomKeeper(path);
-            var hotel = SampleRoom.Styles[1];
-            keeper.Keep(Load(keeper, SampleRoom.Layout, out _).Paint("sofa-1", "blue").WithStyle(hotel));
+            var style = SampleRoom.Styles[index];
+            keeper.Keep(Load(keeper, SampleRoom.Layout, out _).Move("bed-1", new GridPoint(2, 3)).Paint("sofa-1", "blue").WithStyle(style));
 
             var restored = Load(new RoomKeeper(path), SampleRoom.Layout, out _);
 
-            Assert.That(restored.Style, Is.SameAs(hotel));
+            Assert.That(restored.Style, Is.SameAs(style));
+            Assert.That(restored.Get("bed-1").Position, Is.EqualTo(new GridPoint(2, 3)));
             Assert.That(restored.Get("sofa-1").Color.Id, Is.EqualTo("blue"));
-            Assert.That(restored.Get("bed-1").Color.Id, Is.EqualTo("charcoal"));
+            Assert.That(restored.Get("bed-1").Color.Id, Is.EqualTo(bedColor));
         }
 
         [Test]

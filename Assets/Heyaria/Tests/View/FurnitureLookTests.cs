@@ -8,8 +8,9 @@ using UnityEngine;
 
 namespace Heyaria.View.Tests
 {
-    [TestFixture("nordic")]
-    [TestFixture("hotel")]
+    [TestFixture("nordic", true)]
+    [TestFixture("hotel", true)]
+    [TestFixture("classic", false)]
     public class FurnitureLookTests
     {
         private const string CubePath = "Cube.fbx";
@@ -20,10 +21,17 @@ namespace Heyaria.View.Tests
         private const float HeadboardEdge = -2f;
 
         private readonly LookStyle style;
+        private readonly bool hasBedBackPanel;
         private readonly List<Object> created = new List<Object>();
         private FurnitureModelCatalog models;
 
-        public FurnitureLookTests(string styleId) => style = LookStyle.All().Single(item => item.Id == styleId);
+        /// <param name="styleId">雰囲気の ID。</param>
+        /// <param name="hasBedBackPanel">ベッドの長い辺の片側にも板があるか。無いベッドは前後が同じ形になる。</param>
+        public FurnitureLookTests(string styleId, bool hasBedBackPanel)
+        {
+            style = LookStyle.All().Single(item => item.Id == styleId);
+            this.hasBedBackPanel = hasBedBackPanel;
+        }
 
         private static IEnumerable<Furniture> Kinds => SampleRoom.Catalog.Furniture.Where(kind => kind.Id != "washer");
 
@@ -78,13 +86,23 @@ namespace Heyaria.View.Tests
             Assert.That(size.z, Is.GreaterThan(kind.Depth - 0.25f));
         }
 
-        [TestCase("sofa", 0)]
-        [TestCase("bed", 2)]
-        public void 背もたれや背板は奥にある(string id, int slot)
-        {
-            var mesh = MeshOf(id);
+        [Test]
+        public void ソファの背もたれは奥にある() => Assert.That(RiseTowardBack(MeshOf("sofa"), 0), Is.GreaterThan(0.2f));
 
-            Assert.That(HighestAt(mesh, slot, back: true), Is.GreaterThan(HighestAt(mesh, slot, back: false) + 0.2f));
+        [Test]
+        public void ベッドの背板は奥にある()
+        {
+            Assert.That(RiseTowardBack(MeshOf("bed"), 2), hasBedBackPanel ? Is.GreaterThan(0.2f) : Is.EqualTo(0f).Within(Tolerance));
+        }
+
+        [Test]
+        public void ベッドの頭側は左にある()
+        {
+            var mesh = MeshOf("bed");
+            var vertices = mesh.vertices;
+            var wood = mesh.GetIndices(2).Select(index => vertices[index]).ToList();
+
+            Assert.That(wood.Where(p => p.x < HeadboardEdge).Max(p => p.y), Is.GreaterThan(wood.Where(p => p.x > -HeadboardEdge).Max(p => p.y) + 0.2f));
         }
 
         [TestCase("table")]
@@ -144,6 +162,8 @@ namespace Heyaria.View.Tests
 
                 Assert.That(saved.vertexCount, Is.EqualTo(made.vertexCount), recipe.FurnitureId);
                 Assert.That(made.vertices.Where((point, i) => Vector3.Distance(point, savedPoints[i]) > Tolerance), Is.Empty, recipe.FurnitureId);
+                Assert.That(made.normals.Zip(saved.normals, Vector3.Distance), Is.All.LessThan(Tolerance), recipe.FurnitureId);
+                Assert.That(made.uv.Zip(saved.uv, Vector2.Distance), Is.All.LessThan(Tolerance), recipe.FurnitureId);
                 Assert.That(Enumerable.Range(0, made.subMeshCount).All(slot => made.GetIndices(slot).SequenceEqual(saved.GetIndices(slot))), Is.True, recipe.FurnitureId);
                 Assert.That(model.Materials.Select(material => material.name), Is.EqualTo(recipe.Materials.Select(material => material.Name)), recipe.FurnitureId);
                 Assert.That(model.ShadowStrength, Is.EqualTo(recipe.ShadowStrength), recipe.FurnitureId);
@@ -282,6 +302,9 @@ namespace Heyaria.View.Tests
         private Mesh MeshOf(string id) => models.Find(id).GetComponent<MeshFilter>().sharedMesh;
 
         private FurnitureModelCatalog LoadModels() => AssetDatabase.LoadAssetAtPath<FurnitureModelCatalog>($"{style.Folder}/Furniture/FurnitureModels.asset");
+
+        /// <summary>奥のいちばん高い所が、手前よりどれだけ高いか。</summary>
+        private static float RiseTowardBack(Mesh mesh, int slot) => HighestAt(mesh, slot, back: true) - HighestAt(mesh, slot, back: false);
 
         private static float HighestAt(Mesh mesh, int slot, bool back)
         {

@@ -21,7 +21,8 @@
 .landscape .style-card {
     flex: 0 0 auto;
     flex-direction: row;
-    padding: 4px;
+    margin: 2px 3px;
+    padding: 2px 4px;
 }
 
 .style-card:active {
@@ -34,15 +35,15 @@
 
 .style-thumbnail {
     align-self: stretch;
-    height: 124px;
+    height: 84px;
     margin-bottom: 6px;
     border-radius: 9px;
     background-size: cover;
 }
 
 .landscape .style-thumbnail {
-    width: 84px;
-    height: 70px;
+    width: 72px;
+    height: 60px;
     margin: 0 6px 0 0;
 }
 

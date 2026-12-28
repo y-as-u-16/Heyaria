@@ -1,0 +1,11 @@
+{
+  "id": "classic",
+  "name": "クラシック",
+  "theme": { "id": "classic-manor", "name": "古い洋館のような優雅な部屋" },
+  "colors": [
+    { "furniture": "bed", "color": "beige" },
+    { "furniture": "sofa", "color": "mustard" },
+    { "furniture": "table", "color": "walnut" },
+    { "furniture": "fridge", "color": "beige" }
+  ]
+}
