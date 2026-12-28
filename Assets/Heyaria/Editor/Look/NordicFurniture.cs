@@ -8,7 +8,7 @@ namespace Heyaria.Editor
     {
         private static readonly LookMaterial BedCover = LookMaterial.Cloth("Bed Cover", LookPattern.Terlenka, 0x9FA892);
         private static readonly LookMaterial Sheet = LookMaterial.Cloth("Sheet", LookPattern.Terlenka, 0xECE8E1);
-        private static readonly LookMaterial SofaCloth = LookMaterial.Cloth("Sofa Cloth", LookPattern.PlainSofaCloth, 0xD8CDBC);
+        private static readonly LookMaterial SofaCloth = LookMaterial.Cloth("Sofa Cloth", LookPattern.JoggingMelange, 0xD8CDBC);
         private static readonly LookMaterial RugCloth = LookMaterial.Cloth("Rug Cloth", LookPattern.JoggingMelange, 0xD8CDBC);
         private static readonly LookMaterial LampShade = LookMaterial.Cloth("Lamp Shade", LookPattern.Terlenka, 0xE4E2DC);
         private static readonly LookMaterial CushionCloth = LookMaterial.Cloth("Cushion Cloth", LookPattern.Terlenka, 0xC9A45C);
@@ -39,10 +39,26 @@ namespace Heyaria.Editor
             return recipe;
         }
 
+        /// <summary>細い木の脚と台に、箱形のクッションを載せた低いソファ。</summary>
         private static FurnitureRecipe Sofa()
         {
+            const int cloth = 0, wood = 1;
             var recipe = new FurnitureRecipe("sofa", 1f, SofaCloth, Wood);
-            recipe.Model("sofa_01", new Vector3(5.86f, 1.5f, 1.88f), "cloth", "frame");
+            foreach (var x in new[] { -2.6f, 0f, 2.6f })
+            {
+                foreach (var z in new[] { -0.7f, 0.7f }) recipe.Lathe(wood, new Vector3(x, 0f, z), (0f, 0f), (0.035f, 0f), (0.06f, 0.38f));
+            }
+
+            recipe.Box(wood, new Vector3(0f, 0.4f, 0f), new Vector3(5.7f, 0.1f, 1.74f), 0.03f);
+            recipe.Box(cloth, new Vector3(0f, 0.54f, 0f), new Vector3(5.5f, 0.2f, 1.76f), 0.06f);
+            recipe.Box(cloth, new Vector3(0f, 0.86f, 0.82f), new Vector3(5.5f, 0.84f, 0.24f), 0.08f);
+            foreach (var side in new[] { -1f, 1f })
+            {
+                recipe.Box(cloth, new Vector3(side * 2.79f, 0.8f, 0f), new Vector3(0.28f, 0.72f, 1.88f), 0.09f);
+                recipe.PipedCushion(cloth, new Vector3(side * 1.32f, 0.78f, -0.13f), new Vector3(2.62f, 0.3f, 1.62f), 0.09f, 0.05f, wrinkle: 0.025f);
+                recipe.PipedCushion(cloth, new Vector3(side * 1.32f, 1.17f, 0.52f), new Vector3(2.58f, 0.3f, 0.62f), 0.11f, 0.07f, tilt: -78f, wrinkle: 0.025f);
+            }
+
             return recipe;
         }
 

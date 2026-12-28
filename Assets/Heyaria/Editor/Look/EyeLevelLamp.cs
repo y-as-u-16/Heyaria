@@ -3,12 +3,16 @@ using UnityEngine;
 
 namespace Heyaria.Editor
 {
-    /// <summary>天井に付ける丸い照明。</summary>
+    /// <summary>天井に付ける、縁の丸い照明。</summary>
     internal readonly struct EyeLevelLamp
     {
         public const float Thickness = 0.22f;
 
         private const int Sides = 48;
+        private const int Rings = 9;
+
+        // 2 で楕円、大きくするほど平たい円盤に近づく
+        private const float Fullness = 2.7f;
 
         private const float LargeRadius = 0.75f;
         private const float SmallRadius = 0.4f;
@@ -41,17 +45,34 @@ namespace Heyaria.Editor
         /// <summary>光の強さに掛ける倍率。</summary>
         public float Boost { get; }
 
+        /// <summary>模様の縦の位置は、真下の中心が 0、天井に接する縁が 1。明るさの濃淡を貼るのに使う。</summary>
         public void AddTo(MeshDraft draft)
         {
-            var bottom = Center.y - Thickness;
-            var profile = new[]
+            var first = draft.VertexCount;
+            for (var ring = 0; ring <= Rings; ring++)
             {
-                new Vector2(0f, bottom),
-                new Vector2(Radius * 0.85f, bottom + 0.02f),
-                new Vector2(Radius, bottom + 0.1f),
-                new Vector2(Radius, Center.y),
-            };
-            LatheShape.AddTo(draft, 0, 1f, new Vector3(Center.x, 0f, Center.z), profile, Sides);
+                var along = (float)ring / Rings;
+                var angle = along * Mathf.PI / 2f;
+                var radius = Radius * Mathf.Pow(Mathf.Sin(angle), 2f / Fullness);
+                var drop = Thickness * Mathf.Pow(Mathf.Max(0f, Mathf.Cos(angle)), 2f / Fullness);
+                for (var side = 0; side <= Sides; side++)
+                {
+                    var turn = 2f * Mathf.PI * side / Sides;
+                    var outward = new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn));
+                    var normal = (outward * Mathf.Sin(angle) + Vector3.down * Mathf.Cos(angle)).normalized;
+                    draft.AddVertex(Center + outward * radius + Vector3.down * drop, normal, new Vector2((float)side / Sides, along));
+                }
+            }
+
+            const int row = Sides + 1;
+            for (var ring = 0; ring < Rings; ring++)
+            {
+                for (var side = 0; side < Sides; side++)
+                {
+                    var a = first + ring * row + side;
+                    draft.AddQuad(0, a, a + row, a + row + 1, a + 1);
+                }
+            }
         }
     }
 }

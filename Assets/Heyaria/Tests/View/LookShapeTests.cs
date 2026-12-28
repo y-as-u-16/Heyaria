@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Heyaria.Editor;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace Heyaria.View.Tests
@@ -14,12 +15,12 @@ namespace Heyaria.View.Tests
 
         // 葉の根元と先は三角形がつぶれていて、計算の誤差で裏返る
         private const float DegenerateArea = 0.000001f;
-        private readonly List<Mesh> created = new List<Mesh>();
+        private readonly List<Object> created = new List<Object>();
 
         [TearDown]
         public void TearDown()
         {
-            foreach (var mesh in created) Object.DestroyImmediate(mesh);
+            foreach (var item in created) Object.DestroyImmediate(item);
             created.Clear();
         }
 
@@ -78,6 +79,72 @@ namespace Heyaria.View.Tests
             Assert.That(made.normals.Select(normal => normal.magnitude), Is.All.EqualTo(1f).Within(Tolerance));
             var top = made.vertices.Where(p => p.y > 1.2f && Mathf.Abs(p.x) < 0.8f && Mathf.Abs(p.z) < 0.5f).Select(p => p.y).ToList();
             Assert.That(top.Max() - top.Min(), Is.GreaterThan(wrinkle / 5f));
+        }
+
+        [TestCase(0f)]
+        [TestCase(-78f)]
+        public void クッションの縫い目は角の丸みに沿って一周する(float tilt)
+        {
+            var center = new Vector3(1f, 2f, 3f);
+            var size = new Vector3(2f, 0.4f, 1.2f);
+            var draft = new MeshDraft();
+            new CushionPiping(center, size, 0.1f, tilt).AddTo(draft, 0, 1f);
+            var made = Keep(draft.ToMesh("Piping"));
+
+            var back = Quaternion.Inverse(Quaternion.Euler(tilt, 0f, 0f));
+            var flat = made.vertices.Select(point => back * (point - center)).ToList();
+            Assert.That(flat.Select(p => Mathf.Abs(p.x)), Is.All.LessThan(size.x / 2f));
+            Assert.That(flat.Select(p => Mathf.Abs(p.y)), Is.All.LessThan(size.y / 2f).And.All.GreaterThan(0.1f));
+            Assert.That(flat.Select(p => Mathf.Abs(p.z)), Is.All.LessThan(size.z / 2f));
+            Assert.That(OpenEdgesOf(made), Is.Zero);
+            Assert.That(FacesAgainstNormals(made), Is.Zero);
+        }
+
+        [Test]
+        public void 天井の照明は天井に付いた丸い形で真下から縁へ模様が進む()
+        {
+            foreach (var lamp in EyeLevelLamp.All)
+            {
+                var draft = new MeshDraft();
+                lamp.AddTo(draft);
+                var made = Keep(draft.ToMesh("Lamp"));
+                var (points, patterns) = (made.vertices, made.uv);
+
+                Assert.That(made.bounds.max.y, Is.EqualTo(lamp.Center.y).Within(Tolerance));
+                Assert.That(made.bounds.min.y, Is.EqualTo(lamp.Center.y - EyeLevelLamp.Thickness).Within(Tolerance));
+                Assert.That(made.bounds.size.x, Is.EqualTo(lamp.Radius * 2f).Within(Tolerance));
+                Assert.That(FacesAgainstNormals(made), Is.Zero);
+                Assert.That(points.Where((_, i) => patterns[i].y < Tolerance).Select(p => Vector3.Distance(p, lamp.Center + Vector3.down * EyeLevelLamp.Thickness)), Is.All.LessThan(Tolerance));
+                Assert.That(points.Where((_, i) => patterns[i].y > 1f - Tolerance).Select(p => p.y), Is.All.EqualTo(lamp.Center.y).Within(Tolerance));
+            }
+        }
+
+        [Test]
+        public void 保存した照明の絵は中心から縁へ暗くなる()
+        {
+            var style = LookStyle.All()[0];
+            var path = LookAssets.PathOf(style, "Eye Level Lamp");
+            var picture = (Texture2D)AssetDatabase.LoadAssetAtPath<Material>(path).mainTexture;
+
+            var shades = Enumerable.Range(0, picture.height).Select(y => picture.GetPixel(0, y)).ToList();
+            Assert.That(HexOf(shades.First()), Is.EqualTo(HexOf(style.EyeLevel.Lamp)));
+            Assert.That(HexOf(shades.Last()), Is.EqualTo(HexOf(style.EyeLevel.LampEdge)));
+            Assert.That(shades.Select(shade => shade.grayscale), Is.Ordered.Descending);
+        }
+
+        [Test]
+        public void テーブルの木目は弱く平均の色は決めた色と合う()
+        {
+            var pattern = LookPattern.TablePlanks;
+            var picture = new Texture2D(1, 1);
+            created.Add(picture);
+            picture.LoadImage(File.ReadAllBytes($"{LookAssets.Root}/Textures/{pattern.Texture}_diff.jpg"));
+            var pixels = picture.GetPixels();
+            var average = pixels.Aggregate(Color.clear, (sum, pixel) => sum + pixel) / pixels.Length;
+            var spread = Mathf.Sqrt(pixels.Average(pixel => Mathf.Pow(pixel.grayscale - average.grayscale, 2f))) / average.grayscale;
+
+            for (var channel = 0; channel < 3; channel++) Assert.That(average[channel], Is.EqualTo(pattern.Average[channel]).Within(0.015f));
+            Assert.That(spread, Is.InRange(0.02f, 0.06f), "強いと白いテーブルが古い木に見え、弱いと木に見えない");
         }
 
         [Test]
@@ -147,6 +214,8 @@ namespace Heyaria.View.Tests
 
             return edges.Count(edge => !edges.Contains((edge.Item2, edge.Item1)));
         }
+
+        private static string HexOf(Color color) => ColorUtility.ToHtmlStringRGB(color);
 
         private Mesh Shrink(Mesh original, Vector3 size)
         {

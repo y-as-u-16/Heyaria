@@ -15,6 +15,7 @@ namespace Heyaria.Editor
 
         private const int LargeTexture = 1024;
         private const int SmallTexture = 512;
+        private const float GradientPower = 2.2f;
 
         /// <summary>同じ場所にあれば中身だけ差し替える。消して作ると GUID が変わり、参照がすべて切れる。</summary>
         public static T Save<T>(T asset, string path) where T : Object
@@ -66,6 +67,21 @@ namespace Heyaria.Editor
         {
             var material = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = name, color = tint, mainTexture = LoadTexture(picture) };
             return Save(material, PathOf(style, name));
+        }
+
+        /// <summary>光を受けない、模様の縦の位置で色が変わるマテリアル。</summary>
+        /// <param name="style">雰囲気。</param>
+        /// <param name="name">マテリアルの名前。色の並びの画像も同じ名前で保存する。</param>
+        /// <param name="from">縦の位置が 0 の色。</param>
+        /// <param name="to">縦の位置が 1 の色。1 に近い所で急に近づける。</param>
+        public static Material SaveGradient(LookStyle style, string name, Color from, Color to)
+        {
+            const int width = 4, steps = 64;
+            var texture = new Texture2D(width, steps, TextureFormat.RGBA32, false) { name = name, wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels(Enumerable.Range(0, width * steps).Select(i => Color.Lerp(from, to, Mathf.Pow((i / width) / (steps - 1f), GradientPower))).ToArray());
+            texture.Apply();
+            var saved = Save(texture, $"{style.Folder}/Materials/{name} Gradient.asset");
+            return Save(new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = name, mainTexture = saved }, PathOf(style, name));
         }
 
         public static Material SaveRoomShadow() => Save(new Material(Shader.Find("Heyaria/Room Shadow")), $"{Root}/Materials/Room Shadow.mat");

@@ -75,6 +75,13 @@ namespace Heyaria.Editor
             new RoundedBox(center, size, radius, puff, tilt, wrinkle).AddTo(draft, slot, Materials[slot].Pattern.Size);
         }
 
+        /// <summary>縁に縫い目のひもが付いた、ふくらんだクッション。傾きを -90 度に近づけると、背もたれのように立つ。</summary>
+        public void PipedCushion(int slot, Vector3 center, Vector3 size, float radius, float puff, float tilt = 0f, float wrinkle = 0f)
+        {
+            Box(slot, center, size, radius, puff, tilt, wrinkle);
+            new CushionPiping(center, size, radius, tilt).AddTo(draft, slot, Materials[slot].Pattern.Size);
+        }
+
         /// <summary>床に置いた薄い布。少しずつ高くして重ねると、縁取りになる。</summary>
         public void Tier(int slot, float width, float depth, float height)
         {
