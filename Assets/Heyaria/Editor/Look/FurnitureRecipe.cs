@@ -45,9 +45,21 @@ namespace Heyaria.Editor
         /// <param name="slot">マテリアルの番号。</param>
         /// <param name="foot">軸の足元の位置。</param>
         /// <param name="profile">断面。軸からの距離と高さを、下から上へ渡す。</param>
-        public void Lathe(int slot, Vector3 foot, params (float Radius, float Height)[] profile)
+        public void Lathe(int slot, Vector3 foot, params (float Radius, float Height)[] profile) => AddLathe(slot, foot, profile, LatheShape.DefaultSides);
+
+        /// <summary>断面の点どうしのつなぎ目に段が見えない、なめらかな削り出し。</summary>
+        /// <inheritdoc cref="Lathe(int, Vector3, (float, float)[])"/>
+        public void SmoothLathe(int slot, Vector3 foot, params (float Radius, float Height)[] profile) => SmoothLathe(slot, foot, LatheShape.DefaultSides, profile);
+
+        /// <param name="slot">マテリアルの番号。</param>
+        /// <param name="foot">軸の足元の位置。</param>
+        /// <param name="sides">一周の分け方。細い柱は少なくてよい。</param>
+        /// <param name="profile">断面。軸からの距離と高さを、下から上へ渡す。</param>
+        public void SmoothLathe(int slot, Vector3 foot, int sides, params (float Radius, float Height)[] profile)
         {
-            LatheShape.AddTo(draft, slot, Materials[slot].Pattern.Size, foot, profile.Select(point => new Vector2(point.Radius, point.Height)).ToList());
+            var first = draft.VertexCount;
+            AddLathe(slot, foot, profile, sides);
+            draft.SmoothNormals(first);
         }
 
         public void Leaf(int slot, float direction, float reach, float rise, float width)
@@ -70,16 +82,25 @@ namespace Heyaria.Editor
             draft.AddFlatBox(center, size, patternSize, slot, patternOffset);
         }
 
-        public void Box(int slot, Vector3 center, Vector3 size, float radius, float puff = 0f, float tilt = 0f, float wrinkle = 0f)
+        public void Box(int slot, Vector3 center, Vector3 size, float radius, float puff = 0f, float tilt = 0f, float wrinkle = 0f, int leastSteps = RoundedBox.DefaultLeastSteps)
         {
-            new RoundedBox(center, size, radius, puff, tilt, wrinkle).AddTo(draft, slot, Materials[slot].Pattern.Size);
+            new RoundedBox(center, size, radius, puff, tilt, wrinkle, leastSteps).AddTo(draft, slot, Materials[slot].Pattern.Size);
         }
 
         /// <summary>縁に縫い目のひもが付いた、ふくらんだクッション。傾きを -90 度に近づけると、背もたれのように立つ。</summary>
-        public void PipedCushion(int slot, Vector3 center, Vector3 size, float radius, float puff, float tilt = 0f, float wrinkle = 0f)
+        /// <param name="slot">クッションのマテリアルの番号。</param>
+        /// <param name="center">クッションの中心。</param>
+        /// <param name="size">クッションの大きさ。</param>
+        /// <param name="radius">クッションの角の丸み。</param>
+        /// <param name="puff">上下の面の中央をふくらませる高さ。</param>
+        /// <param name="tilt">X 軸まわりの傾き（度）。</param>
+        /// <param name="wrinkle">布のしわの高さ。</param>
+        /// <param name="pipingSlot">ひものマテリアルの番号。省くと、クッションと同じにする。</param>
+        /// <param name="leastSteps">面を最低いくつに分けるか。<see cref="RoundedBox"/> と同じ。</param>
+        public void PipedCushion(int slot, Vector3 center, Vector3 size, float radius, float puff, float tilt = 0f, float wrinkle = 0f, int? pipingSlot = null, int leastSteps = RoundedBox.DefaultLeastSteps)
         {
-            Box(slot, center, size, radius, puff, tilt, wrinkle);
-            new CushionPiping(center, size, radius, tilt).AddTo(draft, slot, Materials[slot].Pattern.Size);
+            Box(slot, center, size, radius, puff, tilt, wrinkle, leastSteps);
+            new CushionPiping(center, size, radius, tilt).AddTo(draft, pipingSlot ?? slot, Materials[pipingSlot ?? slot].Pattern.Size);
         }
 
         /// <summary>床に置いた薄い布。少しずつ高くして重ねると、縁取りになる。</summary>
@@ -95,6 +116,11 @@ namespace Heyaria.Editor
         public void Model(string name, Vector3 size, params string[] parts)
         {
             new ReadyMadeShape(parts.Select(part => LookAssets.LoadModel(name, part)).ToList(), size).AddTo(draft);
+        }
+
+        private void AddLathe(int slot, Vector3 foot, IEnumerable<(float Radius, float Height)> profile, int sides)
+        {
+            LatheShape.AddTo(draft, slot, Materials[slot].Pattern.Size, foot, profile.Select(point => new Vector2(point.Radius, point.Height)).ToList(), sides);
         }
     }
 }

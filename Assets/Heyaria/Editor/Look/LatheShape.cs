@@ -6,7 +6,7 @@ namespace Heyaria.Editor
     /// <summary>断面を縦の軸のまわりに回した形。鉢やランプのかさに使う。</summary>
     internal static class LatheShape
     {
-        private const int DefaultSides = 20;
+        public const int DefaultSides = 20;
 
         /// <param name="draft">足す先。</param>
         /// <param name="slot">マテリアルの番号。</param>
