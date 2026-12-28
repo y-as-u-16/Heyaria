@@ -22,6 +22,13 @@ namespace Heyaria.Editor
         public static readonly LookPattern JoggingMelange = new LookPattern("jogging_melange", new Color32(0xB2, 0xAF, 0xA8, 0xFF), ClothSize);
         public static readonly LookPattern BlackOak = new LookPattern("black_oak_veneer", new Color32(0x6B, 0x61, 0x56, 0xFF), WoodSize);
         public static readonly LookPattern WoodFloor = new LookPattern("wood_floor", new Color32(0x7F, 0x5F, 0x42, 0xFF), FloorSize);
+        public static readonly LookPattern HerringboneParquet = new LookPattern("herringbone_parquet", new Color32(0x92, 0x70, 0x4D, 0xFF), FloorSize);
+
+        /// <summary>既製のソファの、座面とクッションの布。</summary>
+        public static readonly LookPattern SofaCloth = new LookPattern("sofa_03", new Color32(0x6D, 0x58, 0x40, 0xFF), 1f);
+
+        /// <summary>既製のソファの木と革。画像の色のまま使うので、平均を白にする。</summary>
+        public static readonly LookPattern SofaFrame = new LookPattern("sofa_03", Color.white, 1f);
 
         private LookPattern(string texture, Color average, float size)
         {

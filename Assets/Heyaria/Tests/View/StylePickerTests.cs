@@ -14,6 +14,7 @@ namespace Heyaria.View.Tests
     {
         private static readonly RoomStyle Bright = new RoomStyle("bright", "北欧風", new Theme("a", "明るい北欧のひとり暮らし"), new Dictionary<string, FurnitureColor>());
         private static readonly RoomStyle Calm = new RoomStyle("calm", "ホテル風", new Theme("b", "ホテルのような落ち着く部屋"), new Dictionary<string, FurnitureColor>());
+        private static readonly RoomStyle Old = new RoomStyle("old", "クラシック", new Theme("c", "古い洋館のような優雅な部屋"), new Dictionary<string, FurnitureColor>());
 
         // 横向きの iPhone SE・13 mini・17 Pro と、縦向きの SE・17 Pro。余白は切り欠きとホームバー
         private static readonly (Vector2Int Size, Vector4 Insets)[] Screens =
@@ -44,7 +45,7 @@ namespace Heyaria.View.Tests
             document.panelSettings = settings;
             root = document.rootVisualElement;
             picked = new List<RoomStyle>();
-            picker = new StylePicker(root, new[] { (Bright, Texture2D.whiteTexture), (Calm, (Texture2D)null) });
+            picker = new StylePicker(root, new[] { (Bright, Texture2D.whiteTexture), (Calm, (Texture2D)null), (Old, null) });
             picker.Picked += picked.Add;
             yield return WaitForLayout();
         }
@@ -76,9 +77,10 @@ namespace Heyaria.View.Tests
             yield return WaitForLayout();
 
             Click(root.Q("calm"));
+            Click(root.Q("old"));
             Click(root.Q("bright"));
 
-            Assert.That(picked, Is.EqualTo(new[] { Calm, Bright }));
+            Assert.That(picked, Is.EqualTo(new[] { Calm, Old, Bright }));
             Assert.That(IsShown(), Is.True);
         }
 
@@ -120,8 +122,13 @@ namespace Heyaria.View.Tests
             Assert.That(sheet.yMin, Is.GreaterThanOrEqualTo(phone.Insets.w));
             Assert.That(sheet.yMax, Is.LessThanOrEqualTo(area.yMax - phone.Insets.y));
             Assert.That(sheet.xMax, Is.LessThanOrEqualTo(area.xMax - phone.Insets.z));
-            foreach (var card in root.Query(className: "style-card").ToList())
+            var cards = root.Query(className: "style-card").ToList();
+            Assert.That(cards.Select(card => card.name), Is.EqualTo(new[] { "bright", "calm", "old" }));
+            Assert.That(cards.Zip(cards.Skip(1), (a, b) => a.worldBound.Overlaps(b.worldBound)), Has.None.True);
+            foreach (var card in cards)
             {
+                Assert.That(card.worldBound.xMin, Is.GreaterThanOrEqualTo(sheet.xMin), card.name);
+                Assert.That(card.worldBound.xMax, Is.LessThanOrEqualTo(sheet.xMax), card.name);
                 Assert.That(card.worldBound.yMax, Is.LessThanOrEqualTo(sheet.yMax), card.name);
                 foreach (var label in card.Query<Label>().ToList())
                 {

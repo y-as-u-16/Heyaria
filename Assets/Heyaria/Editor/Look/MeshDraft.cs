@@ -24,10 +24,13 @@ namespace Heyaria.Editor
         }
 
         /// <summary>頂点は、表から見て時計回りに渡す。</summary>
-        public void AddQuad(int slot, int a, int b, int c, int d)
+        public void AddQuad(int slot, int a, int b, int c, int d) => AddTriangles(slot, new[] { a, b, c, a, c, d });
+
+        /// <summary>頂点は、表から見て時計回りに 3 つずつ渡す。</summary>
+        public void AddTriangles(int slot, IEnumerable<int> corners)
         {
             if (!triangles.TryGetValue(slot, out var list)) triangles.Add(slot, list = new List<int>());
-            list.AddRange(new[] { a, b, c, a, c, d });
+            list.AddRange(corners);
         }
 
         /// <summary>軸に沿った平らな四角。模様は壁や床で途切れないように、部屋全体の座標に合わせる。</summary>

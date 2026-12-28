@@ -31,6 +31,9 @@ namespace Heyaria.Editor
     /// <summary>窓から入る日差しと、部屋全体の明るさ。</summary>
     internal sealed class RoomLight
     {
+        /// <summary>環境光の画像の名前。</summary>
+        public string Sky { get; set; } = "unfinished_office";
+
         public Quaternion SunRotation { get; set; }
 
         public Color SunColor { get; set; }
@@ -64,7 +67,7 @@ namespace Heyaria.Editor
         }
 
         /// <summary>先頭が、初めて遊ぶときの雰囲気。</summary>
-        public static IReadOnlyList<LookStyle> All() => new[] { NordicStyle.Create(), HotelStyle.Create() };
+        public static IReadOnlyList<LookStyle> All() => new[] { NordicStyle.Create(), HotelStyle.Create(), ClassicStyle.Create() };
 
         public string Id { get; }
 

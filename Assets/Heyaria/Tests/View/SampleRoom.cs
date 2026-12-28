@@ -13,8 +13,8 @@ namespace Heyaria.View.Tests
 
         public static FurnitureCatalog Catalog { get; } = RoomDataLoader.LoadCatalog(TextAt(FurniturePath));
 
-        /// <summary>北欧風、ホテル風の順。</summary>
-        public static IReadOnlyList<RoomStyle> Styles { get; } = new[] { "nordic", "hotel" }
+        /// <summary>北欧風、ホテル風、クラシックの順。</summary>
+        public static IReadOnlyList<RoomStyle> Styles { get; } = new[] { "nordic", "hotel", "classic" }
             .Select(id => RoomDataLoader.LoadStyle(TextAt($"Assets/Heyaria/Data/Styles/{id}.json"), Catalog)).ToList();
 
         /// <summary>作ってあるすべての見た目。</summary>

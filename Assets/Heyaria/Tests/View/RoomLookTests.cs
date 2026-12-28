@@ -17,6 +17,8 @@ namespace Heyaria.View.Tests
 
         private static IEnumerable<string> StyleIds => LookStyle.All().Select(style => style.Id);
 
+        private static IEnumerable<string> OtherStyleIds => StyleIds.Where(id => id != "nordic");
+
         [SetUp]
         public void SetUp()
         {
@@ -48,15 +50,14 @@ namespace Heyaria.View.Tests
                 "Heyaria > 部屋の見た目を作り直す を実行する");
         }
 
-        [Test]
-        public void 着せ替えると床と光が変わり戻すと元どおりになる()
+        [TestCaseSource(nameof(OtherStyleIds))]
+        public void 着せ替えると床と光が変わり戻すと元どおりになる(string other)
         {
             Wear("nordic");
             var before = Describe();
 
-            Wear("hotel");
-            var hotel = Describe();
-            Assert.That(hotel.Zip(before, (a, b) => Equals(a, b)), Has.None.True);
+            Wear(other);
+            Assert.That(Describe().Zip(before, (a, b) => Equals(a, b)), Has.None.True);
 
             Wear("nordic");
             Assert.That(Describe(), Is.EqualTo(before));
@@ -84,14 +85,14 @@ namespace Heyaria.View.Tests
             }
         }
 
-        [Test]
-        public void 着せ替えても部屋の形は変わらない()
+        [TestCaseSource(nameof(OtherStyleIds))]
+        public void 着せ替えても部屋の形は変わらない(string other)
         {
             Mesh[] Meshes() => room.Surfaces.Select(surface => surface.GetComponent<MeshFilter>().sharedMesh).ToArray();
             Wear("nordic");
             var before = Meshes();
 
-            Wear("hotel");
+            Wear(other);
 
             Assert.That(Meshes(), Is.EqualTo(before));
         }

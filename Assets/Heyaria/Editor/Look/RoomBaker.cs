@@ -54,8 +54,7 @@ namespace Heyaria.Editor
 
         private static void SetSky(LookStyle style)
         {
-            var path = $"{LookAssets.Root}/Textures/unfinished_office.exr";
-            var sky = new Material(Shader.Find("Skybox/Panoramic")) { mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(path) };
+            var sky = new Material(Shader.Find("Skybox/Panoramic")) { mainTexture = LookAssets.LoadSky(style.Light.Sky) };
             // 画像に写った窓の光も、日差しと同じ側から来るようにする
             sky.SetFloat("_Rotation", 180f);
             sky.SetColor("_Tint", style.Light.SkyTint);

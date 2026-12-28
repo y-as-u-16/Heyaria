@@ -52,7 +52,9 @@ namespace Heyaria.View.Tests
         [Test]
         public void すべて読めれば理由は空()
         {
-            Assert.That(RoomLoading.TryLoadStyles(new[] { ReadData("Styles/nordic.json"), ReadData("Styles/hotel.json") }, SampleRoom.Looks, SampleRoom.Catalog, out _, out var error), Is.True);
+            var jsons = new[] { "nordic", "hotel", "classic" }.Select(id => ReadData($"Styles/{id}.json")).ToArray();
+
+            Assert.That(RoomLoading.TryLoadStyles(jsons, SampleRoom.Looks, SampleRoom.Catalog, out _, out var error), Is.True);
             Assert.That(error, Is.Empty);
         }
 

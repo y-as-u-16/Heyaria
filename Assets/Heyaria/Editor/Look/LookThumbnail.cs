@@ -54,6 +54,8 @@ namespace Heyaria.Editor
             try
             {
                 camera.targetTexture = picture;
+                // 材質や形を作り直した直後の 1 枚目は、作り直す前の姿や別の材質で写ることがあるので捨てる
+                camera.Render();
                 camera.Render();
                 RenderTexture.active = picture;
                 pixels.ReadPixels(new Rect(Vector2.zero, Size), 0, 0);

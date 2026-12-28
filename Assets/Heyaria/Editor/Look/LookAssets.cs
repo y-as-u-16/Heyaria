@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -26,6 +27,8 @@ namespace Heyaria.Editor
             }
 
             asset.name = existing.name;
+            // 空にせずに写すと描画側に前の形が残り、続けて撮る小さな絵が古い形で写る
+            if (existing is Mesh mesh) mesh.Clear();
             EditorUtility.CopySerialized(asset, existing);
             Object.DestroyImmediate(asset);
             EditorUtility.SetDirty(existing);
@@ -89,12 +92,25 @@ namespace Heyaria.Editor
             return material;
         }
 
-        private static Texture2D LoadTexture(string name)
+        /// <summary>既製の家具の形の、名前を付けた部分。</summary>
+        public static Mesh LoadModel(string name, string part)
         {
-            var path = $"{Root}/Textures/{name}.jpg";
+            var path = $"{Root}/Models/{name}.obj";
+            var mesh = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().FirstOrDefault(item => item.name == part);
+            return mesh != null ? mesh : throw new FileNotFoundException($"既製の家具の形に {part} がありません", path);
+        }
+
+        /// <summary>環境光の画像。</summary>
+        public static Texture2D LoadSky(string name) => LoadTexture(name, "exr");
+
+        private static Texture2D LoadTexture(string name, string extension = "jpg")
+        {
+            var path = $"{Root}/Textures/{name}.{extension}";
             var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             return texture != null ? texture : throw new FileNotFoundException("テクスチャがありません", path);
         }
+
+        private static bool IsFloor(string path) => path.Contains("floor") || path.Contains("parquet");
 
         private static void ImportTexture(string path)
         {
@@ -105,7 +121,7 @@ namespace Heyaria.Editor
             importer.sRGBTexture = !isNormal;
             importer.mipmapEnabled = true;
             importer.anisoLevel = 4;
-            importer.maxTextureSize = path.Contains("floor") && !isNormal ? LargeTexture : SmallTexture;
+            importer.maxTextureSize = IsFloor(path) && !isNormal ? LargeTexture : SmallTexture;
             importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
             {
                 name = "iOS",

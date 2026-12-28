@@ -55,6 +55,7 @@ namespace Heyaria.Rules.Tests
 
         [TestCase("nordic.json", "北欧風", "北欧風のくつろげる部屋")]
         [TestCase("hotel.json", "ホテル風", "ホテルのような落ち着く部屋")]
+        [TestCase("classic.json", "クラシック", "古い洋館のような優雅な部屋")]
         public void アプリに入っている雰囲気を読める(string file, string name, string theme)
         {
             var style = RoomDataLoader.LoadStyle(ReadData(Path.Combine("Styles", file)), RoomDataLoader.LoadCatalog(ReadData("furniture.json")));
