@@ -46,8 +46,9 @@ namespace Heyaria.View
             var card = UiParts.Add(cards, new VisualElement { name = style.Id }, "style-card");
             card.AddManipulator(new Clickable(() => Picked?.Invoke(style)));
             UiParts.Add(card, new VisualElement { pickingMode = PickingMode.Ignore }, "style-thumbnail").style.backgroundImage = thumbnail;
-            UiParts.Add(card, new Label(style.Name) { pickingMode = PickingMode.Ignore }, "style-name");
-            UiParts.Add(card, new Label(style.Theme.Name) { pickingMode = PickingMode.Ignore }, "style-theme");
+            var names = UiParts.Add(card, new VisualElement { pickingMode = PickingMode.Ignore }, "style-names");
+            UiParts.Add(names, new Label(style.Name) { pickingMode = PickingMode.Ignore }, "style-name");
+            UiParts.Add(names, new Label(style.Theme.Name) { pickingMode = PickingMode.Ignore }, "style-theme");
         }
     }
 }

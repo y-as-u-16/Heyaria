@@ -17,8 +17,11 @@
     background-color: rgb(241, 237, 231);
 }
 
+/* 小さい iPhone の横向きは高さが 350 ほどしかないので、絵の右に名前を置いて低くする */
 .landscape .style-card {
     flex: 0 0 auto;
+    flex-direction: row;
+    padding: 4px;
 }
 
 .style-card:active {
@@ -38,7 +41,18 @@
 }
 
 .landscape .style-thumbnail {
-    height: 76px;
+    width: 84px;
+    height: 70px;
+    margin: 0 6px 0 0;
+}
+
+.style-names {
+    align-items: center;
+}
+
+.landscape .style-names {
+    flex: 1 1 0;
+    align-items: flex-start;
 }
 
 .style-name {
@@ -52,4 +66,8 @@
     white-space: normal;
     -unity-text-align: middle-center;
     color: rgb(110, 101, 92);
+}
+
+.landscape .style-theme {
+    -unity-text-align: middle-left;
 }
