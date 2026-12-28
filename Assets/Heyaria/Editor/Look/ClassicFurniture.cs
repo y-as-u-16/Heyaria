@@ -39,7 +39,6 @@ namespace Heyaria.Editor
             }
 
             recipe.Box(wood, new Vector3(-2.3f, 0.72f, 0f), new Vector3(0.1f, 1.0f, 2.5f), 0.02f);
-            // 頭側の板の上は、中央へ向かって少しずつ高くする
             recipe.Box(wood, new Vector3(-2.3f, 1.2f, 0f), new Vector3(0.18f, 0.1f, 2.5f), 0.045f);
             foreach (var (middle, height, width) in new[] { (1.27f, 0.12f, 1.96f), (1.33f, 0.12f, 1.44f), (1.385f, 0.11f, 0.92f), (1.425f, 0.08f, 0.44f) })
             {

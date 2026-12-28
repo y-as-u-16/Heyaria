@@ -313,12 +313,13 @@ namespace Heyaria.View.Tests
             return mesh.GetIndices(slot).Select(index => vertices[index]).Where(p => back ? p.z > edge : p.z < -edge).Where(p => p.x > HeadboardEdge).Max(p => p.y);
         }
 
-        /// <summary>取っ手は 2 番目のマテリアルで、いちばん手前に出ている。</summary>
+        /// <summary>取っ手は 2 番目のマテリアルで、扉の飾りよりはっきり手前に出ている。</summary>
         private static bool IsHandleInFront(Mesh mesh)
         {
+            const float leastReach = 0.04f;
             var vertices = mesh.vertices;
             float FrontOf(int slot) => mesh.GetIndices(slot).Select(index => vertices[index]).Where(p => p.y < 1.25f).Min(p => p.z);
-            return FrontOf(1) < FrontOf(0);
+            return FrontOf(1) < FrontOf(0) - leastReach;
         }
 
         private FurnitureBody Build(FurnitureModelCatalog catalog, Furniture kind, out Transform root)

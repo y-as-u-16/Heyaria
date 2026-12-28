@@ -31,9 +31,9 @@ namespace Heyaria.Editor
             const float panelWidth = 2.86f / panels;
             var recipe = new FurnitureRecipe("bed", 1f, BedCover, Sheet, Wood, Headboard);
             recipe.Box(wood, new Vector3(0.06f, 0.08f, 0f), new Vector3(4.5f, 0.16f, 2.5f), 0.02f);
-            recipe.Box(wood, new Vector3(0f, 0.3f, 0f), new Vector3(4.86f, 0.28f, 2.86f), 0.03f);
-            recipe.Box(wood, new Vector3(0f, 0.62f, 1.38f), new Vector3(4.86f, 0.8f, 0.1f), 0.03f);
-            recipe.Box(wood, new Vector3(-2.4f, 0.74f, 0f), new Vector3(0.06f, 1.4f, 2.86f), 0.02f);
+            recipe.Box(wood, new Vector3(0f, 0.3f, 0f), new Vector3(4.84f, 0.28f, 2.84f), 0.03f);
+            recipe.Box(wood, new Vector3(0.01f, 0.62f, 1.38f), new Vector3(4.84f, 0.8f, 0.1f), 0.03f);
+            recipe.Box(wood, new Vector3(-2.4f, 0.74f, 0f), new Vector3(0.06f, 1.4f, 2.84f), 0.02f);
             for (var i = 0; i < panels; i++)
             {
                 recipe.Box(headboard, new Vector3(-2.26f, 0.93f, panelWidth * (i - (panels - 1) / 2f)), new Vector3(0.24f, 1.04f, panelWidth - 0.004f), 0.11f);
@@ -65,7 +65,7 @@ namespace Heyaria.Editor
 
             recipe.Box(brass, new Vector3(0f, 0.225f, 0f), new Vector3(5.74f, 0.035f, 1.72f), 0.01f);
             recipe.Box(cloth, new Vector3(0f, 0.39f, 0f), new Vector3(5.8f, 0.3f, 1.84f), 0.07f);
-            recipe.Box(cloth, new Vector3(0f, 0.9f, 0.78f), new Vector3(5.8f, 0.94f, 0.3f), 0.09f);
+            recipe.Box(cloth, new Vector3(0f, 0.9f, 0.77f), new Vector3(5.8f, 0.94f, 0.3f), 0.09f);
             foreach (var side in new[] { -1f, 1f }) recipe.Box(cloth, new Vector3(side * 2.77f, 0.74f, 0f), new Vector3(0.3f, 0.66f, 1.86f), 0.1f, wrinkle: 0.012f, leastSteps: 1);
             for (var i = -1; i <= 1; i++)
             {

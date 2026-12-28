@@ -129,13 +129,13 @@ dotnet test dotnet/Heyaria.Rules.Tests
 人の目線で見る部屋は、天井と高い壁のある別の部屋として作り、光も別に計算してあります。上のメニューで一緒に作り直されます。人の目線の部屋だけを変えたときは、Heyaria > 人の目線の部屋だけを作り直す を実行すると、上から見る部屋の光を変えずに済みます。
 
 - 形: `EyeLevelParts.cs` と `EyeLevelMeshes.cs`。カーテンは `EyeLevelCurtain.cs`、窓の外の手すりと景色は `EyeLevelOutside.cs`、照明の位置と形は `EyeLevelLamp.cs`
-- 天井・ドア・カーテン・照明の色と光の強さ、窓の外の絵: `NordicStyle.cs` などの `EyeLevelFinish`。書かない雰囲気では「中から見る」が出ない。絵を足すなら、`Look/Textures` に `<名前>.jpg` を置いて `OutsidePicture` に名前を書く
+- 天井・ドア・カーテン・照明の色と光の強さ、窓の外の絵: `NordicStyle.cs` などの `EyeLevelFinish`。絵を足すなら、`Look/Textures` に `<名前>.jpg` を置いて `OutsidePicture` に名前を書く
 - 目の高さと画角: `Assets/Heyaria/View/Controls/EyeCamera.cs`。家具の背を低めに作ってあるので、目の高さも実際より低い
 
 雰囲気を足すときは、次の順に進めます。選ぶ画面には自動で並びます。
 
 1. `Data/Styles` に `<id>.json` を書く。ファイル名は中の `id` と同じにする
-2. `NordicStyle.cs` にならって仕上げ・光・家具を書き、`LookStyle.cs` の `All()` に足す。先頭が、初めて遊ぶときの雰囲気になる
+2. `NordicStyle.cs` にならって仕上げ・光・家具・人の目線の仕上げ（`EyeLevelFinish`）を書き、`LookStyle.cs` の `All()` に足す。先頭が、初めて遊ぶときの雰囲気になる
 3. テクスチャを足すなら、`Look/Textures` に `<名前>_diff.jpg` と `<名前>_nor_gl.jpg` を置き、`LookPattern.cs` に書く。近くで見る床とテーブルの色は、名前に `floor`・`parquet`・`_table_` のどれかが入っていると細かいまま使う。環境光を替えるなら `<名前>.exr` を置き、`RoomLight` の `Sky` に名前を書く
 4. 既製の家具の形を使うなら、`Look/Models` に `.obj` を置く。色替えで変える所と変えない所を `g <名前>` で分け、正面を Z の正の向きにする。三角形は 1 つの家具で 1 万まで（テストで確かめる）
 5. 同じメニューを実行する。途中で失敗したら、もう一度最後まで実行する（途中の光が混ざるため）

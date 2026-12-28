@@ -8,7 +8,7 @@
 | Wood Floor | ホテル風の床 | https://polyhaven.com/a/wood_floor | 色 1024 px、凹凸 512 px |
 | Herringbone Parquet | クラシックの床 | https://polyhaven.com/a/herringbone_parquet | 色 1024 px、凹凸 512 px |
 | Beige Wall 001 | 壁 | https://polyhaven.com/a/beige_wall_001 | 512 px |
-| Oak Veneer 01 | 北欧風とクラシックの家具の木 | https://polyhaven.com/a/oak_veneer_01 | 512 px |
+| Oak Veneer 01 | 北欧風とクラシックの家具の木、どの雰囲気でも使うドア | https://polyhaven.com/a/oak_veneer_01 | 512 px |
 | Black Oak Veneer | ホテル風の家具の木 | https://polyhaven.com/a/black_oak_veneer | 512 px |
 | Terlenka | 北欧風とクラシックの布、ホテル風のシーツ、玄関マット | https://polyhaven.com/a/terlenka | 512 px |
 | Jogging Melange | ホテル風の布とカーテン、玄関マット、北欧風のソファとラグ | https://polyhaven.com/a/jogging_melange | 512 px |

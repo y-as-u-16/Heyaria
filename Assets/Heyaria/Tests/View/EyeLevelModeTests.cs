@@ -93,15 +93,16 @@ namespace Heyaria.View.Tests
         [Test]
         public void 上に戻って雰囲気を替えてから入ると替えた雰囲気になる()
         {
-            var hotel = LookOf("hotel");
-            mode.TryEnter(SampleRoom.Layout, Nordic, ViewTestRooms.Portrait);
-            var before = LookInside();
-            mode.Leave(Nordic);
+            var seen = new List<object[]>();
+            foreach (var look in SampleRoom.Looks)
+            {
+                WearAbove(look);
+                mode.TryEnter(SampleRoom.Layout, look, ViewTestRooms.Portrait);
+                seen.Add(LookInside());
+                mode.Leave(look);
+            }
 
-            WearAbove(hotel);
-            mode.TryEnter(SampleRoom.Layout, hotel, ViewTestRooms.Portrait);
-
-            Assert.That(LookInside().Zip(before, Equals), Has.None.True);
+            for (var part = 0; part < seen[0].Length; part++) Assert.That(seen.Select(parts => parts[part]), Is.Unique);
         }
 
         [Test]

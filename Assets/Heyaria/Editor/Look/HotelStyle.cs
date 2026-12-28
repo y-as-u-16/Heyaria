@@ -32,7 +32,7 @@ namespace Heyaria.Editor
             {
                 Ceiling = new LookMaterial("Eye Level Ceiling", LookPattern.Plain, 0xD8D0C5, 0.02f),
                 Baseboard = new LookMaterial("Eye Level Baseboard", LookPattern.Plain, 0x463A31, 0.15f),
-                Door = new LookMaterial("Eye Level Door", LookPattern.BlackOak, 0x54412F, 0.4f),
+                Door = new LookMaterial("Eye Level Door", LookPattern.OakVeneer, 0x54412F, 0.4f),
                 DoorHandle = new LookMaterial("Eye Level Door Handle", LookPattern.Plain, 0xB08D57, 0.6f, 0.6f),
                 Curtain = new LookMaterial("Eye Level Curtain", LookPattern.JoggingMelange, 0x8C8178, 0.05f) { Glow = 0.16f },
                 Rail = new LookMaterial("Eye Level Rail", LookPattern.Plain, 0x2F2B28, 0.4f),

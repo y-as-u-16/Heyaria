@@ -62,11 +62,6 @@ namespace Heyaria.Editor
             draft.SmoothNormals(first);
         }
 
-        public void Leaf(int slot, float direction, float reach, float rise, float width)
-        {
-            new LeafShape(Vector3.up * 0.4f, direction, reach, rise, width).AddTo(draft, slot, Materials[slot].Pattern.Size);
-        }
-
         /// <summary>葉脈の模様を 1 枚に 1 つ貼る葉。</summary>
         public void BroadLeaf(int slot, float height, float direction, float reach, float rise, float width)
         {
