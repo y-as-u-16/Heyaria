@@ -96,6 +96,9 @@ namespace Heyaria.View.Tests
             Assert.That(flat.Select(p => Mathf.Abs(p.x)), Is.All.LessThan(size.x / 2f));
             Assert.That(flat.Select(p => Mathf.Abs(p.y)), Is.All.LessThan(size.y / 2f).And.All.GreaterThan(0.1f));
             Assert.That(flat.Select(p => Mathf.Abs(p.z)), Is.All.LessThan(size.z / 2f));
+            Assert.That(flat.Max(p => p.x), Is.GreaterThan(size.x / 2f - 0.1f));
+            Assert.That(flat.Max(p => p.z), Is.GreaterThan(size.z / 2f - 0.1f));
+            Assert.That(flat.Count(p => p.y > 0f), Is.EqualTo(flat.Count / 2), "表と裏の両方に要る");
             Assert.That(OpenEdgesOf(made), Is.Zero);
             Assert.That(FacesAgainstNormals(made), Is.Zero);
         }
@@ -116,6 +119,10 @@ namespace Heyaria.View.Tests
                 Assert.That(FacesAgainstNormals(made), Is.Zero);
                 Assert.That(points.Where((_, i) => patterns[i].y < Tolerance).Select(p => Vector3.Distance(p, lamp.Center + Vector3.down * EyeLevelLamp.Thickness)), Is.All.LessThan(Tolerance));
                 Assert.That(points.Where((_, i) => patterns[i].y > 1f - Tolerance).Select(p => p.y), Is.All.EqualTo(lamp.Center.y).Within(Tolerance));
+
+                float ReachOf(Vector3 point) => new Vector2(point.x - lamp.Center.x, point.z - lamp.Center.z).magnitude;
+                Assert.That(points.Where(p => ReachOf(p) > lamp.Radius - Tolerance).Select(p => p.y), Is.All.EqualTo(lamp.Center.y).Within(Tolerance), "側面が垂直だと角ばって見える");
+                Assert.That(points.Where(p => p.y < made.bounds.min.y + Tolerance).Select(ReachOf), Is.All.LessThan(lamp.Radius / 2f), "底が平らだと角ばって見える");
             }
         }
 
@@ -130,6 +137,7 @@ namespace Heyaria.View.Tests
             Assert.That(HexOf(shades.First()), Is.EqualTo(HexOf(style.EyeLevel.Lamp)));
             Assert.That(HexOf(shades.Last()), Is.EqualTo(HexOf(style.EyeLevel.LampEdge)));
             Assert.That(shades.Select(shade => shade.grayscale), Is.Ordered.Descending);
+            Assert.That(picture.wrapMode, Is.EqualTo(TextureWrapMode.Clamp), "端の色が反対の端に混ざる");
         }
 
         [Test]
