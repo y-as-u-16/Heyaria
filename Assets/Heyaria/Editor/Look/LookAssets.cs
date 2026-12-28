@@ -122,7 +122,7 @@ namespace Heyaria.Editor
             return texture != null ? texture : throw new FileNotFoundException("テクスチャがありません", path);
         }
 
-        private static bool IsFloor(string path) => path.Contains("floor") || path.Contains("parquet");
+        private static bool IsSeenClose(string path) => path.Contains("floor") || path.Contains("parquet") || path.Contains("_table_");
 
         private static void ImportTexture(string path)
         {
@@ -133,7 +133,7 @@ namespace Heyaria.Editor
             importer.sRGBTexture = !isNormal;
             importer.mipmapEnabled = true;
             importer.anisoLevel = 4;
-            importer.maxTextureSize = IsFloor(path) && !isNormal ? LargeTexture : SmallTexture;
+            importer.maxTextureSize = IsSeenClose(path) && !isNormal ? LargeTexture : SmallTexture;
             importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
             {
                 name = "iOS",

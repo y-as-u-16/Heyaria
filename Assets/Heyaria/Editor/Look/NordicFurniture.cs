@@ -8,12 +8,12 @@ namespace Heyaria.Editor
     {
         private static readonly LookMaterial BedCover = LookMaterial.Cloth("Bed Cover", LookPattern.Terlenka, 0x9FA892);
         private static readonly LookMaterial Sheet = LookMaterial.Cloth("Sheet", LookPattern.Terlenka, 0xECE8E1);
-        private static readonly LookMaterial SofaCloth = LookMaterial.Cloth("Sofa Cloth", LookPattern.Terlenka, 0xD8CDBC);
+        private static readonly LookMaterial SofaCloth = LookMaterial.Cloth("Sofa Cloth", LookPattern.PlainSofaCloth, 0xD8CDBC);
         private static readonly LookMaterial RugCloth = LookMaterial.Cloth("Rug Cloth", LookPattern.Terlenka, 0xD8CDBC);
         private static readonly LookMaterial LampShade = LookMaterial.Cloth("Lamp Shade", LookPattern.Terlenka, 0xE4E2DC);
         private static readonly LookMaterial CushionCloth = LookMaterial.Cloth("Cushion Cloth", LookPattern.Terlenka, 0xC9A45C);
         private static readonly LookMaterial Wood = new LookMaterial("Wood", LookPattern.OakVeneer, 0xB99268, 0.3f);
-        private static readonly LookMaterial TableWood = new LookMaterial("Table Wood", LookPattern.OakVeneer, 0xC4A078, 0.35f);
+        private static readonly LookMaterial TableWood = new LookMaterial("Table Wood", LookPattern.TablePlanks, 0xBE9A70, 0.35f);
         private static readonly LookMaterial FridgePaint = new LookMaterial("Fridge Paint", LookPattern.Plain, 0xE4E2DC, 0.6f);
         private static readonly LookMaterial Metal = new LookMaterial("Metal", LookPattern.Plain, 0x45423E, 0.5f);
         private static readonly LookMaterial PlantPot = new LookMaterial("Plant Pot", LookPattern.Plain, 0xE4E2DC, 0.4f);
@@ -42,36 +42,19 @@ namespace Heyaria.Editor
 
         private static FurnitureRecipe Sofa()
         {
-            const int cloth = 0, wood = 1;
             var recipe = new FurnitureRecipe("sofa", 1f, SofaCloth, Wood);
-            recipe.Legs(wood, 5.4f, 1.5f, 0.22f, 0.16f);
-            recipe.Box(wood, new Vector3(0f, 0.29f, 0f), new Vector3(5.8f, 0.16f, 1.8f), 0.04f);
-            foreach (var side in new[] { -1f, 1f })
-            {
-                recipe.Box(cloth, new Vector3(side * 2.7f, 0.7f, 0f), new Vector3(0.46f, 0.72f, 1.86f), 0.13f, 0.02f);
-                recipe.Box(cloth, new Vector3(side * 1.235f, 0.58f, -0.18f), new Vector3(2.45f, 0.48f, 1.46f), 0.13f, 0.05f);
-                recipe.Box(cloth, new Vector3(side * 1.235f, 1.06f, 0.36f), new Vector3(2.36f, 0.72f, 0.4f), 0.16f, 0.06f, 10f);
-            }
-
-            recipe.Box(cloth, new Vector3(0f, 0.85f, 0.73f), new Vector3(5.4f, 1.02f, 0.4f), 0.12f);
+            recipe.Model("sofa_01", new Vector3(5.86f, 1.5f, 1.88f), "cloth", "frame");
             return recipe;
         }
 
         /// <summary>引き出しと取っ手のある側が正面。</summary>
         private static FurnitureRecipe Table()
         {
-            const int wood = 0, metal = 1;
-            var recipe = new FurnitureRecipe("table", 0.6f, TableWood, Metal);
-            recipe.Legs(wood, 3.4f, 3.4f, 1.38f, 0.24f);
-            recipe.Box(wood, new Vector3(0f, 1.43f, 0f), new Vector3(3.86f, 0.14f, 3.86f), 0.05f);
-            foreach (var side in new[] { -1f, 1f })
-            {
-                recipe.Box(wood, new Vector3(0f, 1.22f, side * 1.66f), new Vector3(3.3f, 0.28f, 0.1f), 0.02f);
-                recipe.Box(wood, new Vector3(side * 1.66f, 1.22f, 0f), new Vector3(0.1f, 0.28f, 3.3f), 0.02f);
-            }
-
-            recipe.Box(wood, new Vector3(0f, 1.22f, -1.73f), new Vector3(1.6f, 0.24f, 0.08f), 0.02f);
-            recipe.Box(metal, new Vector3(0f, 1.22f, -1.8f), new Vector3(0.6f, 0.05f, 0.08f), 0.02f);
+            const int metal = 1, drawer = 2;
+            var recipe = new FurnitureRecipe("table", 0.6f, TableWood, Metal, Wood);
+            recipe.Model("wooden_table_02", new Vector3(3.86f, 1.5f, 3.86f), "wood");
+            recipe.Box(drawer, new Vector3(0f, 1.23f, -1.2f), new Vector3(1.6f, 0.28f, 1f), 0.02f);
+            recipe.Box(metal, new Vector3(0f, 1.23f, -1.73f), new Vector3(0.6f, 0.05f, 0.08f), 0.02f);
             return recipe;
         }
 
