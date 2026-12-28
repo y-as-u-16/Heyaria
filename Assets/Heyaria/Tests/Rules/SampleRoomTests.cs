@@ -61,6 +61,7 @@ namespace Heyaria.Rules.Tests
 
             Assert.That(style.Name, Is.EqualTo(name));
             Assert.That(style.Theme.Name, Is.EqualTo(theme));
+            Assert.That(style.Id + ".json", Is.EqualTo(file), "id が重なると、選んだ雰囲気を見分けられない");
         }
 
         [TestCase("1ldk-a.json")]

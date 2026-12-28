@@ -124,7 +124,14 @@ dotnet test dotnet/Heyaria.Rules.Tests
 - 画面のパネルとボタン、書き出す画像の文字: `Assets/Heyaria/View/Ui`（大きさや色は `Heyaria.tss`、ライセンスの画面は `Licenses.uss`）
 - 光の計算の細かさ: `Assets/Heyaria/Editor/Look/RoomBaker.cs`
 
-雰囲気を足すときは、`Data/Styles` に JSON を書き、`NordicStyle.cs` にならって仕上げ・光・家具を書いて、`LookStyle.cs` の `All()` に足してから、同じメニューを実行します。選ぶ画面には自動で並びます。`All()` の先頭が、初めて遊ぶときの雰囲気です。
+雰囲気を足すときは、次の順に進めます。選ぶ画面には自動で並びます。
+
+1. `Data/Styles` に `<id>.json` を書く。ファイル名は中の `id` と同じにする
+2. `NordicStyle.cs` にならって仕上げ・光・家具を書き、`LookStyle.cs` の `All()` に足す。先頭が、初めて遊ぶときの雰囲気になる
+3. テクスチャを足すなら、`Look/Textures` に `<名前>_diff.jpg` と `<名前>_nor_gl.jpg` を置き、`LookPattern.cs` に書く。床の色は、名前に `floor` が入っていると細かいまま使う
+4. 同じメニューを実行する。途中で失敗したら、もう一度最後まで実行する（途中の光が混ざるため）
+
+選ぶ画面の小さな絵もこのメニューが作ります。最初の配置や最初の色を変えたら、作り直します。
 
 作り直すまでは、変えた間取りは光のない単色の床と壁で表示されます。外から素材を足すときは、再配布できるライセンスのものだけを使い、`Assets/Heyaria/Look/CREDITS.md` に書きます。
 

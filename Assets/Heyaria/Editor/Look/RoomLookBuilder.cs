@@ -37,20 +37,28 @@ namespace Heyaria.Editor
             var catalog = RoomDataLoader.LoadCatalog(LoadText(FurniturePath).text);
             var layout = RoomDataLoader.LoadRoom(LoadText(RoomPath).text, catalog);
             var plan = new RoomPlan(layout.Room);
+            var styles = LookStyle.All();
+            var roomStyles = styles.Select(style => LoadStyle(style, catalog)).ToList();
             LookAssets.ImportTextures();
             LookAssets.Save(new Material(Shader.Find("Heyaria/Contact Shadow")), LookAssets.ContactShadowPath);
             var scene = EditorSceneManager.OpenScene(ScenePath);
-            var styles = LookStyle.All();
             // 最後に焼き込んだものがシーンに残るので、最初に見せる雰囲気（一覧の先頭）を最後にする
             var looks = styles.Reverse().Select(style => Bake(scene, plan, style, isLast: style == styles[0])).Reverse().ToList();
             Connect(styles, looks);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
 
-            for (var i = 0; i < styles.Count; i++) SaveThumbnail(layout.WithStyle(RoomDataLoader.LoadStyle(LoadText(styles[i].DataPath).text, catalog)), looks[i], FolderOf(styles[i]));
+            for (var i = 0; i < styles.Count; i++) SaveThumbnail(layout.WithStyle(roomStyles[i]), looks[i], FolderOf(styles[i]));
             AssetDatabase.SaveAssets();
             // 絵を写すために着せ替えたシーンは、保存せずに開き直す
             EditorSceneManager.OpenScene(ScenePath);
+        }
+
+        /// <summary>書き間違いを、時間のかかる焼き込みの前に見つける。</summary>
+        private static RoomStyle LoadStyle(LookStyle style, FurnitureCatalog catalog)
+        {
+            var loaded = RoomDataLoader.LoadStyle(LoadText(style.DataPath).text, catalog);
+            return loaded.Id == style.Id ? loaded : throw new InvalidDataException($"{style.DataPath} の id を {style.Id} にしてください（今は {loaded.Id}）");
         }
 
         private static RoomLook Bake(Scene scene, RoomPlan plan, LookStyle style, bool isLast)
