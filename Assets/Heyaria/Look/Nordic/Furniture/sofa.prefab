@@ -106,4 +106,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Heyaria.View::Heyaria.View.FurnitureModel
   body: {fileID: 4774247426935797147}
   shadowStrength: 1
-  patternAverage: {r: 0.5882353, g: 0.54901963, b: 0.50980395, a: 1}
+  patternAverage: {r: 0.69803923, g: 0.6862745, b: 0.65882355, a: 1}

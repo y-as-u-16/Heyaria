@@ -44,7 +44,7 @@ namespace Heyaria.Editor
             AddPart(EyeLevelParts.Rails, finish.Rail);
             AddCurtains(parts[EyeLevelParts.Curtains], finish.Curtain, root.transform);
             AddGlowing(EyeLevelParts.Outside, parts, LookAssets.SavePicture(style, "Eye Level Outside", EyeLevelOutside.Picture, finish.Outside), root.transform);
-            AddGlowing(EyeLevelParts.Lamps, parts, LookAssets.SaveUnlit(style, "Eye Level Lamp", finish.Lamp), root.transform);
+            AddGlowing(EyeLevelParts.Lamps, parts, LookAssets.SaveGradient(style, "Eye Level Lamp", finish.Lamp, finish.LampEdge), root.transform);
 
             var serialized = new SerializedObject(root);
             serialized.FindProperty("fingerprint").stringValue = BakedRoom.FingerprintOf(plan.Room);

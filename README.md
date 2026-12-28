@@ -128,7 +128,7 @@ dotnet test dotnet/Heyaria.Rules.Tests
 
 人の目線で見る部屋は、天井と高い壁のある別の部屋として作り、光も別に計算してあります。上のメニューで一緒に作り直されます。人の目線の部屋だけを変えたときは、Heyaria > 人の目線の部屋だけを作り直す を実行すると、上から見る部屋の光を変えずに済みます。
 
-- 形: `EyeLevelParts.cs` と `EyeLevelMeshes.cs`。カーテンは `EyeLevelCurtain.cs`、窓の外の手すりと景色は `EyeLevelOutside.cs`、照明の位置は `EyeLevelLamp.cs`
+- 形: `EyeLevelParts.cs` と `EyeLevelMeshes.cs`。カーテンは `EyeLevelCurtain.cs`、窓の外の手すりと景色は `EyeLevelOutside.cs`、照明の位置と形は `EyeLevelLamp.cs`
 - 天井や照明の色と光の強さ: `NordicStyle.cs` の `EyeLevelFinish`。ほかの雰囲気にも書けば、その雰囲気でも「中から見る」が出る
 - 目の高さと画角: `Assets/Heyaria/View/Controls/EyeCamera.cs`。家具の背を低めに作ってあるので、目の高さも実際より低い
 

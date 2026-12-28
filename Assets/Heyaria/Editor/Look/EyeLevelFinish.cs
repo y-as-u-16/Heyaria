@@ -21,7 +21,11 @@ namespace Heyaria.Editor
         /// <summary>窓の外の絵に掛ける色。</summary>
         public Color Outside { get; set; }
 
+        /// <summary>照明の、真下から見た中心の色。</summary>
         public Color Lamp { get; set; }
+
+        /// <summary>照明の、天井に接する縁の色。中心より暗くすると丸く見える。</summary>
+        public Color LampEdge { get; set; }
 
         public Color WindowLightColor { get; set; }
 
