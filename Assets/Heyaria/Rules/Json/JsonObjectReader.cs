@@ -128,7 +128,7 @@ namespace Heyaria.Rules
             return string.IsNullOrWhiteSpace(text) ? throw Error(token, "空にできません") : text;
         }
 
-        private bool Has(string name) => source.ContainsKey(name);
+        public bool Has(string name) => source.ContainsKey(name);
 
         private JArray Array(string name)
         {

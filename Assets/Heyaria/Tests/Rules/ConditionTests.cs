@@ -1,0 +1,224 @@
+using System.Linq;
+using NUnit.Framework;
+using static Heyaria.Rules.Tests.TestRooms;
+
+namespace Heyaria.Rules.Tests
+{
+    /// <summary>希望の条件の、正しい例・惜しい例・境目の例。</summary>
+    public class ConditionTests
+    {
+        private static readonly Furniture Lamp = new Furniture("lamp", "ランプ", 1, 1, isTall: true, limit: 3);
+
+        // 床は 9 x 9。入口は左上の (1, 1)、窓は右下の (9, 9)
+        private static readonly Room Open = Walled(9, 9);
+
+        // 左右 4 x 5 の部屋を、下の 1 マスだけ開いた壁で分ける
+        private static readonly Room Divided = FromMap(new GridPoint(1, 1), new GridPoint(9, 1), 1,
+            "###########",
+            "#....#....#",
+            "#....#....#",
+            "#....#....#",
+            "#....#....#",
+            "#.........#",
+            "###########");
+
+        [TestCase(7, true, TestName = "近さ_隣どうしは間が0マス")]
+        [TestCase(5, true, TestName = "近さ_間がちょうど2マス")]
+        [TestCase(4, false, TestName = "近さ_間が3マスだと惜しい")]
+        public void 窓までの近さ(int x, bool expected)
+        {
+            var condition = new NearCondition(Place.Of(Box), Place.AnyWindow, within: 2);
+
+            Assert.That(condition.IsMet(Layout(Open, Place("a", Box, x + 1, 9))), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void 近さは斜めにも測る()
+        {
+            var condition = new NearCondition(Place.Of(Box), Place.AnyWindow, within: 1);
+
+            Assert.That(condition.IsMet(Layout(Open, Place("a", Box, 7, 7))), Is.True);
+            Assert.That(condition.IsMet(Layout(Open, Place("a", Box, 7, 6))), Is.False);
+        }
+
+        [Test]
+        public void 壁の裏どうしは近くても近いとみなさない()
+        {
+            var near = new NearCondition(Place.Of(Box), Place.Of(Sofa), within: 1);
+            var far = new FarCondition(Place.Of(Box), Place.Of(Sofa), atLeast: 2);
+            var acrossWall = Layout(Divided, Place("a", Box, 4, 1), Place("b", Sofa, 6, 1));
+            var sameRoom = Layout(Divided, Place("a", Box, 9, 1), Place("b", Sofa, 6, 1));
+
+            Assert.That(near.IsMet(acrossWall), Is.False);
+            Assert.That(far.IsMet(acrossWall), Is.True);
+            Assert.That(near.IsMet(sameRoom), Is.True);
+            Assert.That(far.IsMet(sameRoom), Is.False);
+        }
+
+        [TestCase(6, false)]
+        [TestCase(5, true)]
+        public void 離す条件は間のマス数がちょうどでかなう(int x, bool expected)
+        {
+            var condition = new FarCondition(Place.Of(Box), Place.AnyWindow, atLeast: 3);
+
+            Assert.That(condition.IsMet(Layout(Open, Place("a", Box, x, 9))), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void 数の条件は同じ1つの窓のそばにそろってかなう()
+        {
+            var goals = new[] { new PassageGoal("left", "左の窓", new[] { new GridPoint(1, 9) }), new PassageGoal("right", "右の窓", new[] { new GridPoint(9, 9) }) };
+            var room = new Room("two", "窓が2つ", Open.Map, 1, new GridPoint(1, 1), goals);
+            var condition = new NearCondition(Place.Of(Box), Place.AnyWindow, within: 1, count: 2);
+
+            Assert.That(condition.IsMet(Layout(room, Place("a", Box, 8, 9), Place("b", Box, 9, 8))), Is.True);
+            Assert.That(condition.IsMet(Layout(room, Place("a", Box, 8, 9), Place("b", Box, 2, 9))), Is.False);
+        }
+
+        [Test]
+        public void 置いていない家具は近くも遠くもなくかなわないのは近さだけ()
+        {
+            var empty = Layout(Open);
+
+            Assert.That(new NearCondition(Place.Of(Box), Place.AnyWindow, 9).IsMet(empty), Is.False);
+            Assert.That(new FarCondition(Place.Of(Box), Place.AnyWindow, 1).IsMet(empty), Is.True);
+        }
+
+        [TestCase(Rotation.Deg0, true, TestName = "ソファの向き_手前を向くと手前の窓が見える")]
+        [TestCase(Rotation.Deg180, false, TestName = "ソファの向き_背を向けると見えない")]
+        public void ソファは正面だけが見える(Rotation rotation, bool expected)
+        {
+            var condition = new ViewCondition(Place.Of(Sofa), Place.AnyWindow, isVisible: true);
+
+            Assert.That(condition.IsMet(Layout(Open, Place("a", Sofa, 7, 5, rotation))), Is.EqualTo(expected));
+        }
+
+        [TestCase(6, 7, true, TestName = "見える範囲_ちょうど斜め45度")]
+        [TestCase(6, 8, false, TestName = "見える範囲_45度より横だと惜しい")]
+        public void 正面の斜め45度までが見える(int x, int y, bool expected)
+        {
+            // 幅 3 のソファの真ん中は x + 1
+            var condition = new ViewCondition(Place.Of(Sofa), Place.AnyWindow, isVisible: true);
+
+            Assert.That(condition.IsMet(Layout(Open, Place("a", Sofa, x, y))), Is.EqualTo(expected));
+        }
+
+        [TestCase(Rotation.Deg0, 0, 1)]
+        [TestCase(Rotation.Deg90, -1, 0)]
+        [TestCase(Rotation.Deg180, 0, -1)]
+        [TestCase(Rotation.Deg270, 1, 0)]
+        public void 家具の正面は時計回りに変わる(Rotation rotation, int dx, int dy)
+        {
+            var condition = new ViewCondition(Place.Of(Box), Place.Of(Fridge), isVisible: true);
+            var fridge = Place("b", Fridge, 5 + dx * 3, 5 + dy * 3);
+
+            Assert.That(condition.IsMet(Layout(Open, Place("a", Box, 5, 5, rotation), fridge)), Is.True);
+            Assert.That(condition.IsMet(Layout(Open, Place("a", Box, 5, 5, rotation.Turned(TurnDirection.Clockwise)), fridge)), Is.False);
+        }
+
+        [Test]
+        public void 壁の向こうは見えず開いた所からは見える()
+        {
+            var condition = new ViewCondition(Place.Entrance, Place.Of(Box), isVisible: false);
+
+            Assert.That(condition.IsMet(Layout(Divided, Place("a", Box, 6, 1))), Is.True, "壁の裏");
+            Assert.That(condition.IsMet(Layout(Divided, Place("a", Box, 4, 1))), Is.False, "同じ部屋");
+            Assert.That(condition.IsMet(Layout(Divided, Place("a", Box, 5, 5))), Is.False, "壁の下の開いた所");
+        }
+
+        [Test]
+        public void 背の高い家具はついたてになるが低い家具と細いランプはならない()
+        {
+            var hidden = new ViewCondition(Place.Entrance, Place.Of(Box), isVisible: false);
+            var target = Place("a", Box, 5, 1);
+
+            Assert.That(hidden.IsMet(Layout(Open, target, Place("b", Fridge, 3, 1))), Is.True, "冷蔵庫");
+            Assert.That(hidden.IsMet(Layout(Open, target, Place("b", Sofa, 2, 1))), Is.False, "ソファ");
+            Assert.That(hidden.IsMet(Layout(Open, target, Place("b", Lamp, 3, 1))), Is.False, "ランプ");
+        }
+
+        [Test]
+        public void ついたてになる家具そのものは見える()
+        {
+            var condition = new ViewCondition(Place.Entrance, Place.Of(Fridge), isVisible: true);
+
+            Assert.That(condition.IsMet(Layout(Open, Place("a", Fridge, 5, 5))), Is.True);
+        }
+
+        [Test]
+        public void 窓の前に冷蔵庫を置くと窓は見えない()
+        {
+            var condition = new ViewCondition(Place.Entrance, Place.AnyWindow, isVisible: true);
+
+            Assert.That(condition.IsMet(Layout(Open)), Is.True);
+            Assert.That(condition.IsMet(Layout(Open, Place("a", Fridge, 8, 8))), Is.False);
+        }
+
+        [TestCase(9, 9, true, TestName = "空き_部屋いっぱい")]
+        [TestCase(10, 9, false, TestName = "空き_壁までの長さより1マス長い")]
+        public void 空きは床の広さまで(int width, int depth, bool expected)
+        {
+            Assert.That(new OpenFloorCondition(width, depth).IsMet(Layout(Open)), Is.EqualTo(expected));
+        }
+
+        [TestCase(5, true)]
+        [TestCase(4, false)]
+        public void 家具を1マスずらすと空く(int y, bool expected)
+        {
+            // 幅いっぱいの棚の手前に、奥行き 4 の空きを作る
+            var shelf = new Furniture("shelf", "棚", 9, 1);
+
+            Assert.That(new OpenFloorCondition(9, 4).IsMet(Layout(Walled(9, 7), Place("a", shelf, 1, y))), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void 空きは縦横どちら向きでもよい()
+        {
+            var room = Walled(3, 6);
+
+            Assert.That(new OpenFloorCondition(6, 3).IsMet(Layout(room)), Is.True);
+            Assert.That(new OpenFloorCondition(4, 4).IsMet(Layout(room)), Is.False);
+        }
+
+        [Test]
+        public void ラグは敷いてあってもよいがクッションはどかす()
+        {
+            var condition = new OpenFloorCondition(3, 3);
+            var room = Walled(3, 3);
+
+            Assert.That(condition.IsMet(Layout(room, Place("a", Rug, 1, 1))), Is.True);
+            Assert.That(condition.IsMet(Layout(room, Place("a", Cushion, 2, 2))), Is.False);
+        }
+
+        [Test]
+        public void 窓に面した空きは窓の前まで空ける()
+        {
+            var condition = new OpenFloorCondition(4, 4, Place.AnyWindow);
+
+            Assert.That(condition.IsMet(Layout(Open)), Is.True);
+            Assert.That(condition.IsMet(Layout(Open, Place("a", Box, 9, 9))), Is.False, "ほかの所は空いている");
+        }
+
+        [Test]
+        public void 目印は見える所と近い所と空けやすい所を指す()
+        {
+            var room = Walled(5, 1);
+            var fridge = Place("a", new Furniture("fridge", "冷蔵庫", 2, 1, isTall: true), 4, 1);
+
+            var hidden = new ViewCondition(Place.Entrance, Place.Of(Box), isVisible: false).MarksIn(Layout(room));
+            Assert.That(hidden.IsToAvoid, Is.True);
+            Assert.That(hidden.Cells.Count, Is.EqualTo(5));
+
+            var near = new NearCondition(Place.Of(Box), Place.AnyWindow, within: 1).MarksIn(Layout(room));
+            Assert.That(near.IsToAvoid, Is.False);
+            Assert.That(near.Cells.Select(cell => cell.X), Is.EqualTo(new[] { 3, 4, 5 }));
+
+            var far = new FarCondition(Place.Of(Box), Place.AnyWindow, atLeast: 2).MarksIn(Layout(room));
+            Assert.That(far.IsToAvoid, Is.True);
+            Assert.That(far.Cells, Is.EqualTo(near.Cells));
+
+            var open = new OpenFloorCondition(4, 1).MarksIn(Layout(room, fridge));
+            Assert.That(open.Cells.Select(cell => cell.X), Is.EqualTo(new[] { 1, 2, 3, 4 }), "1 マスだけふさがっている");
+        }
+    }
+}

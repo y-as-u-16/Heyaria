@@ -1,0 +1,61 @@
+{
+  "id": "mio",
+  "name": "ミオさん",
+  "title": "友だちとヨガをする部屋",
+  "letter": "ミオです！ 家でヨガを教えています。広い床がほしいけど、終わったあとに友だちとお茶をする場所もほしい。よくばりかな？",
+  "wishes": [
+    {
+      "id": "yoga",
+      "text": "何も置かない床が、5×5 マスある",
+      "required": true,
+      "hint": "色の付いた床が、あと少しで空きそうな所です。ここにかかる家具をどかしましょう。ラグは敷いたままで大丈夫。どこか 1 部屋を思い切って空けるのが近道です。",
+      "conditions": [{ "kind": "open", "width": 5, "depth": 5 }],
+      "thanks": [
+        { "when": [{ "kind": "open", "width": 6, "depth": 7 }], "say": "ひろーい！ 両手を広げてくるっと回っても、まだあまってる。生徒さんを増やせちゃう。" },
+        { "when": [{ "kind": "open", "width": 5, "depth": 5, "touching": "window:win1" }], "say": "寝室をまるごとヨガの部屋にしたんだ！ その思い切り、大好き。" },
+        { "say": "これだけ空いていれば、ふたり並んでもぶつからない。さっそくマットを敷くね。" }
+      ]
+    },
+    {
+      "id": "tea",
+      "text": "ソファの正面 1 マス以内に、テーブルがある",
+      "required": true,
+      "hint": "ソファからは、正面とそのななめ 45 度までが見えます。色の付いた床にテーブルがかかり、ソファとの間が 1 マス以内だとかないます。",
+      "conditions": [{ "kind": "near", "what": "table", "to": "sofa", "within": 1 }, { "kind": "sees", "from": "sofa", "to": "table" }],
+      "thanks": [
+        { "when": [{ "kind": "near", "what": "table", "to": "window", "within": 1 }], "say": "ソファの前にテーブル、しかも窓のそば。お茶の時間が長くなっちゃうね。" },
+        { "when": [{ "kind": "near", "what": "fridge", "to": "table", "within": 1 }], "say": "ソファとテーブルのそばに冷蔵庫。友だちに冷たいお茶をすぐ出せる！" },
+        { "say": "ソファの前にテーブル！ ヨガのあと、みんなでここに集まるね。" }
+      ]
+    },
+    {
+      "id": "sunny-yoga",
+      "text": "その 5×5 マスの空きが、窓に面している",
+      "hint": "色の付いた床が、窓に面していて、いちばん空けやすい所です。窓の前の床まで、何も置かずに空けましょう。",
+      "conditions": [{ "kind": "open", "width": 5, "depth": 5, "touching": "window" }],
+      "thanks": [
+        { "when": [{ "kind": "open", "width": 5, "depth": 5, "touching": "window:win1" }], "say": "寝室の窓から朝の光が入って、太陽のポーズにぴったり。" },
+        { "say": "リビングの窓に向かって深呼吸。これ、ずっとやりたかったの！" }
+      ]
+    },
+    {
+      "id": "welcome",
+      "text": "玄関から、テーブルが見える",
+      "hint": "色の付いた床が、玄関に立つと見える所です。テーブルが少しでもかかるとかないます。寝室のドアの向こうや、リビングの入口の近くも見えています。",
+      "conditions": [{ "kind": "sees", "from": "entrance", "to": "table" }],
+      "thanks": [
+        { "when": [{ "kind": "near", "what": "table", "to": "window:win1", "within": 5 }], "say": "玄関のドアを開けると、奥の部屋にお茶のテーブル。「どうぞ、奥へ！」って言うね。" },
+        { "say": "玄関からテーブルがちらっと見えるの、いいな。友だちが迷わず来てくれる。" }
+      ]
+    }
+  ],
+  "greeting": "きたよー！ わ、いい感じ！",
+  "greetingForAll": "うそ、よくばり全部かなってる！ 天才！？",
+  "remarks": [
+    { "when": [{ "kind": "near", "what": "cushion", "to": "table", "within": 1, "count": 2 }], "say": "テーブルのまわりにクッションがあるから、友だちが何人来ても座れるね。" },
+    { "when": [{ "kind": "hidden", "from": "entrance", "to": "bed" }], "say": "ベッドが玄関から見えないから、生徒さんが来る日も安心。" },
+    { "when": [{ "kind": "sees", "from": "entrance", "to": "plant" }], "say": "玄関を開けたら緑がお出迎え。気分が上がる！" },
+    { "when": [{ "kind": "near", "what": "sofa", "to": "bed", "within": 0 }], "say": "ソファとベッドがくっついてるの、ごろごろできて最高だよ。" }
+  ],
+  "closing": "ありがとう！ 今度のレッスン、よかったら来てね。"
+}
