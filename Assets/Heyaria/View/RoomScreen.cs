@@ -40,8 +40,11 @@ namespace Heyaria.View
         [SerializeField] private BakedRoom bakedRoom;
         [SerializeField] private BakedRoom eyeLevelRoom;
         [SerializeField] private UIDocument document;
+        [SerializeField] private SoundSet sounds;
 
         private readonly List<Finger> fingers = new List<Finger>();
+        private readonly FeelSettings feelSettings = new FeelSettings();
+        private RoomFeel feel;
         private RoomController controller;
         private PlaySession session;
         private RoomLayout initialLayout;
@@ -152,6 +155,8 @@ namespace Heyaria.View
             shell.Follow(controller.Camera.Rotation, float.PositiveInfinity);
             furniture = new FurnitureViews(layout, builder, transform);
             controller.TurnRefused += furniture.Shake;
+            feel = new RoomFeel(SoundPlayer.Create(gameObject, sounds, feelSettings), new DeviceHaptics(), feelSettings);
+            feel.Listen(controller);
             viewCamera.fieldOfView = OrbitCamera.FieldOfView;
         }
 
@@ -205,6 +210,7 @@ namespace Heyaria.View
             ShowStyle();
             guide = new RequestGuide(bar.WishArea, cube, shadowMaterial, transform);
             guide.BecameReady += () => Tell("必ずの希望がそろいました。「引き渡す」を押せます");
+            guide.WishGranted += feel.GrantWish;
             BuildMenu();
             pages = new PlayPages(document.rootVisualElement, session);
             pages.RoomPicked += OpenRoom;
@@ -215,7 +221,8 @@ namespace Heyaria.View
 
         private void BuildMenu()
         {
-            menu = new RoomMenu(document.rootVisualElement);
+            menu = new RoomMenu(document.rootVisualElement, feelSettings);
+            menu.FeelSwitched += feel.Sample;
             menu.RequestsRequested += () => pages.ShowHome(true);
             menu.AlbumRequested += () => pages.ShowAlbum();
             menu.StylesRequested += ChooseStyle;
@@ -227,6 +234,7 @@ namespace Heyaria.View
         private void Welcome()
         {
             var arrival = session.ReceiveGifts();
+            feel.ReceiveGifts(arrival);
             if (session.IsRecordUnreadable)
             {
                 pages.ShowHome(true, "アルバムと、どの依頼の途中かの記録を読み込めませんでした。飾った部屋は残っているので、つづきから選んでください。お礼の家具は、もう一度引き渡すともらえます。");
@@ -299,7 +307,9 @@ namespace Heyaria.View
             {
                 isHandingOver = false;
                 var entry = session.HandOver(layout, DateTime.Now.ToString(DateFormat, CultureInfo.InvariantCulture), jpg, out var isKept);
-                pages.ShowHandedOver(entry, isKept);
+                var arrival = session.ReceiveGifts();
+                pages.ShowHandedOver(entry, isKept, arrival);
+                feel.HandOver(arrival);
                 // お礼をもらうと、部屋が同じでも小物の一覧が変わる
                 shownLayout = null;
             }

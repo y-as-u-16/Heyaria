@@ -566,6 +566,7 @@ MonoBehaviour:
   bakedRoom: {fileID: 416013515}
   eyeLevelRoom: {fileID: 1820766691}
   document: {fileID: 1202500484}
+  sounds: {fileID: 11400000, guid: 1b96ed70c6bab7cbc0904c695cf66fe9, type: 2}
 --- !u!4 &274968204
 Transform:
   m_ObjectHideFlags: 0

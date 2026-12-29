@@ -17,6 +17,7 @@ namespace Heyaria.View.Tests
         private GameObject room;
         private RequestGuide guide;
         private int readyCount;
+        private int grantedCount;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -28,6 +29,8 @@ namespace Heyaria.View.Tests
             guide = new RequestGuide(bar.WishArea, null, null, room.transform);
             readyCount = 0;
             guide.BecameReady += () => readyCount++;
+            grantedCount = 0;
+            guide.WishGranted += () => grantedCount++;
             guide.Show(Haru, SampleRoom.Layout);
             yield return UiStage.WaitForLayout();
         }
@@ -73,6 +76,46 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 希望がかなうと指を離したときに一度だけ知らせて行を光らせる()
+        {
+            guide.Follow(SampleRoom.ReadyForHaru, true);
+            Assert.That(grantedCount, Is.Zero, "通り過ぎただけでは知らせない");
+            Assert.That(Flashing(), Is.EqualTo(new[] { false, false, false }));
+
+            guide.Follow(SampleRoom.ReadyForHaru, false);
+            guide.Follow(SampleRoom.ReadyForHaru, false);
+            Assert.That(grantedCount, Is.EqualTo(1), "2 つ同時にかなっても、知らせは 1 回");
+            Assert.That(Flashing(), Is.EqualTo(new[] { true, true, false }));
+
+            guide.Follow(SampleRoom.Layout, false);
+            Assert.That(grantedCount, Is.EqualTo(1), "崩したときは知らせない");
+            guide.Follow(SampleRoom.ReadyForHaru, false);
+            Assert.That(grantedCount, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void かなったまま別の家具を動かしても知らせない()
+        {
+            guide.Follow(SampleRoom.ReadyForHaru, false);
+
+            guide.Follow(SampleRoom.ReadyForHaru.WithStyle(SampleRoom.Styles[1]), false);
+
+            Assert.That(grantedCount, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator ヒントを見ている希望がかなうとヒントも光り少しで消える()
+        {
+            UiStage.Click(Rows()[0]);
+            guide.Follow(SampleRoom.ReadyForHaru, false);
+            Assert.That(stage.Root.Query(className: "just-granted").ToList().Any(UiStage.IsShown), Is.True);
+
+            var until = Time.realtimeSinceStartup + 3f;
+            while (stage.Root.Query(className: "just-granted").ToList().Any() && Time.realtimeSinceStartup < until) yield return UiStage.WaitForLayout();
+            Assert.That(stage.Root.Query(className: "just-granted").ToList(), Is.Empty);
+        }
+
+        [Test]
         public void そろっている部屋を開いただけでは知らせない()
         {
             var ready = SampleRoom.ReadyForHaru;
@@ -82,6 +125,7 @@ namespace Heyaria.View.Tests
 
             Assert.That(guide.IsReady, Is.True);
             Assert.That(readyCount, Is.Zero);
+            Assert.That(grantedCount, Is.Zero);
         }
 
         [Test]
@@ -171,6 +215,8 @@ namespace Heyaria.View.Tests
         private string Title() => stage.Root.Q<Label>(className: "wishes-title").text;
 
         private WishRow[] Rows() => stage.Root.Query<WishRow>().ToList().ToArray();
+
+        private bool[] Flashing() => Rows().Select(row => row.ClassListContains("just-granted")).ToArray();
 
         private bool[] Ticks() => Rows().Select(row => row.IsGranted).ToArray();
 
