@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Heyaria.Rules;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Heyaria.View
 {
@@ -76,7 +77,8 @@ namespace Heyaria.View
             }
             finally
             {
-                SceneObjects.Destroy(full);
+                // Destroy はフレームの終わりまで残すので、アルバムを開いたときに全件分の大きな写真がたまる
+                Object.DestroyImmediate(full);
             }
         }
 
