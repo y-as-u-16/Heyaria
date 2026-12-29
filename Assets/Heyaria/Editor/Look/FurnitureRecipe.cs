@@ -82,6 +82,9 @@ namespace Heyaria.Editor
             new RoundedBox(center, size, radius, puff, tilt, wrinkle, leastSteps).AddTo(draft, slot, Materials[slot].Pattern.Size);
         }
 
+        /// <summary>台に掛けて、縁から垂らした布。</summary>
+        public void Drape(int slot, DrapedCloth cloth) => cloth.AddTo(draft, slot, Materials[slot].Pattern.Size);
+
         /// <summary>縁に縫い目のひもが付いた、ふくらんだクッション。傾きを -90 度に近づけると、背もたれのように立つ。</summary>
         /// <param name="slot">クッションのマテリアルの番号。</param>
         /// <param name="center">クッションの中心。</param>
