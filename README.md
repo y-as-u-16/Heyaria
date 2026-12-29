@@ -117,6 +117,33 @@ dotnet test dotnet/Heyaria.Rules.Tests
 
 実機用の Xcode プロジェクトができます。Xcode で開き、Unity-iPhone の Signing & Capabilities で「Automatically manage signing」を入れ、自分の Team と Bundle Identifier を選んで実行します。書き出し直すと、Xcode で選んだ設定は消えることがあります。署名の設定は Unity の `ProjectSettings` に書き込みません（公開リポジトリのため）。
 
+### TestFlight への配信
+
+マージしても配信されません。上げたいときに、`main` を最新にし、Unity のエディタを閉じて実行します。途中で 1Password の承認を求められます。
+
+```bash
+./scripts/release-testflight.sh
+```
+
+`main` の最新でないときや、コミットしていない変更があるときは、何もせずに止まります。ビルド番号は、TestFlight の最新に 1 を足した番号になります。`Builds/iOS-device` は書き出し直されます。
+
+最初に 1 回だけ、次の準備をします。
+
+1. Apple Developer で Bundle ID `com.egi-engineer.Heyaria` を登録し、App Store Connect でアプリ「Heyaria」を作る
+2. 要るものを入れる。Xcode、`.ruby-version` の Ruby（rbenv なら `rbenv install`）、1Password CLI（`brew install 1password-cli` のあと、1Password アプリの「設定 → 開発者」で「1Password CLI と連携」をオンにする）。証明書リポジトリを SSH で読めることも要る
+3. `bundle install` を実行する
+4. リポジトリの直下に `.env.fastlane`（コミットしない）を作る。1 行に 1 つ、`名前=op://<保管庫>/<項目>/<欄>` の形で、値ではなく 1Password の参照を書く。要る名前は `DEVELOPMENT_TEAM`・`MATCH_GIT_URL`（これだけは参照でなく SSH の URL）・`MATCH_PASSWORD`・`APP_STORE_CONNECT_KEY_ID`・`APP_STORE_CONNECT_ISSUER_ID`・`APP_STORE_CONNECT_API_KEY`（.p8 の中身）
+5. `op run --env-file=.env.fastlane -- bundle exec fastlane next_build_number` で、鍵とアプリの登録を確かめる（何も作らない）
+6. `op run --env-file=.env.fastlane -- bundle exec fastlane setup_certificates` で、プロファイルを作る
+
+鍵が無くても、書き出しから署名なしの Release アーカイブまでを試せます。`bundle install` を済ませ、Unity のエディタを閉じて実行します。
+
+```bash
+bundle exec fastlane rehearse
+```
+
+App アイコンの元の絵は `design/app-icon.svg` です。変えるときは、1024 x 1024・透過なしの PNG に書き出して `Assets/Heyaria/Look/AppIcon.png` を置き換えます。
+
 ## 部屋と家具のデータ
 
 家具の一覧は `Assets/Heyaria/Data/furniture.json`、部屋は `Assets/Heyaria/Data/Rooms` に 1 つずつ書きます。位置と大きさの単位はマスで、左上が (0, 0) です。

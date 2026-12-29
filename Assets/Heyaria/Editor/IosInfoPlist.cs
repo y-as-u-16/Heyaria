@@ -24,6 +24,8 @@ namespace Heyaria.Editor
             // 指定しないと、iOS が出す共有の画面が英語になる
             plist.root.SetString("CFBundleDevelopmentRegion", Language);
             plist.root.CreateArray("CFBundleLocalizations").AddString(Language);
+            // 通信も独自の暗号も使わない。無いと、TestFlight がビルドごとに輸出の申告を待って止まる
+            plist.root.SetBoolean("ITSAppUsesNonExemptEncryption", false);
             plist.WriteToFile(path);
         }
     }
