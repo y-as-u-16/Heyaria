@@ -128,6 +128,20 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 赤い所が残っているかは重なりを直すと消える()
+        {
+            Start(Layout(Place("a", Box, 2, 2), Place("b", Box, 4, 2)));
+            Assert.That(controller.Problems.IsEmpty, Is.True);
+
+            Drag("a", 2, 0);
+            Assert.That(controller.Problems.HasFurniture("a"), Is.True);
+            Assert.That(controller.Problems.IsEmpty, Is.False);
+
+            Drag("a", -2, 0);
+            Assert.That(controller.Problems.IsEmpty, Is.True);
+        }
+
+        [Test]
         public void 通り道をふさぐと家具と窓が赤くなる()
         {
             Start(Layout(Place("b", Box, 5, 4), Place("a", Box, 5, 5), Place("c", Box, 2, 2)));
@@ -138,6 +152,7 @@ namespace Heyaria.View.Tests
             Assert.That(controller.Problems.HasFurniture("a"), Is.False);
             Assert.That(controller.Problems.HasFurniture("c"), Is.False);
             Assert.That(controller.Problems.HasGoal("window"), Is.True);
+            Assert.That(controller.Problems.IsEmpty, Is.False);
         }
 
         [Test]

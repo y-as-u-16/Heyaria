@@ -48,7 +48,7 @@ namespace Heyaria.Rules
 
         private static Furniture ReadFurniture(JsonObjectReader item, IReadOnlyDictionary<string, FurnitureColor> colorsById)
         {
-            item.RejectUnknown("id", "name", "width", "depth", "tall", "flat", "walkable", "limit", "colors");
+            item.RejectUnknown("id", "name", "width", "depth", "tall", "flat", "walkable", "soft", "limit", "colors");
             var id = item.Text("id");
             var name = item.Text("name");
             var width = item.Integer("width");
@@ -56,9 +56,10 @@ namespace Heyaria.Rules
             var isTall = item.Flag("tall");
             var isFlat = item.Flag("flat");
             var isWalkable = item.Flag("walkable");
+            var isSoft = item.Flag("soft");
             var limit = item.OptionalInteger("limit");
             var colors = item.OptionalRows("colors").Select(color => FindColor(item, color, colorsById)).ToList();
-            return item.Build(() => new Furniture(id, name, width, depth, isTall, isFlat, isWalkable, limit, colors));
+            return item.Build(() => new Furniture(id, name, width, depth, isTall, isFlat, isWalkable, limit, colors, isSoft));
         }
 
         private static FurnitureColor ReadColor(JsonObjectReader item)

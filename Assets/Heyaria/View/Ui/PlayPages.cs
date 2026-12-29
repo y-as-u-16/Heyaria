@@ -46,10 +46,10 @@ namespace Heyaria.View
 
         public void ShowAlbum() => album.Show(session.Album);
 
-        /// <summary>引き渡した直後のセリフと、初めてならお礼を見せる。</summary>
-        public void ShowHandedOver(AlbumEntry entry, bool isKept)
+        /// <summary>引き渡した直後のセリフと、届いたお礼を見せる。</summary>
+        public void ShowHandedOver(AlbumEntry entry, bool isKept, GiftArrival arrival)
         {
-            story.Show(entry, session.LoadPhoto(entry, PhotoWidth), true, isKept ? "" : "写真か記録を、端末に残せませんでした。空き容量を確かめて、もう一度引き渡してみてください。", session.ReceiveGifts());
+            story.Show(entry, session.LoadPhoto(entry, PhotoWidth), true, isKept ? "" : "写真か記録を、端末に残せませんでした。空き容量を確かめて、もう一度引き渡してみてください。", arrival);
         }
 
         /// <param name="insets">切り欠きやホームバーを避ける余白。x は左、y は下、z は右、w は上。</param>

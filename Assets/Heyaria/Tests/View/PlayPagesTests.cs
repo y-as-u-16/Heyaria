@@ -104,7 +104,7 @@ namespace Heyaria.View.Tests
         public IEnumerator 引き渡すとセリフを見せほかの依頼へ進める()
         {
             var entry = HandOver();
-            pages.ShowHandedOver(entry, true);
+            pages.ShowHandedOver(entry, true, session.ReceiveGifts());
             yield return UiStage.WaitForLayout();
             Assert.That(stage.ShownTexts(), Is.SupersetOf(entry.Speech));
             Assert.That(stage.Root.Query(className: "page-notice").ToList(), Is.Empty);
@@ -116,7 +116,7 @@ namespace Heyaria.View.Tests
             stage.Click("ほかの依頼を見る");
             Assert.That(stage.ShownTexts(), Does.Contain("自由に飾る").And.Not.Contain(entry.Speech[0]));
 
-            pages.ShowHandedOver(entry, false);
+            pages.ShowHandedOver(entry, false, session.ReceiveGifts());
             Assert.That(stage.ShownTexts().Any(text => text.Contains("残せませんでした")), Is.True);
         }
 
@@ -174,10 +174,10 @@ namespace Heyaria.View.Tests
             var mio = SampleRoom.Requests[2];
             var entry = HandOver(mio);
 
-            pages.ShowHandedOver(entry, true);
+            pages.ShowHandedOver(entry, true, session.ReceiveGifts());
             Assert.That(stage.ShownTexts(), Does.Contain("ミオさんのお礼: いす").And.Contain(mio.Gift.Words).And.Contain("新しい依頼が開きました: アオイさん"));
 
-            pages.ShowHandedOver(HandOver(mio), true);
+            pages.ShowHandedOver(HandOver(mio), true, session.ReceiveGifts());
             Assert.That(stage.Root.Query(className: "page-news").ToList(), Is.Empty);
         }
 
@@ -220,7 +220,7 @@ namespace Heyaria.View.Tests
             pages.ShowAlbum();
             yield return UiStage.WaitForLayout();
             AssertFits("album", phone);
-            pages.ShowHandedOver(entry, false);
+            pages.ShowHandedOver(entry, false, session.ReceiveGifts());
             yield return UiStage.WaitForLayout();
             AssertFits("story", phone);
             Assert.That(stage.Root.Q("story").Q(className: "news-gift").worldBound.yMax, Is.LessThanOrEqualTo(phone.Size.y - phone.Insets.y), "一度しか出ないお礼は、送らなくても見える所に出す");

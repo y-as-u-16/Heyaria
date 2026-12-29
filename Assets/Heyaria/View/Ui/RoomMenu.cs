@@ -9,10 +9,13 @@ namespace Heyaria.View
     {
         private readonly VisualElement root;
         private readonly VisualElement confirmation;
+        private readonly FeelSettings settings;
 
         /// <param name="parent">画面いっぱいの部品。下のパネルを覆うため、そのあとに作る。</param>
-        public RoomMenu(VisualElement parent)
+        /// <param name="settings">音と振動の設定。押すとその場で変える。</param>
+        public RoomMenu(VisualElement parent, FeelSettings settings)
         {
+            this.settings = settings;
             root = UiParts.Add(parent, new VisualElement { pickingMode = PickingMode.Ignore }, "decor", UiParts.HiddenClass);
             var sheet = UiParts.Add(root, new VisualElement(), "decor-panel", "menu");
             var header = UiParts.Add(sheet, new VisualElement(), "decor-header");
@@ -25,6 +28,10 @@ namespace Heyaria.View
             AddItem(items, "画像を共有", () => ShareRequested?.Invoke());
             AddItem(items, "最初に戻す", () => ShowConfirmation(true));
             AddItem(items, "ライセンス", () => LicensesRequested?.Invoke());
+            var switches = UiParts.Add(sheet, new VisualElement(), "menu-switches");
+            AddSwitch(switches, "効果音", Feel.Sound);
+            AddSwitch(switches, "曲", Feel.Music);
+            AddSwitch(switches, "振動", Feel.Haptics);
             confirmation = CreateConfirmation(parent);
         }
 
@@ -41,6 +48,9 @@ namespace Heyaria.View
 
         public event Action LicensesRequested;
 
+        /// <summary>音か振動を、入れるか切るかした。</summary>
+        public event Action<Feel> FeelSwitched;
+
         public void Show() => root.RemoveFromClassList(UiParts.HiddenClass);
 
         public void Hide() => root.AddToClassList(UiParts.HiddenClass);
@@ -56,6 +66,27 @@ namespace Heyaria.View
                 Hide();
                 onClick();
             }).AddToClassList("menu-item");
+        }
+
+        private void AddSwitch(VisualElement parent, string text, Feel feel)
+        {
+            var button = UiParts.Add(parent, new VisualElement(), "decor-button", "menu-switch");
+            UiParts.Add(button, new Label(text) { pickingMode = PickingMode.Ignore }, "switch-name");
+            var state = UiParts.Add(button, new Label { pickingMode = PickingMode.Ignore }, "switch-state");
+            ShowState();
+            button.AddManipulator(new Clickable(() =>
+            {
+                settings.Set(feel, !settings.IsOn(feel));
+                ShowState();
+                FeelSwitched?.Invoke(feel);
+            }));
+
+            void ShowState()
+            {
+                var isOn = settings.IsOn(feel);
+                state.text = isOn ? "オン" : "オフ";
+                button.EnableInClassList("off", !isOn);
+            }
         }
 
         /// <summary>画面全体を覆い、答えるまでほかの操作をさせない。</summary>

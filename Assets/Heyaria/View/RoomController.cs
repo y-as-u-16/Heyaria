@@ -26,6 +26,17 @@ namespace Heyaria.View
         /// <summary>回せる場所が近くに無く、家具を回さなかった。引数は配置 ID。</summary>
         public event Action<string> TurnRefused;
 
+        /// <summary>家具を動かし始めた。</summary>
+        public event Action<PlacedFurniture> Lifted;
+
+        /// <summary>動かした家具から指を離したか、小物を足した。赤いまま残ったときも知らせる。</summary>
+        public event Action<PlacedFurniture> PutDown;
+
+        public event Action<PlacedFurniture> Turned;
+
+        /// <summary>上限か、場所が無くて、小物を足せなかった。</summary>
+        public event Action AddRefused;
+
         public RoomLayout Layout { get; private set; }
 
         public RoomProblems Problems { get; private set; }
@@ -66,6 +77,7 @@ namespace Heyaria.View
         {
             if (drag == null) return;
 
+            if (DraggedId == null) Lifted?.Invoke(Layout.Get(drag.Id));
             DraggedId = drag.Id;
             if (!Camera.TryHitFloor(position, drag.GrabbedHeight, out var point)) return;
 
@@ -74,7 +86,12 @@ namespace Heyaria.View
             if (!drag.Position.Equals(before)) Apply(Layout.Move(drag.Id, drag.Position), drag.Id);
         }
 
-        public void Drop() => DraggedId = null;
+        public void Drop()
+        {
+            var dropped = DraggedId;
+            DraggedId = null;
+            if (dropped != null) PutDown?.Invoke(Layout.Get(dropped));
+        }
 
         public void CancelDrag()
         {
@@ -135,7 +152,14 @@ namespace Heyaria.View
         {
             LetGo();
             var result = AccessoryRules.Add(Layout, accessory, BoardSpace.ToCell(Camera.Pivot), limit);
-            if (result.Outcome == AddOutcome.Added) Apply(result.Layout, result.PlacementId);
+            if (result.Outcome != AddOutcome.Added)
+            {
+                AddRefused?.Invoke();
+                return result.Outcome;
+            }
+
+            Apply(result.Layout, result.PlacementId);
+            PutDown?.Invoke(Layout.Get(result.PlacementId));
             return result.Outcome;
         }
 
@@ -165,6 +189,7 @@ namespace Heyaria.View
             if (PlacementRules.TryTurnNearby(Layout, placementId, TurnDirection.Clockwise, out var turned))
             {
                 Apply(turned, placementId);
+                Turned?.Invoke(Layout.Get(placementId));
             }
             else
             {

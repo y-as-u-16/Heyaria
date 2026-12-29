@@ -246,7 +246,7 @@ namespace Heyaria.View.Tests
             var document = gameObject.AddComponent<UIDocument>();
             document.panelSettings = settings;
             var root = document.rootVisualElement;
-            var menu = new RoomMenu(root);
+            var menu = new RoomMenu(root, new FeelSettings(nameof(LicensePageTests)));
             var page = new LicensePage(root, notices);
             menu.LicensesRequested += page.Show;
             menu.LicensesRequested += menu.Show;

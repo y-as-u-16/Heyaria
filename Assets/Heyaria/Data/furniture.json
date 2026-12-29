@@ -12,17 +12,17 @@
     { "id": "black", "name": "ブラック", "hex": "#45423E" }
   ],
   "furniture": [
-    { "id": "bed", "name": "ベッド", "width": 5, "depth": 3, "colors": ["sage", "beige", "blue", "mustard", "charcoal"] },
-    { "id": "sofa", "name": "ソファ", "width": 6, "depth": 2, "colors": ["beige", "sage", "blue", "mustard", "charcoal"] },
+    { "id": "bed", "name": "ベッド", "width": 5, "depth": 3, "soft": true, "colors": ["sage", "beige", "blue", "mustard", "charcoal"] },
+    { "id": "sofa", "name": "ソファ", "width": 6, "depth": 2, "soft": true, "colors": ["beige", "sage", "blue", "mustard", "charcoal"] },
     { "id": "table", "name": "テーブル", "width": 4, "depth": 4, "colors": ["natural", "walnut", "white", "greige", "black"] },
     { "id": "fridge", "name": "冷蔵庫", "width": 2, "depth": 2, "tall": true, "colors": ["white", "beige", "sage", "blue", "black"] },
     { "id": "washer", "name": "洗濯機", "width": 2, "depth": 2 },
     { "id": "desk", "name": "机", "width": 4, "depth": 2, "limit": 1, "colors": ["natural", "walnut", "white", "greige", "black"] },
     { "id": "chair", "name": "いす", "width": 1, "depth": 1, "limit": 2, "colors": ["sage", "beige", "blue", "mustard", "charcoal"] },
     { "id": "shelf", "name": "本棚", "width": 4, "depth": 1, "tall": true, "limit": 2, "colors": ["natural", "walnut", "white", "greige", "black"] },
-    { "id": "rug","name": "ラグ", "width": 5, "depth": 4, "flat": true, "walkable": true, "limit": 3, "colors": ["beige", "sage", "blue", "mustard", "charcoal"] },
+    { "id": "rug","name": "ラグ", "width": 5, "depth": 4, "flat": true, "walkable": true, "soft": true, "limit": 3, "colors": ["beige", "sage", "blue", "mustard", "charcoal"] },
     { "id": "plant", "name": "植物", "width": 1, "depth": 1, "limit": 3, "colors": ["white", "beige", "blue", "mustard", "charcoal"] },
     { "id": "lamp", "name": "ランプ", "width": 1, "depth": 1, "tall": true, "limit": 3, "colors": ["white", "beige", "sage", "mustard", "charcoal"] },
-    { "id": "cushion", "name": "クッション", "width": 1, "depth": 1, "walkable": true, "limit": 3, "colors": ["mustard", "beige", "sage", "blue", "charcoal"] }
+    { "id": "cushion", "name": "クッション", "width": 1, "depth": 1, "walkable": true, "soft": true, "limit": 3, "colors": ["mustard", "beige", "sage", "blue", "charcoal"] }
   ]
 }

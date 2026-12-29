@@ -89,6 +89,9 @@ namespace Heyaria.Rules.Tests
                 ("sparsehash", 8),
                 ("xxHash", 7),
                 ("Brotli", 11),
+                ("libogg", 6),
+                ("libvorbis", 6),
+                ("Tremor", 6),
             }));
         }
 

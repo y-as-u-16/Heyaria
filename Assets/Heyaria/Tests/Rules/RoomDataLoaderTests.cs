@@ -9,7 +9,7 @@ namespace Heyaria.Rules.Tests
         private const string CatalogJson = @"{
   ""furniture"": [
     { ""id"": ""sofa"", ""name"": ""ソファ"", ""width"": 3, ""depth"": 1 },
-    { ""id"": ""rug"", ""name"": ""ラグ"", ""width"": 3, ""depth"": 2, ""flat"": true, ""walkable"": true },
+    { ""id"": ""rug"", ""name"": ""ラグ"", ""width"": 3, ""depth"": 2, ""flat"": true, ""walkable"": true, ""soft"": true },
     { ""id"": ""cushion"", ""name"": ""クッション"", ""width"": 1, ""depth"": 1, ""walkable"": true },
     { ""id"": ""fridge"", ""name"": ""冷蔵庫"", ""width"": 2, ""depth"": 2, ""tall"": true }
   ]
@@ -64,9 +64,11 @@ namespace Heyaria.Rules.Tests
             Assert.That(rug.IsFlat, Is.True);
             Assert.That(rug.IsWalkable, Is.True);
             Assert.That(rug.IsTall, Is.False);
+            Assert.That(rug.IsSoft, Is.True);
             Assert.That(catalog.TryGet("cushion", out var cushion), Is.True);
             Assert.That(cushion.IsWalkable, Is.True);
             Assert.That(cushion.IsFlat, Is.False);
+            Assert.That(cushion.IsSoft, Is.False, "書かなければ、かたい家具として扱う");
             Assert.That(catalog.TryGet("fridge", out var fridge) && fridge.IsTall, Is.True);
         }
 
@@ -162,6 +164,7 @@ namespace Heyaria.Rules.Tests
         [TestCase("\"id\": \"rug\"", "\"id\": \" \"", "furniture[1].id", "空")]
         [TestCase("\"id\": \"rug\"", "\"id\": 5", "furniture[1].id", "文字列")]
         [TestCase("\"flat\": true", "\"flat\": \"true\"", "furniture[1].flat", "true か false")]
+        [TestCase("\"soft\": true", "\"soft\": 1", "furniture[1].soft", "true か false")]
         [TestCase("\"flat\": true", "\"flatt\": true", "furniture[1]", "flatt", "知らない項目")]
         public void 家具のおかしな値は場所と理由が分かる(string oldText, string newText, params string[] expected)
         {

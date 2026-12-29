@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Heyaria.Rules;
 using UnityEngine;
@@ -14,6 +15,8 @@ namespace Heyaria.View
         private ResidentRequest request;
         private RoomLayout shownLayout;
         private Wish shownWish;
+        private IReadOnlyList<Wish> granted = Array.Empty<Wish>();
+        private IReadOnlyList<Wish> knownGranted = Array.Empty<Wish>();
         private bool wasReady;
 
         /// <param name="wishArea">希望の一覧を入れる所。</param>
@@ -29,6 +32,9 @@ namespace Heyaria.View
         /// <summary>飾っているうちに、引き渡せるようになった。</summary>
         public event Action BecameReady;
 
+        /// <summary>飾っているうちに、希望が新しくかなった。いくつか同時にかなっても 1 回だけ知らせる。</summary>
+        public event Action WishGranted;
+
         public bool IsReady { get; private set; }
 
         /// <param name="newRequest">依頼。自由に飾るなら null。</param>
@@ -39,17 +45,22 @@ namespace Heyaria.View
             card.Show(request);
             Check(layout);
             wasReady = IsReady;
+            knownGranted = granted;
         }
 
         /// <summary>毎フレーム呼んでよい。</summary>
         /// <param name="layout">今の配置。</param>
         /// <param name="isDragging">家具を動かしている途中か。通り過ぎただけの場所では知らせない。</param>
-        public void Follow(RoomLayout layout, bool isDragging)
+        /// <param name="hasProblems">赤い所があるか。重ねて置いても希望の条件は満たせるので、直すまで祝わない。</param>
+        public void Follow(RoomLayout layout, bool isDragging, bool hasProblems)
         {
             if (request == null) return;
 
             if (!ReferenceEquals(layout, shownLayout) || card.OpenWish != shownWish) Check(layout);
-            if (isDragging || wasReady == IsReady) return;
+            if (isDragging) return;
+
+            if (!hasProblems) CelebrateNewlyGranted();
+            if (wasReady == IsReady) return;
 
             wasReady = IsReady;
             if (IsReady) BecameReady?.Invoke();
@@ -67,12 +78,25 @@ namespace Heyaria.View
 
         public void Dispose() => floor.Dispose();
 
+        private void CelebrateNewlyGranted()
+        {
+            if (ReferenceEquals(knownGranted, granted)) return;
+
+            var fresh = granted.Except(knownGranted).ToList();
+            knownGranted = granted;
+            if (fresh.Count == 0) return;
+
+            card.Celebrate(fresh);
+            WishGranted?.Invoke();
+        }
+
         private void Check(RoomLayout layout)
         {
             shownLayout = layout;
             shownWish = card.OpenWish;
             IsReady = request != null && request.HandOverStateOf(layout) == HandOverState.Ready;
-            card.Follow(layout);
+            granted = request == null ? Array.Empty<Wish>() : request.GrantedIn(layout);
+            card.Follow(granted);
             floor.Show(shownWish?.MarksIn(layout));
         }
     }
