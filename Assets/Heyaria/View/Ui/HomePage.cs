@@ -47,8 +47,8 @@ namespace Heyaria.View
         public void Show(IEnumerable<RequestStatus> statuses, int albumCount, bool hasFreeRoom, bool canClose, string notice)
         {
             page.Body.Clear();
-            if (notice.Length > 0) UiParts.Add(page.Body, new Label(notice), "page-notice");
-            UiParts.Add(page.Body, new Label("住む人の希望をかなえて、部屋を引き渡しましょう。時間の制限はありません。"), "page-text");
+            if (notice.Length > 0) UiParts.AddProse(page.Body, notice, "page-notice");
+            UiParts.AddProse(page.Body, "住む人の希望をかなえて、部屋を引き渡しましょう。時間の制限はありません。", "page-text");
             foreach (var status in statuses) AddRequest(status);
             AddCard("free", "自由に飾る", "依頼なしで、好きなように飾る", hasFreeRoom ? "つづきから" : null, () => FreePicked?.Invoke()).AddToClassList("home-free");
             if (albumCount > 0) UiParts.AddButton(page.Body, $"アルバム（{albumCount}）", () => AlbumPicked?.Invoke()).AddToClassList("page-button");

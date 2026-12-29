@@ -12,7 +12,7 @@
       "conditions": [{ "kind": "open", "width": 5, "depth": 5 }],
       "thanks": [
         { "when": [{ "kind": "open", "width": 6, "depth": 7 }], "say": "ひろーい！ 両手を広げてくるっと回っても、まだあまってる。生徒さんを増やせちゃう。" },
-        { "when": [{ "kind": "open", "width": 5, "depth": 5, "touching": "window:win1" }], "say": "寝室をまるごとヨガの部屋にしたんだ！ その思い切り、大好き。" },
+        { "when": [{ "kind": "open", "width": 5, "depth": 5, "touching": "window:win1" }], "say": "寝室にヨガの場所をつくったんだ！ その思い切り、大好き。" },
         { "say": "これだけ空いていれば、ふたり並んでもぶつからない。さっそくマットを敷くね。" }
       ]
     },
@@ -20,11 +20,11 @@
       "id": "tea",
       "text": "ソファの正面 1 マス以内に、テーブルがある",
       "required": true,
-      "hint": "ソファからは、正面とそのななめ 45 度までが見えます。色の付いた床にテーブルがかかり、ソファとの間が 1 マス以内だとかないます。",
+      "hint": "色の付いた床が、ソファに座ると見えて、手の届く所です。テーブルが少しでもかかるとかないます。色が付かないときは、ソファの前を空けるか、向きを変えてみましょう。",
       "conditions": [{ "kind": "near", "what": "table", "to": "sofa", "within": 1 }, { "kind": "sees", "from": "sofa", "to": "table" }],
       "thanks": [
         { "when": [{ "kind": "near", "what": "table", "to": "window", "within": 1 }], "say": "ソファの前にテーブル、しかも窓のそば。お茶の時間が長くなっちゃうね。" },
-        { "when": [{ "kind": "near", "what": "fridge", "to": "table", "within": 1 }], "say": "ソファとテーブルのそばに冷蔵庫。友だちに冷たいお茶をすぐ出せる！" },
+        { "when": [{ "kind": "near", "what": "fridge", "to": "table", "within": 1 }], "say": "テーブルのそばに冷蔵庫。友だちに冷たいお茶をすぐ出せる！" },
         { "say": "ソファの前にテーブル！ ヨガのあと、みんなでここに集まるね。" }
       ]
     },
@@ -55,7 +55,7 @@
     { "when": [{ "kind": "near", "what": "cushion", "to": "table", "within": 1, "count": 2 }], "say": "テーブルのまわりにクッションがあるから、友だちが何人来ても座れるね。" },
     { "when": [{ "kind": "hidden", "from": "entrance", "to": "bed" }], "say": "ベッドが玄関から見えないから、生徒さんが来る日も安心。" },
     { "when": [{ "kind": "sees", "from": "entrance", "to": "plant" }], "say": "玄関を開けたら緑がお出迎え。気分が上がる！" },
-    { "when": [{ "kind": "near", "what": "sofa", "to": "bed", "within": 0 }], "say": "ソファとベッドがくっついてるの、ごろごろできて最高だよ。" }
+    { "when": [{ "kind": "near", "what": "sofa", "to": "bed", "within": 0 }], "say": "ソファとベッドがとなりどうしなの、ごろごろできて最高だよ。" }
   ],
   "closing": "ありがとう！ 今度のレッスン、よかったら来てね。"
 }

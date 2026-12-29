@@ -21,9 +21,9 @@ namespace Heyaria.View
         {
             page.Body.Clear();
             UiParts.Add(page.Body, new Label(request.Title), "page-lead");
-            UiParts.Add(page.Body, new Label(request.Letter), "page-speech");
+            UiParts.AddProse(page.Body, request.Letter, "page-speech");
             foreach (var wish in request.Wishes) UiParts.Add(page.Body, new WishRow(wish));
-            UiParts.Add(page.Body, new Label("「必ず」の希望がかなうと、引き渡せます。迷ったら、希望をタップするとヒントが見られます。"), "page-text");
+            UiParts.AddProse(page.Body, "「必ず」の希望がかなうと、引き渡せます。迷ったら、飾っている間に希望をタップすると、ヒントが見られます。", "page-text");
             var start = UiParts.AddButton(page.Body, isStarted ? "つづきから飾る" : "この部屋を飾る", () => Started?.Invoke(request));
             start.AddToClassList("page-button");
             start.AddToClassList("page-main");

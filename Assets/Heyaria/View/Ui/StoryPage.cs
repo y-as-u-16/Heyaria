@@ -24,11 +24,11 @@ namespace Heyaria.View
         {
             Clear();
             photo = newPhoto;
-            if (notice.Length > 0) UiParts.Add(page.Body, new Label(notice), "page-notice");
+            if (notice.Length > 0) UiParts.AddProse(page.Body, notice, "page-notice");
             if (photo == null) UiParts.Add(page.Body, new Label("写真はありません"), "page-text");
             else UiParts.Add(page.Body, new VisualElement(), "story-photo").style.backgroundImage = photo;
             var speech = UiParts.Add(page.Body, new VisualElement(), "page-speech");
-            foreach (var line in entry.Speech) UiParts.Add(speech, new Label(line) { enableRichText = false }, "speech-line");
+            foreach (var line in entry.Speech) UiParts.AddProse(speech, line, "speech-line");
             UiParts.Add(page.Body, new Label($"かなえた希望（{entry.GrantedWishes.Count}）"), "page-lead");
             foreach (var wish in entry.GrantedWishes) AddGranted(wish);
             if (isJustNow) AddNextSteps();

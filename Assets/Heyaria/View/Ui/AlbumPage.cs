@@ -27,7 +27,7 @@ namespace Heyaria.View
         public void Show(IReadOnlyList<AlbumEntry> entries)
         {
             Clear();
-            if (entries.Count == 0) UiParts.Add(page.Body, new Label("まだ写真がありません。依頼の部屋を引き渡すと、ここに残ります。"), "page-text");
+            if (entries.Count == 0) UiParts.AddProse(page.Body, "まだ写真がありません。依頼の部屋を引き渡すと、ここに残ります。", "page-text");
             foreach (var entry in entries.Reverse()) AddEntry(entry);
             page.Show("アルバム");
         }
@@ -55,9 +55,9 @@ namespace Heyaria.View
             }
 
             var texts = UiParts.Add(card, new VisualElement { pickingMode = PickingMode.Ignore }, "album-texts");
-            UiParts.Add(texts, new Label(entry.Name) { pickingMode = PickingMode.Ignore }, "home-name");
-            UiParts.Add(texts, new Label(entry.Title) { pickingMode = PickingMode.Ignore }, "home-text");
-            UiParts.Add(texts, new Label(entry.Date) { pickingMode = PickingMode.Ignore }, "album-date");
+            UiParts.Add(texts, new Label(entry.Name) { enableRichText = false, pickingMode = PickingMode.Ignore }, "home-name");
+            UiParts.Add(texts, new Label(entry.Title) { enableRichText = false, pickingMode = PickingMode.Ignore }, "home-text");
+            UiParts.Add(texts, new Label(entry.Date) { enableRichText = false, pickingMode = PickingMode.Ignore }, "album-date");
         }
 
         private void Clear()

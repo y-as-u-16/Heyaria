@@ -20,7 +20,7 @@ namespace Heyaria.View
         private readonly FurnitureCatalog catalog;
         private readonly IReadOnlyList<RoomStyle> styles;
         private readonly PlayKeeper keeper;
-        private RoomKeeper roomKeeper;
+        private readonly Dictionary<string, RoomKeeper> roomKeepers = new Dictionary<string, RoomKeeper>();
         private PlayRecord record;
 
         /// <param name="folder">保存する場所。</param>
@@ -63,9 +63,7 @@ namespace Heyaria.View
         /// <summary>今の部屋の、保存してある配置を読む。無ければ最初の配置になる。</summary>
         public RoomLayout OpenCurrent(out bool isUnreadable)
         {
-            roomKeeper = new RoomKeeper(PathOf(Current));
-            roomKeeper.Failed += () => SaveFailed?.Invoke();
-            return roomKeeper.Load(initial, catalog, styles, out isUnreadable);
+            return KeeperOf(Current).Load(initial, catalog, styles, out isUnreadable);
         }
 
         /// <summary>今の部屋を保存してから、別の部屋に移る。</summary>
@@ -75,6 +73,7 @@ namespace Heyaria.View
         public RoomLayout SwitchTo(ResidentRequest next, RoomLayout layout, out bool isUnreadable)
         {
             Keep(layout);
+            KeeperOf(Current).Retry();
             var isSame = next == Current;
             Current = next;
             Save(record.Playing(next?.Id));
@@ -86,17 +85,18 @@ namespace Heyaria.View
         }
 
         /// <summary>変わっていれば保存する。毎フレーム呼んでよい。</summary>
-        public void Keep(RoomLayout layout) => roomKeeper.Keep(layout);
+        public void Keep(RoomLayout layout) => KeeperOf(Current).Keep(layout);
 
         /// <summary>依頼の部屋を、前に飾ったところまで読む。まだ手を付けていなければ null。</summary>
         public RoomLayout Peek(ResidentRequest request)
         {
-            var path = PathOf(request);
-            return File.Exists(path) ? new RoomKeeper(path).Load(initial, catalog, styles, out _) : null;
+            // 今の部屋を読み直すと、まだ保存していない変更との差が分からなくなる
+            var room = request == Current ? new RoomKeeper(PathOf(request)) : KeeperOf(request);
+            return room.HasRoom ? room.Load(initial, catalog, styles, out _) : null;
         }
 
         /// <summary>自由に飾る部屋に、手を付けたことがあるか。</summary>
-        public bool HasFreeRoom => File.Exists(PathOf(null));
+        public bool HasFreeRoom => KeeperOf(null).HasRoom;
 
         /// <summary>部屋を引き渡し、アルバムに残す。</summary>
         /// <param name="layout">引き渡す配置。</param>
@@ -119,6 +119,18 @@ namespace Heyaria.View
         {
             record = next;
             if (!keeper.Save(record)) SaveFailed?.Invoke();
+        }
+
+        // 保存できていない変更を、部屋を行き来しても失わないように使い回す
+        private RoomKeeper KeeperOf(ResidentRequest request)
+        {
+            var path = PathOf(request);
+            if (roomKeepers.TryGetValue(path, out var keeper)) return keeper;
+
+            keeper = new RoomKeeper(path);
+            keeper.Failed += () => SaveFailed?.Invoke();
+            roomKeepers.Add(path, keeper);
+            return keeper;
         }
 
         private string PathOf(ResidentRequest request) => Path.Combine(folder, request == null ? FreeRoomName : $"request-{request.Id}.json");

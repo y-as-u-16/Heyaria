@@ -58,8 +58,8 @@ namespace Heyaria.View.Tests
             }
         }
 
-        /// <summary>画面に出ている文。</summary>
-        public IReadOnlyList<string> ShownTexts() => Root.Query<Label>().ToList().Where(IsShown).Select(label => label.text).ToList();
+        /// <summary>画面に出ている文。改行を調整する印は除く。</summary>
+        public IReadOnlyList<string> ShownTexts() => Root.Query<Label>().ToList().Where(IsShown).Select(label => label.text.Replace("<nobr>", "").Replace("</nobr>", "")).ToList();
 
         public static bool IsShown(VisualElement element)
         {

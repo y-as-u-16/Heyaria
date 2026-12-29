@@ -108,6 +108,7 @@ namespace Heyaria.View.Tests
             yield return UiStage.WaitForLayout();
             Assert.That(stage.ShownTexts(), Is.SupersetOf(entry.Speech));
             Assert.That(stage.Root.Query(className: "page-notice").ToList(), Is.Empty);
+            AssertHasPicture(stage.Root.Q(className: "story-photo"));
 
             stage.Click("ほかの依頼を見る");
             Assert.That(stage.ShownTexts(), Does.Contain("自由に飾る").And.Not.Contain(entry.Speech[0]));
@@ -128,11 +129,20 @@ namespace Heyaria.View.Tests
             yield return UiStage.WaitForLayout();
             Assert.That(stage.Root.Query<Label>(className: "album-date").ToList().Select(label => label.text), Is.EqualTo(new[] { "2026/12/02", "2026/12/01" }));
 
+            foreach (var photo in stage.Root.Query(className: "album-photo").ToList()) AssertHasPicture(photo);
+
             UiStage.Click(stage.Root.Query(className: "album-card").ToList()[1]);
+            AssertHasPicture(stage.Root.Q(className: "story-photo"));
             Assert.That(stage.ShownTexts(), Is.SupersetOf(first.Speech).And.Contain("2026/12/01 に引き渡し"));
 
             UiStage.Click(CloseOf("story"));
             Assert.That(stage.ShownTexts(), Does.Contain("アルバム"), "閉じるとアルバムに戻る");
+        }
+
+        [Test]
+        public void 句読点は前の文字とつなぎ飾りの指定は読ませない()
+        {
+            Assert.That(UiParts.Prose("わあ、すごい！？ <b>大きい</b>。"), Is.EqualTo("わ<nobr>あ、</nobr>すご<nobr>い！？</nobr> ＜b>大きい＜/b<nobr>>。</nobr>"));
         }
 
         [UnityTest]
@@ -158,7 +168,14 @@ namespace Heyaria.View.Tests
             pages.ShowHandedOver(entry, false);
             yield return UiStage.WaitForLayout();
             AssertFits("story", phone);
+            var picture = stage.Root.Q(className: "story-photo").worldBound;
+            Assert.That(picture.width / picture.height, Is.EqualTo((float)PhotoCard.Size.x / PhotoCard.Size.y).Within(0.01f), "写真の端が切れる");
+            Assert.That(picture.xMin, Is.GreaterThanOrEqualTo(phone.Insets.x));
+            Assert.That(picture.xMax, Is.LessThanOrEqualTo(phone.Size.x - phone.Insets.z));
+            Assert.That(picture.height, Is.LessThan(phone.Size.y * 0.7f), "続きがあると分かるように、下のセリフを見せる");
         }
+
+        private static void AssertHasPicture(VisualElement element) => Assert.That(element.style.backgroundImage.value.texture, Is.Not.Null);
 
         private void AssertFits(string page, (Vector2Int Size, Vector4 Insets) phone)
         {
@@ -173,7 +190,7 @@ namespace Heyaria.View.Tests
             Assert.That(CloseOf(page).worldBound.yMin, Is.GreaterThanOrEqualTo(phone.Insets.w));
         }
 
-        private AlbumEntry HandOver(string date = "2026/12/28") => session.HandOver(SampleRoom.ReadyForHaru, date, null, out _);
+        private AlbumEntry HandOver(string date = "2026/12/28") => session.HandOver(SampleRoom.ReadyForHaru, date, PlaySessionTests.Jpg(), out _);
 
         private VisualElement CloseOf(string page) => stage.Root.Q(page).Q(className: "decor-close");
 

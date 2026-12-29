@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -12,7 +13,7 @@ namespace Heyaria.Rules
         /// <param name="text">一覧に出す文。</param>
         /// <param name="hint">どうすればかなうか。</param>
         /// <param name="isRequired">かなわないと引き渡せないか。</param>
-        /// <param name="conditions">すべて満たすとかなう条件。</param>
+        /// <param name="conditions">すべて満たすとかなう条件。2 つ以上なら、同じ家具についての条件にする。</param>
         /// <param name="thanks">かなえて引き渡したときのセリフ。置き方に合う、最初の 1 つを使う。</param>
         public Wish(string id, string text, string hint, bool isRequired, IEnumerable<Condition> conditions, SpeechLines thanks)
         {
@@ -38,10 +39,16 @@ namespace Heyaria.Rules
 
         public bool IsGranted(RoomLayout layout) => conditions.All(condition => condition.IsMet(layout));
 
-        /// <summary>まだ満たしていない条件の目印。すべて満たしていれば、最後の条件の目印。</summary>
+        /// <summary>すべての条件に合う床。無ければ、まだ満たしていない条件の床。</summary>
         public HintMarks MarksIn(RoomLayout layout)
         {
-            return (conditions.FirstOrDefault(condition => !condition.IsMet(layout)) ?? conditions[conditions.Count - 1]).MarksIn(layout);
+            var marks = conditions.Select(condition => condition.MarksIn(layout)).ToList();
+            if (marks.Count == 1) return marks[0];
+
+            var shared = marks.Skip(1).Aggregate<HintMarks, IEnumerable<GridPoint>>(marks[0].Cells, (cells, mark) => cells.Intersect(mark.Cells)).ToList();
+            if (marks.All(mark => !mark.IsToAvoid) && shared.Count > 0) return new HintMarks(shared);
+
+            return marks[Math.Max(0, conditions.ToList().FindIndex(condition => !condition.IsMet(layout)))];
         }
     }
 }

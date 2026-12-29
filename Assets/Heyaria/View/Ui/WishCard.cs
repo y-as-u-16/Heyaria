@@ -70,7 +70,7 @@ namespace Heyaria.View
             if (wish == null) return;
 
             hintTitle.text = wish.Text;
-            hintText.text = wish.Hint;
+            hintText.text = UiParts.Prose(wish.Hint);
             ShowHintTick();
         }
 

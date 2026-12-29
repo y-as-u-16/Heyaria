@@ -42,6 +42,18 @@ namespace Heyaria.Rules.Tests
             Assert.That(before.Album, Is.Empty);
         }
 
+        [Test]
+        public void 写真を残せずにやり直すと写真のある記録だけになる()
+        {
+            var failed = new AlbumEntry("haru", "ハルさん", "窓の部屋", "2026/12/29", null, new string[0], new string[0]);
+            var other = new AlbumEntry("mio", "ミオさん", "ヨガの部屋", "2026/12/29", null, new string[0], new string[0]);
+
+            var record = PlayRecord.Empty.Add(Entry).Add(failed).Add(other).Add(Entry);
+
+            Assert.That(record.Album, Is.EqualTo(new[] { Entry, other, Entry }));
+            Assert.That(PlayRecord.Empty.Add(Entry).Add(failed).Album, Is.EqualTo(new[] { Entry, failed }), "セリフは残す");
+        }
+
         [TestCase("")]
         [TestCase("{")]
         [TestCase("{\"album\":[]}")]

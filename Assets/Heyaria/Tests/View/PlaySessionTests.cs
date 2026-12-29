@@ -96,6 +96,27 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 保存できていない変更は別の部屋に移って戻っても失わず保存できるようになれば残る()
+        {
+            var session = Start(out var free);
+            var haru = session.SwitchTo(Haru, free, out _);
+            var blocker = Path.Combine(folder, "request-haru.json.new");
+            Directory.CreateDirectory(blocker);
+            LogAssert.Expect(LogType.Warning, new Regex("部屋を保存できませんでした"));
+            LogAssert.Expect(LogType.Warning, new Regex("部屋を保存できませんでした"));
+            var moved = haru.Move("bed-1", new GridPoint(2, 3));
+
+            session.SwitchTo(Sota, moved, out _);
+            Assert.That(session.Peek(Haru), Is.SameAs(moved));
+            Directory.Delete(blocker);
+            var back = session.SwitchTo(Haru, session.OpenCurrent(out _), out _);
+            Assert.That(back.Get("bed-1").Position, Is.EqualTo(new GridPoint(2, 3)));
+            session.SwitchTo(null, back, out _);
+
+            Assert.That(Start(out _).Peek(Haru).Get("bed-1").Position, Is.EqualTo(new GridPoint(2, 3)));
+        }
+
+        [Test]
         public void 引き渡すとセリフと写真がアルバムに残り部屋は続けて飾れる()
         {
             var session = Start(out var layout);
@@ -179,7 +200,7 @@ namespace Heyaria.View.Tests
 
         private static RoomLayout Initial => SampleRoom.Layout.WithStyle(SampleRoom.Styles[0]);
 
-        private static byte[] Jpg()
+        internal static byte[] Jpg()
         {
             var texture = new Texture2D(8, 10, TextureFormat.RGB24, false);
             var jpg = texture.EncodeToJPG();

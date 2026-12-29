@@ -277,6 +277,8 @@ namespace Heyaria.View
             if (isHandingOver || sharing.IsBusy) yield break;
 
             isHandingOver = true;
+            picker.Hide();
+            menu.Hide();
             controller.Rest();
             var layout = controller.Layout;
             var request = session.Current;
@@ -298,6 +300,7 @@ namespace Heyaria.View
         private void ChooseStyle()
         {
             controller.Deselect();
+            menu.Hide();
             picker.Show();
         }
 

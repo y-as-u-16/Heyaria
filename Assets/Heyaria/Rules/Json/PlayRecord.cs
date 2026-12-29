@@ -69,7 +69,12 @@ namespace Heyaria.Rules
 
         public PlayRecord Playing(string requestId) => new PlayRecord(requestId, Album);
 
-        public PlayRecord Add(AlbumEntry entry) => new PlayRecord(RequestId, Album.Append(entry));
+        /// <summary>引き渡しを足す。写真を残せたら、同じ日の同じ依頼の、写真を残せなかった記録は消す（やり直しで二重に並ばないようにする）。</summary>
+        public PlayRecord Add(AlbumEntry entry)
+        {
+            var kept = Album.Where(old => entry.Photo == null || old.Photo != null || old.RequestId != entry.RequestId || old.Date != entry.Date);
+            return new PlayRecord(RequestId, kept.Append(entry));
+        }
 
         public bool HasHandedOver(string requestId) => Album.Any(entry => entry.RequestId == requestId);
 
