@@ -39,6 +39,20 @@ namespace Heyaria.View.Tests
             }
         }
 
+        /// <summary>ハルさん、ソウタさん、ミオさんの順。</summary>
+        public static IReadOnlyList<ResidentRequest> Requests { get; } = new[] { "haru", "sota", "mio" }
+            .Select(id => RequestLoader.Load(TextAt($"Assets/Heyaria/Data/Requests/{id}.json"), Layout.Room, Catalog)).ToList();
+
+        /// <summary>ハルさんに引き渡せる配置。植物が無いので、できればの希望だけが残っている。</summary>
+        public static RoomLayout ReadyForHaru => Replace(Layout,
+            ("bed-1", 11, 4, Rotation.Deg270), ("sofa-1", 7, 9, Rotation.Deg180), ("table-1", 4, 1, Rotation.Deg0), ("fridge-1", 2, 2, Rotation.Deg180));
+
+        private static RoomLayout Replace(RoomLayout layout, params (string Id, int X, int Y, Rotation Rotation)[] spots)
+        {
+            var placements = spots.Select(spot => new PlacedFurniture(spot.Id, layout.Get(spot.Id).Furniture, new GridPoint(spot.X, spot.Y), spot.Rotation));
+            return new RoomLayout(layout.Room, placements);
+        }
+
         private static string TextAt(string path) => AssetDatabase.LoadAssetAtPath<TextAsset>(path).text;
     }
 }

@@ -34,7 +34,7 @@ namespace Heyaria.View
             {
                 if (File.Exists(path)) keptLayout = RoomSave.FromJson(File.ReadAllText(path), initial, catalog, styles);
             }
-            catch (Exception exception) when (exception is RoomDataException || IsFileError(exception))
+            catch (Exception exception) when (exception is RoomDataException || SafeFile.IsFileError(exception))
             {
                 Debug.LogWarning($"保存した部屋を読めませんでした: {exception.Message}");
                 isUnreadable = true;
@@ -52,10 +52,10 @@ namespace Heyaria.View
             keptLayout = layout;
             try
             {
-                Write(RoomSave.ToJson(layout));
+                SafeFile.Write(path, RoomSave.ToJson(layout));
                 isFailing = false;
             }
-            catch (Exception exception) when (IsFileError(exception))
+            catch (Exception exception) when (SafeFile.IsFileError(exception))
             {
                 Debug.LogWarning($"部屋を保存できませんでした: {exception.Message}");
                 if (isFailing) return;
@@ -64,16 +64,5 @@ namespace Heyaria.View
                 Failed?.Invoke();
             }
         }
-
-        /// <summary>書いている途中でアプリが終わっても前の保存が残るように、別のファイルに書いてから入れ替える。</summary>
-        private void Write(string json)
-        {
-            var draft = path + ".new";
-            File.WriteAllText(draft, json);
-            if (File.Exists(path)) File.Replace(draft, path, null);
-            else File.Move(draft, path);
-        }
-
-        private static bool IsFileError(Exception exception) => exception is IOException || exception is UnauthorizedAccessException;
     }
 }
