@@ -23,8 +23,11 @@ namespace Heyaria.View
         private AudioSource[] voices;
         private AudioSource music;
         private int nextVoice;
+        private bool hasStartedLoading;
         private bool isOtherAudioPlaying;
         private float nextOtherAudioCheck;
+
+        internal bool IsWaiting => !queue.IsEmpty;
 
         public static SoundPlayer Create(GameObject owner, SoundSet sounds, FeelSettings settings)
         {
@@ -46,12 +49,26 @@ namespace Heyaria.View
         {
             yield return null;
             yield return null;
+            Load();
+        }
+
+        internal void Load()
+        {
+            hasStartedLoading = true;
             foreach (SoundKind kind in System.Enum.GetValues(typeof(SoundKind))) sounds.Find(kind).LoadAudioData();
         }
 
+        internal static bool IsMusicWanted(FeelSettings settings, bool isOtherAudioPlaying) => settings.IsOn(Feel.Music) && !isOtherAudioPlaying;
+
         private void Update()
         {
-            foreach (var sound in queue.TakeDue(Time.unscaledTime, IsLoaded)) Sound(sound);
+            if (!hasStartedLoading) return;
+
+            if (!queue.IsEmpty)
+            {
+                foreach (var sound in queue.TakeDue(Time.unscaledTime, IsLoaded)) Sound(sound);
+            }
+
             FollowMusic();
         }
 
@@ -88,7 +105,7 @@ namespace Heyaria.View
                 isOtherAudioPlaying = IsOtherAudioPlaying();
             }
 
-            var isWanted = settings.IsOn(Feel.Music) && !isOtherAudioPlaying;
+            var isWanted = IsMusicWanted(settings, isOtherAudioPlaying);
             if (isWanted && !music.isPlaying && !TryStartMusic()) return;
 
             music.volume = Mathf.MoveTowards(music.volume, isWanted ? MusicVolume : 0f, MusicVolume / FadeSeconds * Time.unscaledDeltaTime);

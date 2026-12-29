@@ -51,14 +51,15 @@ namespace Heyaria.View
         /// <summary>毎フレーム呼んでよい。</summary>
         /// <param name="layout">今の配置。</param>
         /// <param name="isDragging">家具を動かしている途中か。通り過ぎただけの場所では知らせない。</param>
-        public void Follow(RoomLayout layout, bool isDragging)
+        /// <param name="hasProblems">赤い所があるか。重ねて置いても希望の条件は満たせるので、直すまで祝わない。</param>
+        public void Follow(RoomLayout layout, bool isDragging, bool hasProblems)
         {
             if (request == null) return;
 
             if (!ReferenceEquals(layout, shownLayout) || card.OpenWish != shownWish) Check(layout);
             if (isDragging) return;
 
-            CelebrateNewlyGranted();
+            if (!hasProblems) CelebrateNewlyGranted();
             if (wasReady == IsReady) return;
 
             wasReady = IsReady;

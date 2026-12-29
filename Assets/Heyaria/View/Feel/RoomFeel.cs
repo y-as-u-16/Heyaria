@@ -29,7 +29,14 @@ namespace Heyaria.View
             this.settings = settings;
         }
 
-        public void Listen(RoomController controller)
+        public void Listen(RoomController controller, RequestGuide guide, RoomMenu menu)
+        {
+            Listen(controller);
+            guide.WishGranted += GrantWish;
+            menu.FeelSwitched += Sample;
+        }
+
+        internal void Listen(RoomController controller)
         {
             controller.Lifted += item => Play(SoundKind.Lift, PitchOf(item.Furniture));
             controller.PutDown += item =>
@@ -42,7 +49,7 @@ namespace Heyaria.View
             controller.AddRefused += Refuse;
         }
 
-        public void GrantWish()
+        internal void GrantWish()
         {
             Play(SoundKind.Wish, 1f, WishDelay);
             Play(HapticKind.Wish);
@@ -57,7 +64,7 @@ namespace Heyaria.View
         public void ReceiveGifts(GiftArrival arrival) => ReceiveGifts(arrival, GiftDelay);
 
         /// <summary>入れ直した音か振動を、試しに出す。</summary>
-        public void Sample(Feel feel)
+        internal void Sample(Feel feel)
         {
             if (feel == Feel.Sound) Play(SoundKind.PlaceWood);
             if (feel == Feel.Haptics) Play(HapticKind.Place);

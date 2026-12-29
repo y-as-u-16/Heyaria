@@ -1,8 +1,10 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Heyaria.Rules;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using static Heyaria.View.Tests.ViewTestRooms;
 
 namespace Heyaria.View.Tests
@@ -138,6 +140,39 @@ namespace Heyaria.View.Tests
             Assert.That(played.Taps, Is.Empty);
         }
 
+        [UnityTest]
+        public IEnumerator 部屋と希望とメニューの出来事がすべて届く()
+        {
+            using var stage = new UiStage();
+            var room = new GameObject("Room");
+            var guide = new RequestGuide(stage.Root, null, null, room.transform);
+            try
+            {
+                var menu = new RoomMenu(stage.Root, settings);
+                controller = new RoomController(Layout(), Portrait);
+                feel.Listen(controller, guide, menu);
+
+                controller.AddAccessory(Plant, Plant.Limit);
+                Assert.That(played.Sounds, Is.EqualTo(new[] { SoundKind.PlaceWood }));
+
+                guide.Show(SampleRoom.Requests[0], SampleRoom.Layout);
+                guide.Follow(SampleRoom.ReadyForHaru, false, false);
+                Assert.That(played.Sounds.Last(), Is.EqualTo(SoundKind.Wish));
+
+                played.Clear();
+                settings.Set(Feel.Sound, false);
+                menu.Show();
+                yield return UiStage.WaitForLayout();
+                UiStage.Click(UnityEngine.UIElements.UQueryExtensions.Q(stage.Root, className: "menu-switch"));
+                Assert.That(played.Sounds, Is.EqualTo(new[] { SoundKind.PlaceWood }), "入れ直した音を試しに出す");
+            }
+            finally
+            {
+                guide.Dispose();
+                Object.DestroyImmediate(room);
+            }
+        }
+
         [Test]
         public void 大きい家具ほど低い音で置かれる()
         {
@@ -169,7 +204,7 @@ namespace Heyaria.View.Tests
             feel.HandOver(new GiftArrival(new[] { mio }, new[] { aoi }));
 
             Assert.That(played.Sounds, Is.EqualTo(new[] { SoundKind.HandOver, SoundKind.Gift, SoundKind.Opened }));
-            Assert.That(played.Delays, Is.Ordered);
+            Assert.That(played.Delays[1] - played.Delays[0], Is.GreaterThan(1f), "引き渡しの音に重ねない");
             Assert.That(played.Delays[2] - played.Delays[1], Is.GreaterThan(0.5f));
         }
 

@@ -17,14 +17,14 @@ static UIImpactFeedbackGenerator* HeyariaGeneratorOf(BOOL isCrisp)
 extern "C" void HeyariaTap(int isCrisp, float strength, float delay)
 {
     UIImpactFeedbackGenerator* generator = HeyariaGeneratorOf(isCrisp != 0);
-    // 先に起こしておかないと、最初の振動が音より遅れる
-    [generator prepare];
     if (delay <= 0)
     {
         [generator impactOccurredWithIntensity: strength];
         return;
     }
 
+    // 待つ間に起こしておくと、音とずれにくい
+    [generator prepare];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         [generator impactOccurredWithIntensity: strength];
     });

@@ -137,10 +137,10 @@ namespace Heyaria.View.Tests
             var items = stage.Root.Query(className: "menu-item").ToList();
             Assert.That(items, Has.Count.EqualTo(6));
             Assert.That(items.Select(item => item.worldBound.yMax), Is.All.LessThanOrEqualTo(sheet.yMax));
-            Assert.That(items.Select(item => item.worldBound.height), Is.All.GreaterThanOrEqualTo(39.5f));
+            Assert.That(items.Select(item => item.worldBound.height), Is.All.GreaterThanOrEqualTo(47f), "iPhone 17 Pro で 44pt になる高さ");
             Assert.That(Switches(), Has.Length.EqualTo(3));
             Assert.That(Switches().Select(each => each.worldBound.yMax), Is.All.LessThanOrEqualTo(sheet.yMax));
-            Assert.That(Switches().Select(each => each.worldBound.height), Is.All.GreaterThanOrEqualTo(39.5f));
+            Assert.That(Switches().Select(each => each.worldBound.height), Is.All.GreaterThanOrEqualTo(47f));
             foreach (var label in stage.Root.Q(className: "menu").Query<Label>().ToList()) AssertFits(label);
         }
     }

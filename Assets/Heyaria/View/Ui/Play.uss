@@ -280,9 +280,9 @@
 
 .wishes .wish:active {
     background-color: rgb(241, 237, 231);
+    transition-duration: 0s;
 }
 
-/* 希望がかなったときに、すっと明るくなって、ゆっくり戻る */
 .wishes .wish.just-granted {
     background-color: rgb(250, 230, 178);
     transition-duration: 0.12s;
@@ -350,7 +350,6 @@
 }
 
 .landscape .decor-button.menu-item {
-    height: 44px;
     font-size: 12px;
 }
 

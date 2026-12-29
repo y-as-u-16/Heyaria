@@ -28,6 +28,8 @@ namespace Heyaria.View
             goalIds = new HashSet<string>();
         }
 
+        public bool IsEmpty => furnitureIds.Count == 0 && goalIds.Count == 0;
+
         /// <summary>何かと重なっているか、通り道をふさいでいる。</summary>
         public bool HasFurniture(string placementId) => furnitureIds.Contains(placementId);
 

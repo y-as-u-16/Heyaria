@@ -16,6 +16,8 @@ namespace Heyaria.View
         private readonly List<QueuedSound> waiting = new List<QueuedSound>();
         private readonly Dictionary<SoundKind, float> lastTimes = new Dictionary<SoundKind, float>();
 
+        public bool IsEmpty => waiting.Count == 0;
+
         /// <param name="kind">鳴らす音。</param>
         /// <param name="pitch">音の高さ。</param>
         /// <param name="time">鳴らす時刻（秒）。</param>
@@ -31,8 +33,6 @@ namespace Heyaria.View
         /// <param name="isReady">鳴らせるか。まだなら、しばらく待たせる。</param>
         public IReadOnlyList<QueuedSound> TakeDue(float now, Func<SoundKind, bool> isReady)
         {
-            if (waiting.Count == 0) return Array.Empty<QueuedSound>();
-
             waiting.RemoveAll(sound => now - sound.Time > Patience);
             var due = waiting.Where(sound => sound.Time <= now && isReady(sound.Kind)).ToList();
             waiting.RemoveAll(due.Contains);

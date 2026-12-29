@@ -48,11 +48,11 @@ namespace Heyaria.View.Tests
             Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false }));
             Assert.That(Title(), Does.EndWith("0 / 3"));
 
-            guide.Follow(SampleRoom.ReadyForHaru, false);
+            guide.Follow(SampleRoom.ReadyForHaru, false, false);
             Assert.That(Ticks(), Is.EqualTo(new[] { true, true, false }));
             Assert.That(Title(), Does.EndWith("2 / 3"));
 
-            guide.Follow(SampleRoom.Layout, false);
+            guide.Follow(SampleRoom.Layout, false, false);
             Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false }));
         }
 
@@ -61,44 +61,55 @@ namespace Heyaria.View.Tests
         {
             var ready = SampleRoom.ReadyForHaru;
 
-            guide.Follow(ready, true);
+            guide.Follow(ready, true, false);
             Assert.That(guide.IsReady, Is.True);
             Assert.That(readyCount, Is.Zero, "動かしている途中では知らせない");
 
-            guide.Follow(ready, false);
-            guide.Follow(ready, false);
+            guide.Follow(ready, false, false);
+            guide.Follow(ready, false, false);
             Assert.That(readyCount, Is.EqualTo(1));
 
-            guide.Follow(SampleRoom.Layout, false);
+            guide.Follow(SampleRoom.Layout, false, false);
             Assert.That(guide.IsReady, Is.False, "崩すと引き渡せない");
-            guide.Follow(ready, false);
+            guide.Follow(ready, false, false);
             Assert.That(readyCount, Is.EqualTo(2));
         }
 
         [Test]
         public void 希望がかなうと指を離したときに一度だけ知らせて行を光らせる()
         {
-            guide.Follow(SampleRoom.ReadyForHaru, true);
+            guide.Follow(SampleRoom.ReadyForHaru, true, false);
             Assert.That(grantedCount, Is.Zero, "通り過ぎただけでは知らせない");
             Assert.That(Flashing(), Is.EqualTo(new[] { false, false, false }));
 
-            guide.Follow(SampleRoom.ReadyForHaru, false);
-            guide.Follow(SampleRoom.ReadyForHaru, false);
+            guide.Follow(SampleRoom.ReadyForHaru, false, false);
+            guide.Follow(SampleRoom.ReadyForHaru, false, false);
             Assert.That(grantedCount, Is.EqualTo(1), "2 つ同時にかなっても、知らせは 1 回");
             Assert.That(Flashing(), Is.EqualTo(new[] { true, true, false }));
 
-            guide.Follow(SampleRoom.Layout, false);
+            guide.Follow(SampleRoom.Layout, false, false);
             Assert.That(grantedCount, Is.EqualTo(1), "崩したときは知らせない");
-            guide.Follow(SampleRoom.ReadyForHaru, false);
+            guide.Follow(SampleRoom.ReadyForHaru, false, false);
             Assert.That(grantedCount, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void 赤い所があるうちは希望がかなっても知らせず直したときに知らせる()
+        {
+            guide.Follow(SampleRoom.ReadyForHaru, false, true);
+            Assert.That(grantedCount, Is.Zero);
+            Assert.That(Flashing(), Is.EqualTo(new[] { false, false, false }));
+
+            guide.Follow(SampleRoom.ReadyForHaru, false, false);
+            Assert.That(grantedCount, Is.EqualTo(1));
         }
 
         [Test]
         public void かなったまま別の家具を動かしても知らせない()
         {
-            guide.Follow(SampleRoom.ReadyForHaru, false);
+            guide.Follow(SampleRoom.ReadyForHaru, false, false);
 
-            guide.Follow(SampleRoom.ReadyForHaru.WithStyle(SampleRoom.Styles[1]), false);
+            guide.Follow(SampleRoom.ReadyForHaru.WithStyle(SampleRoom.Styles[1]), false, false);
 
             Assert.That(grantedCount, Is.EqualTo(1));
         }
@@ -107,7 +118,7 @@ namespace Heyaria.View.Tests
         public IEnumerator ヒントを見ている希望がかなうとヒントも光り少しで消える()
         {
             UiStage.Click(Rows()[0]);
-            guide.Follow(SampleRoom.ReadyForHaru, false);
+            guide.Follow(SampleRoom.ReadyForHaru, false, false);
             Assert.That(stage.Root.Query(className: "just-granted").ToList().Any(UiStage.IsShown), Is.True);
 
             var until = Time.realtimeSinceStartup + 3f;
@@ -121,7 +132,7 @@ namespace Heyaria.View.Tests
             var ready = SampleRoom.ReadyForHaru;
 
             guide.Show(Haru, ready);
-            guide.Follow(ready, false);
+            guide.Follow(ready, false, false);
 
             Assert.That(guide.IsReady, Is.True);
             Assert.That(readyCount, Is.Zero);
@@ -134,7 +145,7 @@ namespace Heyaria.View.Tests
             Assert.That(guide.WhatIsLeft(SampleRoom.Layout), Does.Contain(Haru.Wishes[0].Text));
 
             var blocked = SampleRoom.ReadyForHaru.Move("fridge-1", new GridPoint(2, 12));
-            guide.Follow(blocked, false);
+            guide.Follow(blocked, false, false);
             Assert.That(guide.IsReady, Is.False);
             Assert.That(guide.WhatIsLeft(blocked), Does.Contain("赤く"));
         }
@@ -145,13 +156,13 @@ namespace Heyaria.View.Tests
             Assert.That(ShownTiles(), Is.Zero);
 
             UiStage.Click(Rows()[1]);
-            guide.Follow(SampleRoom.Layout, false);
+            guide.Follow(SampleRoom.Layout, false, false);
             yield return UiStage.WaitForLayout();
             Assert.That(stage.ShownTexts(), Does.Contain(Haru.Wishes[1].Hint));
             Assert.That(ShownTiles(), Is.EqualTo(Haru.Wishes[1].MarksIn(SampleRoom.Layout).Cells.Count).And.GreaterThan(0));
 
             stage.Click("希望の一覧にもどる");
-            guide.Follow(SampleRoom.Layout, false);
+            guide.Follow(SampleRoom.Layout, false, false);
             Assert.That(stage.ShownTexts(), Does.Not.Contain(Haru.Wishes[1].Hint));
             Assert.That(ShownTiles(), Is.Zero);
         }
@@ -160,10 +171,10 @@ namespace Heyaria.View.Tests
         public void 自由に飾る部屋では希望も目印も出さない()
         {
             UiStage.Click(Rows()[0]);
-            guide.Follow(SampleRoom.Layout, false);
+            guide.Follow(SampleRoom.Layout, false, false);
 
             guide.Show(null, SampleRoom.ReadyForHaru);
-            guide.Follow(SampleRoom.ReadyForHaru, false);
+            guide.Follow(SampleRoom.ReadyForHaru, false, false);
 
             Assert.That(UiStage.IsShown(stage.Root.Q(className: "wishes")), Is.False);
             Assert.That(ShownTiles(), Is.Zero);

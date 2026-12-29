@@ -35,6 +35,15 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 同じ音でも少し間を空ければまた鳴る()
+        {
+            queue.Add(SoundKind.PlaceWood, 1f, 1f);
+            queue.Add(SoundKind.PlaceWood, 1f, 1.2f);
+
+            Assert.That(Due(1.2f), Has.Length.EqualTo(2));
+        }
+
+        [Test]
         public void 響きの長い音は前の音から間を空ける()
         {
             queue.Add(SoundKind.Wish, 1f, 1f);

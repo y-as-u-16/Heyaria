@@ -156,7 +156,6 @@ namespace Heyaria.View
             furniture = new FurnitureViews(layout, builder, transform);
             controller.TurnRefused += furniture.Shake;
             feel = new RoomFeel(SoundPlayer.Create(gameObject, sounds, feelSettings), new DeviceHaptics(), feelSettings);
-            feel.Listen(controller);
             viewCamera.fieldOfView = OrbitCamera.FieldOfView;
         }
 
@@ -210,8 +209,8 @@ namespace Heyaria.View
             ShowStyle();
             guide = new RequestGuide(bar.WishArea, cube, shadowMaterial, transform);
             guide.BecameReady += () => Tell("必ずの希望がそろいました。「引き渡す」を押せます");
-            guide.WishGranted += feel.GrantWish;
             BuildMenu();
+            feel.Listen(controller, guide, menu);
             pages = new PlayPages(document.rootVisualElement, session);
             pages.RoomPicked += OpenRoom;
             BuildLicenses();
@@ -222,7 +221,6 @@ namespace Heyaria.View
         private void BuildMenu()
         {
             menu = new RoomMenu(document.rootVisualElement, feelSettings);
-            menu.FeelSwitched += feel.Sample;
             menu.RequestsRequested += () => pages.ShowHome(true);
             menu.AlbumRequested += () => pages.ShowAlbum();
             menu.StylesRequested += ChooseStyle;
@@ -516,7 +514,7 @@ namespace Heyaria.View
                 }
             }
 
-            guide.Follow(controller.Layout, controller.DraggedId != null);
+            guide.Follow(controller.Layout, controller.DraggedId != null, !controller.Problems.IsEmpty);
             bar.ShowReady(guide.IsReady);
 
             if (ReferenceEquals(shownProblems, controller.Problems)) return;
