@@ -266,10 +266,10 @@ node design/sounds/make.mjs
 
 Unity 本体に入っているソフトの表示は、次のように決めています（2026-12-30 に 6000.7.1f1 で確認）。
 
-- **Unity 本体の部品**: 載せる。Unity が版ごとに出している一覧「Third Party Notices」の `Player-iOS-IL2CPP-<版>.pdf`（[リリースのページ](https://unity.com/releases/editor/whats-new/6000.7.1f1)の下のほう、[説明](https://support.unity.com/hc/en-us/articles/17460811610772-What-is-a-Third-Party-Notice-TPN-file)）を、改行だけ直して全文写す。飾りの線は除く
-- **PhysX と FMOD**: 載せない。本体に名前は見えるが、上の一覧には商用の部品としても載っていない。Unity が別の契約で使っているとみられる（推測。Unity には確かめていない）
+- **Unity 本体の部品**: 載せる。Unity が版ごとに出している一覧「Third Party Notices」の `Player-iOS-IL2CPP-<版>.pdf`（[リリースのページ](https://unity.com/releases/editor/whats-new/6000.7.1f1)の下のほう、[説明](https://support.unity.com/hc/en-us/articles/17460811610772-What-is-a-Third-Party-Notice-TPN-file)）の、部品の一覧とライセンス文を写す。前置き・ページの頭書きと脚注・飾りの線は除き、改行は段落に合わせて直す。見出しの形は今のものにそろえ、`LicenseNoticeTests` の件数も直す。見出しの版は、中身を写し終えてから変える
+- **PhysX と FMOD**: 載せない。本体に名前は見えるが（NvCloth・Enlighten・Umbra も同じ）、上の一覧には商用の部品としても載っていない。Unity が別の契約で使っているとみられる（推測。Unity には確かめていない）
 - **組み込みシェーダー**: 載せる。ソースの冒頭に Unity の著作権と MIT ライセンスとある
-- **Burst**: Unity のパッケージとして著作権の 1 行を載せる。Burst が作るコードに混ざる LLVM と SLEEF は、どちらのライセンスも、機械語の形で配るときの表示を求めていない
-- **`Color.hlsl`**: ACES の近似式の出典 [BakingLab](https://github.com/TheRealMJP/BakingLab) は MIT なので載せる。ほかの出典は短い計算式の参考で、ページにライセンスの記載が無いため載せない
+- **Burst**: Unity のパッケージとして著作権の 1 行を載せる。Burst が作るコードには SLEEF と、おそらく LLVM の一部が混ざる。LLVM の古いライセンス（NCSA）は機械語で配るときも表示を求めるので載せる。SLEEF（Boost）と LLVM の今のライセンスは、機械語なら求めない
+- **`Color.hlsl`**: ACES の近似式の出典 [BakingLab](https://github.com/TheRealMJP/BakingLab) は MIT なので載せる。ほかの出典は短い計算式の参考なので載せない（sRGB の近似と AMD のトーンマップは、ページにライセンスの記載が無いことを確かめた。残りは開いていない）
 - **`NormalReconstruction.hlsl`**: 載せない。デカールだけが使うコードで、このアプリには入らない。デカールを使うときは確かめ直す
-- **`LensFlareCommon.hlsl`**: 出典の Shadertoy のページを開けず、条件を確かめられない。使っていない機能なので、`Mobile_RPAsset` の「Data Driven Lens Flare」を切って、アプリに入らないようにしている
+- **`LensFlareCommon.hlsl`**: 出典の Shadertoy のページを開けず、条件を確かめられない。使っていない機能なので、`Mobile_RPAsset` と `PC_RPAsset` の「Data Driven Lens Flare」を切って、アプリに入らないようにしている（ビルドのログで、残る種類が 0 になることを確かめた）
