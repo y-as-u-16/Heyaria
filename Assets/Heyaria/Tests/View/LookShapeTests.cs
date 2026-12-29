@@ -170,16 +170,28 @@ namespace Heyaria.View.Tests
                 var (points, patterns) = (made.vertices, made.uv);
 
                 Assert.That(made.bounds.max.y, Is.EqualTo(lamp.Center.y).Within(Tolerance));
-                Assert.That(made.bounds.min.y, Is.EqualTo(lamp.Center.y - EyeLevelLamp.Thickness).Within(Tolerance));
+                Assert.That(made.bounds.min.y, Is.EqualTo(lamp.Center.y - lamp.Thickness).Within(Tolerance));
                 Assert.That(made.bounds.size.x, Is.EqualTo(lamp.Radius * 2f).Within(Tolerance));
                 Assert.That(FacesAgainstNormals(made), Is.Zero);
-                Assert.That(points.Where((_, i) => patterns[i].y < Tolerance).Select(p => Vector3.Distance(p, lamp.Center + Vector3.down * EyeLevelLamp.Thickness)), Is.All.LessThan(Tolerance));
+                Assert.That(points.Where((_, i) => patterns[i].y < Tolerance).Select(p => Vector3.Distance(p, lamp.Center + Vector3.down * lamp.Thickness)), Is.All.LessThan(Tolerance));
                 Assert.That(points.Where((_, i) => patterns[i].y > 1f - Tolerance).Select(p => p.y), Is.All.EqualTo(lamp.Center.y).Within(Tolerance));
 
                 float ReachOf(Vector3 point) => new Vector2(point.x - lamp.Center.x, point.z - lamp.Center.z).magnitude;
                 Assert.That(points.Where(p => ReachOf(p) > lamp.Radius - Tolerance).Select(p => p.y), Is.All.EqualTo(lamp.Center.y).Within(Tolerance), "側面が垂直だと角ばって見える");
                 Assert.That(points.Where(p => p.y < made.bounds.min.y + Tolerance).Select(ReachOf), Is.All.LessThan(lamp.Radius / 2f), "底が平らだと角ばって見える");
             }
+        }
+
+        [Test]
+        public void 天井の照明は部屋より十分に小さく大きさが違っても光の量は変わらない()
+        {
+            foreach (var lamp in EyeLevelLamp.All)
+            {
+                Assert.That(lamp.Radius * 2f, Is.LessThan(EyeLevelMeshes.CeilingHeight / 4f), "大きすぎると部屋が小さく見える");
+                Assert.That(lamp.Boost * lamp.Radius * lamp.Radius, Is.EqualTo(lamp.Radius > 0.3f ? 0.56f : 0.32f).Within(Tolerance));
+            }
+
+            Assert.That(EyeLevelLamp.All.Count(lamp => lamp.Radius > 0.3f), Is.EqualTo(3), "寝室・リビング・ダイニング");
         }
 
         [TestCaseSource(nameof(StyleIds))]

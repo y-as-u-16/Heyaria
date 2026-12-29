@@ -122,6 +122,7 @@ dotnet test dotnet/Heyaria.Rules.Tests
 
 - 雰囲気ごとの材質・光・家具の形: `Assets/Heyaria/Editor/Look` の `NordicStyle.cs` と `NordicFurniture.cs`、`HotelStyle.cs` と `HotelFurniture.cs`、`ClassicStyle.cs` と `ClassicFurniture.cs`
 - 使えるテクスチャ: 同じ場所の `LookPattern.cs`
+- ベッドに掛けて縁から垂らす布の形: 同じ場所の `DrapedCloth.cs`
 - 選べる色: `Assets/Heyaria/Data/furniture.json`（作り直さなくてよい）
 - 画面のパネルとボタン、書き出す画像の文字: `Assets/Heyaria/View/Ui`（大きさや色は `Heyaria.tss`、ライセンスの画面は `Licenses.uss`）
 - 光の計算の細かさ: `Assets/Heyaria/Editor/Look/RoomBaker.cs`
@@ -136,7 +137,7 @@ dotnet test dotnet/Heyaria.Rules.Tests
 
 1. `Data/Styles` に `<id>.json` を書く。ファイル名は中の `id` と同じにする
 2. `NordicStyle.cs` にならって仕上げ・光・家具・人の目線の仕上げ（`EyeLevelFinish`）を書き、`LookStyle.cs` の `All()` に足す。先頭が、初めて遊ぶときの雰囲気になる
-3. テクスチャを足すなら、`Look/Textures` に `<名前>_diff.jpg` と `<名前>_nor_gl.jpg` を置き、`LookPattern.cs` に書く。近くで見る床とテーブルの色は、名前に `floor`・`parquet`・`_table_` のどれかが入っていると細かいまま使う。環境光を替えるなら `<名前>.exr` を置き、`RoomLight` の `Sky` に名前を書く
+3. テクスチャを足すなら、`Look/Textures` に `<名前>_diff.jpg` と `<名前>_nor_gl.jpg` を置き、`LookPattern.cs` に書く。近くで見る床とテーブルの色は、名前に `floor`・`parquet`・`_table_` のどれかが入っていると細かいまま使う。織り目を見せる布の凹凸は、`_linen_` を入れる。環境光を替えるなら `<名前>.exr` を置き、`RoomLight` の `Sky` に名前を書く
 4. 既製の家具の形を使うなら、`Look/Models` に `.obj` を置く。色替えで変える所と変えない所を `g <名前>` で分け、正面を Z の正の向きにする。三角形は 1 つの家具で 1 万まで（テストで確かめる）
 5. 同じメニューを実行する。途中で失敗したら、もう一度最後まで実行する（途中の光が混ざるため）
 

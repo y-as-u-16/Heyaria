@@ -12,6 +12,7 @@ namespace Heyaria.Editor
         public const float WallSize = 7.5f;
 
         private const float ClothSize = 1.6f;
+        private const float LinenSize = 0.9f;
         private const float WoodSize = 4.5f;
 
         public static readonly LookPattern Plain = new LookPattern(null, Color.white, 1f);
@@ -23,6 +24,9 @@ namespace Heyaria.Editor
         public static readonly LookPattern BlackOak = new LookPattern("black_oak_veneer", new Color32(0x6B, 0x61, 0x56, 0xFF), WoodSize);
         public static readonly LookPattern WoodFloor = new LookPattern("wood_floor", new Color32(0x7F, 0x5F, 0x42, 0xFF), FloorSize);
         public static readonly LookPattern HerringboneParquet = new LookPattern("herringbone_parquet", new Color32(0x92, 0x70, 0x4D, 0xFF), FloorSize);
+
+        /// <summary>近くで織り目が見える、寝具などの平織りの布。自作の絵。</summary>
+        public static readonly LookPattern BedLinen = new LookPattern("bed_linen", new Color32(0xD8, 0xD4, 0xCE, 0xFF), LinenSize);
 
         /// <summary>葉脈のある葉 1 枚。自作の絵。</summary>
         public static readonly LookPattern BroadLeaf = new LookPattern("broad_leaf", new Color32(0x62, 0x87, 0x4C, 0xFF), 1f);

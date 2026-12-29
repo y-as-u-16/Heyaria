@@ -146,6 +146,9 @@ namespace Heyaria.Editor
             return texture != null ? texture : throw new FileNotFoundException("テクスチャがありません", path);
         }
 
+        /// <summary>織り目は、色よりも凹凸で見える。</summary>
+        private static bool IsWoven(string path) => path.Contains("_linen_");
+
         private static bool IsSeenClose(string path) => path.Contains("floor") || path.Contains("parquet") || path.Contains("_table_");
 
         private static void ImportTexture(string path)
@@ -157,7 +160,7 @@ namespace Heyaria.Editor
             importer.sRGBTexture = !isNormal;
             importer.mipmapEnabled = true;
             importer.anisoLevel = 4;
-            importer.maxTextureSize = IsSeenClose(path) && !isNormal ? LargeTexture : SmallTexture;
+            importer.maxTextureSize = (isNormal ? IsWoven(path) : IsSeenClose(path)) ? LargeTexture : SmallTexture;
             importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
             {
                 name = "iOS",

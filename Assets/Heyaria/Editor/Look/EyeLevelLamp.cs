@@ -6,25 +6,25 @@ namespace Heyaria.Editor
     /// <summary>天井に付ける、縁の丸い照明。</summary>
     internal readonly struct EyeLevelLamp
     {
-        public const float Thickness = 0.22f;
-
-        private const int Sides = 48;
-        private const int Rings = 9;
+        private const int Sides = 36;
+        private const int Rings = 7;
 
         // 2 で楕円、大きくするほど平たい円盤に近づく
         private const float Fullness = 2.7f;
 
-        private const float LargeRadius = 0.75f;
-        private const float SmallRadius = 0.4f;
+        private const float Flatness = 0.36f;
+        private const float LargeRadius = 0.38f;
+        private const float SmallRadius = 0.23f;
 
-        // 光る面が小さいと同じ強さでは暗いので、小さい照明ほど強くする
-        private const float SmallBoost = 2f;
+        // 光る面の広さで割って強さにするので、照明の大きさを変えても部屋の明るさは変わらない
+        private const float LargeOutput = 0.56f;
+        private const float SmallOutput = 0.32f;
 
         private EyeLevelLamp(float x, float y, bool isLarge)
         {
             Center = new Vector3(x, EyeLevelMeshes.CeilingHeight, -y);
             Radius = isLarge ? LargeRadius : SmallRadius;
-            Boost = isLarge ? 1f : SmallBoost;
+            Boost = (isLarge ? LargeOutput : SmallOutput) / (Radius * Radius);
         }
 
         /// <summary>1ldk-a の照明。寝室、リビング、ダイニング、廊下、玄関の順。</summary>
@@ -41,6 +41,9 @@ namespace Heyaria.Editor
         public Vector3 Center { get; }
 
         public float Radius { get; }
+
+        /// <summary>天井から下へ出る厚み。</summary>
+        public float Thickness => Radius * Flatness;
 
         /// <summary>光の強さに掛ける倍率。</summary>
         public float Boost { get; }
