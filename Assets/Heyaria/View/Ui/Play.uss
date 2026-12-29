@@ -193,7 +193,7 @@
 
 .locked .home-name,
 .locked .home-text {
-    color: rgb(150, 142, 133);
+    color: rgb(110, 101, 92);
 }
 
 .home-lock {
@@ -344,4 +344,6 @@
 .landscape .decor-button.menu-item {
     flex: 1 1 100%;
     height: 40px;
+    margin-top: 2px;
+    margin-bottom: 2px;
 }

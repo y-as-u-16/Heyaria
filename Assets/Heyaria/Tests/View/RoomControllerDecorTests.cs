@@ -123,6 +123,17 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 家具の上限より少なくしか持っていなければその数まで足せる()
+        {
+            Start();
+            Assert.That(controller.AddAccessory(Plant, 0), Is.EqualTo(AddOutcome.LimitReached));
+            Assert.That(controller.AddAccessory(Plant, 1), Is.EqualTo(AddOutcome.Added));
+
+            Assert.That(controller.AddAccessory(Plant, 1), Is.EqualTo(AddOutcome.LimitReached));
+            Assert.That(controller.Layout.Placements.Count, Is.EqualTo(1));
+        }
+
+        [Test]
         public void 置ける場所が無いと断って配置は変わらない()
         {
             controller = new RoomController(Layout(new[] { "####", "#..#", "####" }, new GridPoint(2, 1)), Portrait);

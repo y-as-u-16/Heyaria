@@ -80,7 +80,7 @@
 /* 幅は、入りきらないときに次のカードの端が見えて、横に送れると分かる大きさ */
 .decor-card {
     flex: 1 0 auto;
-    min-width: 72px;
+    min-width: 66px;
     align-items: center;
     margin: 3px;
     padding: 8px 0;

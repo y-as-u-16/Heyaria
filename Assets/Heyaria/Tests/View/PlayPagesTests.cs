@@ -223,6 +223,7 @@ namespace Heyaria.View.Tests
             pages.ShowHandedOver(entry, false);
             yield return UiStage.WaitForLayout();
             AssertFits("story", phone);
+            Assert.That(stage.Root.Q("story").Q(className: "news-gift").worldBound.yMax, Is.LessThanOrEqualTo(phone.Size.y - phone.Insets.y), "一度しか出ないお礼は、送らなくても見える所に出す");
             var picture = stage.Root.Q(className: "story-photo").worldBound;
             Assert.That(picture.width / picture.height, Is.EqualTo((float)PhotoCard.Size.x / PhotoCard.Size.y).Within(0.01f), "写真の端が切れる");
             Assert.That(picture.xMin, Is.GreaterThanOrEqualTo(phone.Insets.x));
