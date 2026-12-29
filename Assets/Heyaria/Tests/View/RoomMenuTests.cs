@@ -58,7 +58,9 @@ namespace Heyaria.View.Tests
             Assert.That(stage.ShownTexts(), Is.Empty);
 
             menu.Show();
+            yield return UiStage.WaitForLayout();
             stage.Click("最初に戻す");
+            yield return UiStage.WaitForLayout();
             stage.Click("戻す");
             Assert.That(requested, Is.EqualTo(new[] { "最初に戻す" }));
             Assert.That(stage.ShownTexts(), Is.Empty);

@@ -110,6 +110,9 @@ namespace Heyaria.View.Tests
             Assert.That(stage.Root.Query(className: "page-notice").ToList(), Is.Empty);
             AssertHasPicture(stage.Root.Q(className: "story-photo"));
 
+            var body = stage.Root.Q("story").Q<ScrollView>();
+            body.ScrollTo(body.Query<Label>(className: "decor-button").ToList().First());
+            yield return UiStage.WaitForLayout();
             stage.Click("ほかの依頼を見る");
             Assert.That(stage.ShownTexts(), Does.Contain("自由に飾る").And.Not.Contain(entry.Speech[0]));
 
@@ -135,6 +138,7 @@ namespace Heyaria.View.Tests
             AssertHasPicture(stage.Root.Q(className: "story-photo"));
             Assert.That(stage.ShownTexts(), Is.SupersetOf(first.Speech).And.Contain("2026/12/01 に引き渡し"));
 
+            yield return UiStage.WaitForLayout();
             UiStage.Click(CloseOf("story"));
             Assert.That(stage.ShownTexts(), Does.Contain("アルバム"), "閉じるとアルバムに戻る");
         }
