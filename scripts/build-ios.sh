@@ -20,12 +20,19 @@ esac
 
 folder="$PWD/Builds/iOS-$1"
 log="$PWD/Logs/build-ios-$1.log"
+started="$PWD/Logs/build-ios-$1.started"
 
 mkdir -p Logs
+touch "$started"
 echo "Unity から Xcode プロジェクトを書き出しています（初回は 10 分ほどかかることがあります）..."
 if ! run_unity "$log" -buildTarget iOS -executeMethod "Heyaria.Editor.IosBuild.$method"; then
   echo "失敗: 書き出せませんでした（詳細: ${log}）"
   grep -E 'BuildFailedException' "$log" | sort -u
+  exit 1
+fi
+# 書き出す前に Unity を閉じても成功で終わることがあり、前の書き出しを新しいものと間違えてしまう
+if [ ! "$folder/Info.plist" -nt "$started" ]; then
+  echo "失敗: 新しく書き出されていません。Unity が途中で閉じられていないかを確かめてください（詳細: ${log}）"
   exit 1
 fi
 

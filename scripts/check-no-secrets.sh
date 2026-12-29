@@ -38,6 +38,9 @@ check_content '/Users/[A-Za-z0-9._-]+/' \
 check_content '^ *(appleDeveloperTeamID|cloudProjectId|organizationId|AndroidKeystoreName): *[^ ]' \
   '署名または Unity アカウントの識別子は空に保ってください' 'ProjectSettings/ProjectSettings.asset'
 
+check_content '(team_id|apple_id|username|key_id|issuer_id|git_url)[(: ]+["'\''][^"'\'']' \
+  'fastlane に識別子を直接書かず、環境変数から読んでください' 'fastlane'
+
 while IFS= read -r file; do
   [ -n "$file" ] && fail "$file" '鍵・証明書・環境変数・Asset Store の素材はコミットできません'
 done < <(git ls-files -- '*.p8' '*.p12' '*.pem' '*.key' '*.cer' '*.mobileprovision' '*.keystore' '*.jks' \

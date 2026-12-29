@@ -130,12 +130,13 @@ dotnet test dotnet/Heyaria.Rules.Tests
 最初に 1 回だけ、次の準備をします。
 
 1. Apple Developer で Bundle ID `com.egi-engineer.Heyaria` を登録し、App Store Connect でアプリ「Heyaria」を作る
-2. `.ruby-version` の Ruby を入れ、`bundle install` を実行する
-3. リポジトリの直下に `.env.fastlane`（コミットしない）を作る。値は書かず、1Password の参照（`op://...`）だけを書く。要る名前は `DEVELOPMENT_TEAM`・`MATCH_GIT_URL`・`MATCH_PASSWORD`・`APP_STORE_CONNECT_KEY_ID`・`APP_STORE_CONNECT_ISSUER_ID`・`APP_STORE_CONNECT_API_KEY`
-4. `op run --env-file=.env.fastlane -- bundle exec fastlane next_build_number` で、鍵とアプリの登録を確かめる（何も作らない）
-5. `op run --env-file=.env.fastlane -- bundle exec fastlane setup_certificates` で、プロファイルを作る
+2. 要るものを入れる。Xcode、`.ruby-version` の Ruby（rbenv なら `rbenv install`）、1Password CLI（`brew install 1password-cli` のあと、1Password アプリの「設定 → 開発者」で「1Password CLI と連携」をオンにする）。証明書リポジトリを SSH で読めることも要る
+3. `bundle install` を実行する
+4. リポジトリの直下に `.env.fastlane`（コミットしない）を作る。1 行に 1 つ、`名前=op://<保管庫>/<項目>/<欄>` の形で、値ではなく 1Password の参照を書く。要る名前は `DEVELOPMENT_TEAM`・`MATCH_GIT_URL`（これだけは参照でなく SSH の URL）・`MATCH_PASSWORD`・`APP_STORE_CONNECT_KEY_ID`・`APP_STORE_CONNECT_ISSUER_ID`・`APP_STORE_CONNECT_API_KEY`（.p8 の中身）
+5. `op run --env-file=.env.fastlane -- bundle exec fastlane next_build_number` で、鍵とアプリの登録を確かめる（何も作らない）
+6. `op run --env-file=.env.fastlane -- bundle exec fastlane setup_certificates` で、プロファイルを作る
 
-鍵が無くても、書き出しから署名なしの Release アーカイブまでを試せます。
+鍵が無くても、書き出しから署名なしの Release アーカイブまでを試せます。`bundle install` を済ませ、Unity のエディタを閉じて実行します。
 
 ```bash
 bundle exec fastlane rehearse
