@@ -25,12 +25,12 @@ namespace Heyaria.Rules.Tests
         private static ResidentRequest Load(string id) => RequestLoader.Load(ReadData($"Requests/{id}.json"), Initial.Room, Catalog);
 
         [TestCaseSource(nameof(Ids))]
-        public void 依頼は必須が2つで希望は3つか4つ(string id)
+        public void 依頼は必須が2つか3つで希望は3つか4つ(string id)
         {
             var request = Load(id);
 
             Assert.That(request.Id, Is.EqualTo(id), "ファイル名と id をそろえる");
-            Assert.That(request.Wishes.Count(wish => wish.IsRequired), Is.EqualTo(2));
+            Assert.That(request.Wishes.Count(wish => wish.IsRequired), Is.InRange(2, 3));
             Assert.That(request.Wishes.Count, Is.InRange(3, 4));
         }
 
@@ -43,12 +43,24 @@ namespace Heyaria.Rules.Tests
             Assert.That(request.HandOverStateOf(Initial), Is.EqualTo(HandOverState.WishesLeft));
         }
 
+        [TestCase("aoi", "desk", "chair")]
+        [TestCase("gen", "shelf", "chair")]
+        public void もらった家具を足しただけでは必須がまずそろわない(string id, string first, string second)
+        {
+            var request = Load(id);
+
+            var added = Cells(Initial).SelectMany(near => new[] { WithAccessories(near, first, second), WithAccessories(near, second, first) }).ToList();
+            var ready = added.Count(layout => request.HandOverStateOf(layout) == HandOverState.Ready);
+
+            Assert.That((double)ready / added.Count, Is.LessThan(0.05), "見ている場所によっては、考えずに引き渡せてしまう");
+        }
+
         [TestCaseSource(nameof(Ids))]
         public void 家具を1つ動かすだけでは必須がそろわない(string id)
         {
             var request = Load(id);
 
-            Assert.That(OneMoveFrom(Initial).Count(layout => request.HandOverStateOf(layout) == HandOverState.Ready), Is.Zero);
+            Assert.That(OneMoveFrom(StartFor(request)).Count(layout => request.HandOverStateOf(layout) == HandOverState.Ready), Is.Zero);
         }
 
         [TestCaseSource(nameof(Ids))]
@@ -93,6 +105,21 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
+        public void もらった本棚でベッドをかくしてもセリフの部屋が合っている()
+        {
+            var request = Load("sota");
+            var hidden = request.Wishes.Single(wish => wish.Id == "hidden-bed");
+            var bedroom = new CellRect(new GridPoint(1, 1), 7, 6);
+
+            var layouts = OneMoveFrom(WithAccessories(new GridPoint(8, 9), "shelf")).Where(layout => hidden.IsGranted(layout) && PlacementRules.InspectAll(layout).Overlaps.Count == 0).ToList();
+            var inBedroom = layouts.Where(layout => layout.Get("bed-1").Footprint.Cells().All(bedroom.Contains)).ToList();
+
+            Assert.That(inBedroom, Is.Not.Empty, "本棚が寝室のベッドをかくす置き方が無い");
+            Assert.That(inBedroom.Where(layout => !request.SpeechFor(layout).Any(line => line.Contains("寝室のまま"))).Select(layout => layout.Get("bed-1").Footprint.ToString()).Distinct(), Is.Empty);
+            Assert.That(layouts.Except(inBedroom).Where(layout => request.SpeechFor(layout).Any(line => line.Contains("寝室のまま"))).Select(layout => layout.Get("bed-1").Footprint.ToString()).Distinct(), Is.Empty);
+        }
+
+        [Test]
         public void お茶の希望の色が付いた床にテーブルをかけるとかなう()
         {
             var tea = Load("mio").Wishes.Single(wish => wish.Id == "tea");
@@ -120,7 +147,7 @@ namespace Heyaria.Rules.Tests
             var request = Load(id);
             var progress = new Progress(Ids.Select(Load).ToList(), request.OpensAfter);
 
-            Assert.That(progress.WaitingFor(request), Is.Empty, "開く条件に無い ID を書いていないか");
+            Assert.That(request.OpensAfter, Is.SubsetOf(Ids), "無い ID を書くと、条件が抜け落ちる");
             var words = string.Join("\n", request.Wishes.Select(wish => wish.Text));
             var needed = Catalog.Furniture.Where(item => item.IsAccessory && words.Contains(item.Name)).ToList();
             Assert.That(needed.Where(item => progress.LimitOf(item) == 0).Select(item => item.Name), Is.Empty);
@@ -161,20 +188,19 @@ namespace Heyaria.Rules.Tests
 
             if (!Solutions.ContainsKey(request.Id))
             {
-                // 足しただけで必須がそろった所から探すと、種を変えても同じ置き方しか見つからない。
-                // ハルさんの植物は必須に要らず、足すと探す所が増えて遅くなる
-                var start = request.Id == "haru" ? Initial : Cells(Initial).Select(near => WithAccessoriesFor(request, near)).First(layout => CountLeft(layout) > 0);
-                Solutions[request.Id] = Enumerable.Range(1, 12).Select(seed => LayoutSearch.Find(start, CountLeft, SearchTries, seed)).ToList();
+                Solutions[request.Id] = Enumerable.Range(1, 12).Select(seed => LayoutSearch.Find(StartFor(request), CountLeft, SearchTries, seed)).ToList();
             }
 
             return Solutions[request.Id];
         }
 
-        private static RoomLayout WithAccessoriesFor(ResidentRequest request) => WithAccessoriesFor(request, new GridPoint(8, 9));
+        // ハルさんの植物は必須に要らず、足すと探す所が増えて遅くなる
+        private static RoomLayout StartFor(ResidentRequest request) => request.Id == "haru" ? Initial : WithAccessoriesFor(request);
 
         /// <summary>希望に要る小物を足しておく。</summary>
-        private static RoomLayout WithAccessoriesFor(ResidentRequest request, GridPoint near)
+        private static RoomLayout WithAccessoriesFor(ResidentRequest request)
         {
+            var near = new GridPoint(8, 9);
             switch (request.Id)
             {
                 case "haru": return WithAccessories(near, "plant", "plant", "plant");
