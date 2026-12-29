@@ -143,7 +143,7 @@ dotnet test dotnet/Heyaria.Rules.Tests
 依頼は `Assets/Heyaria/Data/Requests` に 1 人 1 つずつ書き、`Room.unity` の RoomScreen の `Request Data` に並べます。ファイル名は中の `id`（小文字の英数字と `-`）と同じにします。
 
 - `name`・`title`・`letter`: 住む人の名前、どんな部屋か（写真にも入る）、手紙
-- `wishes`: 希望。`text` は一覧に出す文、`hint` はヒント、`required` が `true` なら必ずかなえる希望。`conditions` がすべて合うとかなう
+- `wishes`: 希望。`text` は一覧に出す文、`hint` はヒント、`required` が `true` なら必ずかなえる希望。`conditions` がすべて合うとかなう（2 つ以上なら、同じ家具についての条件にする）
 - `thanks`: その希望がかなったときのセリフ。上から順に見て、`when` がすべて合う最初の 1 つを言う。最後は `when` を書かない
 - `greeting`・`greetingForAll`・`closing`: 最初のセリフ、全部かなえたときの最初のセリフ、最後のセリフ
 - `remarks`: 希望のほかに置き方に気づいて言うセリフ。`when` が合うものを上から 2 つまで言う

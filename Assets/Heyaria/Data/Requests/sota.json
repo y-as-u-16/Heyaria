@@ -49,7 +49,7 @@
   "greeting": "おじゃまします……って、ぼくの部屋か。いいですね。",
   "greetingForAll": "おじゃまします……。ああ、頼んだことが全部かなってる。",
   "remarks": [
-    { "when": [{ "kind": "near", "what": "lamp", "to": "bed", "within": 0 }], "say": "まくら元のランプ、夕方に起きるぼくにはありがたいです。" },
+    { "when": [{ "kind": "near", "what": "lamp", "to": "bed", "within": 0 }], "say": "ベッドのそばのランプ、夕方に起きるぼくにはありがたいです。" },
     { "when": [{ "kind": "near", "what": "table", "to": "window", "within": 1 }], "say": "テーブルは窓のそばなんですね。朝日の中で食べるのが、ぼくの晩ごはんです。" },
     { "when": [{ "kind": "sees", "from": "entrance", "to": "sofa" }], "say": "帰ってきてドアを開けると、もうソファが見える。まっすぐ倒れこみそうです。" },
     { "when": [{ "kind": "near", "what": "rug", "to": "bed", "within": 0 }], "say": "ベッドのそばにラグがあると、足が冷たくなくていいな。" }

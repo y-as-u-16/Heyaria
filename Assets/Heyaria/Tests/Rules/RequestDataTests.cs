@@ -75,7 +75,7 @@ namespace Heyaria.Rules.Tests
             Assert.That(speeches.Count, Is.GreaterThanOrEqualTo(4));
         }
 
-        [TestCase("haru", "大きな窓のそばに、描く机", "bed-1", false)]
+        [TestCase("haru", "大きな窓のそばに、描く机", "table-1", true)]
         [TestCase("haru", "ドアの向こうの寝室", "sofa-1", false)]
         [TestCase("sota", "リビングの奥", "bed-1", false)]
         [TestCase("sota", "部屋のすみの", "bed-1", false)]
