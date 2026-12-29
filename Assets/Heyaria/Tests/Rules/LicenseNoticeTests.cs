@@ -91,6 +91,7 @@ namespace Heyaria.Rules.Tests
                 ("Brotli", 11),
                 ("libogg", 6),
                 ("libvorbis", 6),
+                ("Tremor", 6),
             }));
         }
 
