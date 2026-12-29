@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26f452a0a6f15aef88da389b41711c65, type: 3}
+  m_Name: Sounds
+  m_EditorClassIdentifier: Heyaria.View::Heyaria.View.SoundSet
+  lift: {fileID: 8300000, guid: f045d78058ba16f718153d46826b8f42, type: 3}
+  placeWood: {fileID: 8300000, guid: 80547066a17a80953b46170ef575e60c, type: 3}
+  placeCloth: {fileID: 8300000, guid: ab2b3d96278be0cbc79640c0d5734817, type: 3}
+  turn: {fileID: 8300000, guid: 671f104c9de71fe1fdebb91d5cacb8d4, type: 3}
+  refuse: {fileID: 8300000, guid: 2569bec302fdcd4c16f60260a63b168b, type: 3}
+  wish: {fileID: 8300000, guid: bdad8b10c6240e0c1f8a1730a022d3c7, type: 3}
+  handOver: {fileID: 8300000, guid: 7e2376de06dc927342cf0650f40f4779, type: 3}
+  gift: {fileID: 8300000, guid: bff4ff800ebd4a94209bad7c351b6824, type: 3}
+  opened: {fileID: 8300000, guid: e40f30a9549c1f948a4e24742f3077e0, type: 3}
+  music: {fileID: 8300000, guid: b70ecb6e5bd072c9c6ee257dde432a99, type: 3}

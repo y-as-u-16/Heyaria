@@ -1,4 +1,4 @@
-# 見た目の素材
+# 見た目と音の素材
 
 外部の素材は、すべて [Poly Haven](https://polyhaven.com) の CC0（[ライセンス](https://polyhaven.com/license)。商用利用・改変・再配布が可能で、表記は不要）です。リポジトリには縮小したものだけを入れています。
 
@@ -19,3 +19,5 @@
 
 Sofa 03・Wooden Table 02 を除く家具・壁・床の形は、`Assets/Heyaria/Editor/Look/` のコードで作った自作のものです。
 窓の外の景色の絵（`outside_garden.jpg`・`outside_city.jpg`）、葉の絵（`broad_leaf_*.jpg`）、寝具と北欧風のラグの縁に使う布の織り目（`bed_linen_*.jpg`）も、コードで描いた自作のものです。
+
+効果音と曲（`Assets/Heyaria/Sounds/`）は、すべて `design/sounds/` のコードで合成した自作のものです。録音や外部の音は使っていません。
