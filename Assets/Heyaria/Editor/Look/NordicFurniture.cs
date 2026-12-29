@@ -156,7 +156,7 @@ namespace Heyaria.Editor
             var recipe = new FurnitureRecipe("shelf", 1f, ShelfWood, Paper, BookRed, BookBlue, BookGreen, BookYellow);
             recipe.Legs(wood, 3.6f, 0.74f, 0.3f, 0.09f);
             foreach (var side in new[] { -1f, 1f }) recipe.Box(wood, new Vector3(side * 1.9f, 1.52f, 0f), new Vector3(0.08f, 2.48f, 0.88f), 0.025f);
-            recipe.Box(wood, new Vector3(0f, 1.52f, 0.41f), new Vector3(3.76f, 2.4f, 0.04f), 0.01f);
+            recipe.Box(wood, new Vector3(0f, 1.52f, 0.40f), new Vector3(3.76f, 2.4f, 0.04f), 0.01f);
             for (var row = 0; row <= rows; row++) recipe.Box(wood, new Vector3(0f, bottom + pitch * row, 0f), new Vector3(3.76f, 0.07f, 0.86f), 0.02f);
             recipe.Box(wood, new Vector3(0f, bottom + pitch * 2f, 0.01f), new Vector3(0.06f, pitch * rows, 0.8f), 0.015f);
             for (var row = 0; row < rows; row++)

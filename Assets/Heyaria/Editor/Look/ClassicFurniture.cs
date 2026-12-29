@@ -255,7 +255,7 @@ namespace Heyaria.Editor
             }
 
             BookRow.Stack(recipe, new[] { navy, red, green }, paper, new Vector3(0.3f, bottom + 0.04f, 0f), new Vector3(0.42f, 0.08f, 0.54f));
-            BookRow.Stack(recipe, new[] { brown, green }, paper, new Vector3(1.5f, bottom + pitch * 2f + 0.03f, 0f), new Vector3(0.4f, 0.08f, 0.54f));
+            BookRow.Stack(recipe, new[] { brown, green }, paper, new Vector3(0.3f, bottom + pitch * 2f + 0.03f, 0f), new Vector3(0.4f, 0.08f, 0.54f));
             return recipe;
         }
 
