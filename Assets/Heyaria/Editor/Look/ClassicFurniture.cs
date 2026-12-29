@@ -6,8 +6,8 @@ namespace Heyaria.Editor
     /// <summary>クラシックの家具。赤茶の木を丸く削った脚と柱に、真ちゅう色の飾り。ソファだけは既製の形を縮めて使う。</summary>
     internal static class ClassicFurniture
     {
-        private static readonly LookMaterial Bedspread = LookMaterial.Cloth("Bedspread", LookPattern.Terlenka, 0xD8CDBC);
-        private static readonly LookMaterial Sheet = LookMaterial.Cloth("Sheet", LookPattern.Terlenka, 0xF0EADC);
+        private static readonly LookMaterial Bedspread = LookMaterial.Cloth("Bedspread", LookPattern.BedLinen, 0xD8CDBC);
+        private static readonly LookMaterial Sheet = LookMaterial.Cloth("Sheet", LookPattern.BedLinen, 0xF0EADC);
         private static readonly LookMaterial SofaCloth = LookMaterial.Cloth("Sofa Cloth", LookPattern.SofaCloth, 0xC9A45C);
         private static readonly LookMaterial SofaFrame = new LookMaterial("Sofa Frame", LookPattern.SofaFrame, 0xFFFFFF, 0.35f);
         private static readonly LookMaterial RugCloth = LookMaterial.Cloth("Rug Cloth", LookPattern.Terlenka, 0xD8CDBC);
@@ -34,8 +34,9 @@ namespace Heyaria.Editor
             {
                 Post(recipe, wood, brass, new Vector3(-2.29f, 0f, side * 1.29f), 1.5f);
                 Post(recipe, wood, brass, new Vector3(2.29f, 0f, side * 1.29f), 1.08f);
-                recipe.Box(wood, new Vector3(0f, 0.36f, side * 1.34f), new Vector3(4.5f, 0.3f, 0.1f), 0.03f);
-                recipe.Box(wood, new Vector3(0f, 0.36f, side * 1.39f), new Vector3(4.2f, 0.16f, 0.03f), 0.012f);
+                // 掛け布が柱の間で外側に垂れるように、横板は柱の内側に寄せる
+                recipe.Box(wood, new Vector3(0f, 0.36f, side * 1.25f), new Vector3(4.5f, 0.3f, 0.1f), 0.03f);
+                recipe.Box(wood, new Vector3(0f, 0.36f, side * 1.3f), new Vector3(4.2f, 0.16f, 0.03f), 0.012f);
             }
 
             recipe.Box(wood, new Vector3(-2.3f, 0.72f, 0f), new Vector3(0.1f, 1.0f, 2.5f), 0.02f);
@@ -54,9 +55,9 @@ namespace Heyaria.Editor
             recipe.Box(wood, new Vector3(2.3f, 0.45f, 0f), new Vector3(0.1f, 0.6f, 2.5f), 0.02f);
             recipe.Box(wood, new Vector3(2.3f, 0.78f, 0f), new Vector3(0.18f, 0.12f, 2.5f), 0.05f);
 
-            recipe.Box(sheet, new Vector3(0f, 0.6f, 0f), new Vector3(4.44f, 0.42f, 2.5f), 0.065f);
-            recipe.Box(cover, new Vector3(0.6f, 0.68f, 0f), new Vector3(3.24f, 0.46f, 2.58f), 0.12f, 0.08f, wrinkle: 0.07f, leastSteps: 1);
-            recipe.Box(sheet, new Vector3(-0.94f, 0.88f, 0f), new Vector3(0.46f, 0.16f, 2.6f), 0.075f, wrinkle: 0.04f, leastSteps: 1);
+            recipe.Box(sheet, new Vector3(0f, 0.6f, 0f), new Vector3(4.44f, 0.42f, 2.42f), 0.065f);
+            recipe.Drape(cover, new DrapedCloth { Head = -1f, Foot = 2.2f, Front = -1.36f, Back = 1.36f, Top = 0.89f, FrontDrop = 0.56f, BackDrop = 0.56f, Puff = 0.06f, Wrinkle = 0.12f, Fold = 0.045f });
+            recipe.Drape(sheet, new DrapedCloth { Head = -1.2f, Foot = -0.68f, Front = -1.38f, Back = 1.38f, Top = 0.915f, EndRadius = 0.06f, FrontDrop = 0.48f, BackDrop = 0.48f, Puff = 0.06f, Wrinkle = 0.12f, Fold = 0.045f });
             foreach (var z in new[] { -0.6f, 0.6f }) recipe.PipedCushion(sheet, new Vector3(-1.76f, 0.93f, z), new Vector3(0.72f, 0.26f, 1.12f), 0.12f, 0.1f, wrinkle: 0.05f, leastSteps: 1);
             recipe.PipedCushion(cover, new Vector3(-1.3f, 1.02f, 0f), new Vector3(0.4f, 0.24f, 0.94f), 0.11f, 0.06f, wrinkle: 0.03f, leastSteps: 1);
             return recipe;

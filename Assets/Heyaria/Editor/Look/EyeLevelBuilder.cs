@@ -97,7 +97,7 @@ namespace Heyaria.Editor
             foreach (var lamp in EyeLevelLamp.All)
             {
                 // 点の光を天井の近くに置くと、天井だけが白く飛ぶ
-                var position = lamp.Center + Vector3.down * (EyeLevelLamp.Thickness + below);
+                var position = lamp.Center + Vector3.down * (lamp.Thickness + below);
                 var light = CreatePanel(root.transform, position, Quaternion.LookRotation(Vector3.down), Vector2.one * (lamp.Radius * lampRatio));
                 light.color = finish.LampLightColor;
                 light.intensity = finish.LampLightIntensity * lamp.Boost;
