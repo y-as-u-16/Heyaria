@@ -184,6 +184,7 @@ namespace Heyaria.View
 
         private void BuildPanel()
         {
+            SystemFont.Apply(document.panelSettings);
             panel = new DecorPanel(document.rootVisualElement, catalog.Furniture.Where(item => item.IsAccessory));
             panel.AddRequested += Add;
             panel.PaintRequested += controller.PaintSelected;
