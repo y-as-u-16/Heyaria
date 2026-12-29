@@ -43,10 +43,17 @@ namespace Heyaria.Rules
 
         /// <summary>小物を、<paramref name="near"/> にいちばん近い、置ける場所に足す。</summary>
         /// <exception cref="ArgumentException">小物ではない。</exception>
-        public static AccessoryAddition Add(RoomLayout layout, Furniture accessory, GridPoint near)
+        public static AccessoryAddition Add(RoomLayout layout, Furniture accessory, GridPoint near) => Add(layout, accessory, near, accessory.Limit);
+
+        /// <param name="layout">今の配置。</param>
+        /// <param name="accessory">足す小物。</param>
+        /// <param name="near">足したい場所。</param>
+        /// <param name="limit">部屋に置ける数。お礼でもらう家具は、もらった数。</param>
+        /// <inheritdoc cref="Add(RoomLayout, Furniture, GridPoint)"/>
+        public static AccessoryAddition Add(RoomLayout layout, Furniture accessory, GridPoint near, int limit)
         {
             RequireAccessory(accessory);
-            if (IsFull(layout, accessory)) return new AccessoryAddition(AddOutcome.LimitReached, layout);
+            if (CountOf(layout, accessory) >= limit) return new AccessoryAddition(AddOutcome.LimitReached, layout);
 
             var id = UnusedId(layout, accessory);
             var added = Candidates(layout.Room.Map, id, accessory, near)

@@ -7,6 +7,9 @@
     { "furniture": "sofa", "color": "charcoal" },
     { "furniture": "table", "color": "walnut" },
     { "furniture": "fridge", "color": "black" },
+    { "furniture": "desk", "color": "walnut" },
+    { "furniture": "chair", "color": "charcoal" },
+    { "furniture": "shelf", "color": "walnut" },
     { "furniture": "plant", "color": "charcoal" }
   ]
 }

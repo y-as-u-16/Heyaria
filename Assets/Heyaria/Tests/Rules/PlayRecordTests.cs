@@ -54,8 +54,29 @@ namespace Heyaria.Rules.Tests
             Assert.That(PlayRecord.Empty.Add(Entry).Add(failed).Album, Is.EqualTo(new[] { Entry, failed }), "セリフは残す");
         }
 
+        [Test]
+        public void お礼を受け取った人が保存して戻り重ねて残さない()
+        {
+            var record = PlayRecord.FromJson(PlayRecord.Empty.Receive(new[] { "haru" }).Playing("sota").Add(Entry).ToJson());
+
+            Assert.That(record.ReceivedFrom, Is.EqualTo(new[] { "haru" }));
+            Assert.That(record.Receive(new[] { "haru", "mio" }).ReceivedFrom, Is.EqualTo(new[] { "haru", "mio" }));
+        }
+
+        [Test]
+        public void お礼が無かった前の版の記録はまだ受け取っていないことになる()
+        {
+            const string old = "{\"version\":1,\"album\":[{\"request\":\"haru\",\"name\":\"ハルさん\",\"title\":\"窓の部屋\",\"date\":\"2026/12/28\",\"wishes\":[],\"speech\":[],\"photo\":\"haru-1.jpg\"}],\"request\":\"haru\"}";
+
+            var record = PlayRecord.FromJson(old);
+
+            Assert.That(record.HasHandedOver("haru"), Is.True);
+            Assert.That(record.ReceivedFrom, Is.Empty);
+        }
+
         [TestCase("")]
         [TestCase("{")]
+        [TestCase("{\"version\":1,\"album\":[],\"received\":3}")]
         [TestCase("{\"album\":[]}")]
         [TestCase("{\"version\":2,\"album\":[]}")]
         [TestCase("{\"version\":1}")]

@@ -27,6 +27,16 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
+        public void 持っている数を渡すとその数までしか足せない()
+        {
+            var one = AccessoryRules.Add(Layout(Walled(5, 5)), Plant, new GridPoint(3, 3), 1);
+
+            Assert.That(one.Outcome, Is.EqualTo(AddOutcome.Added));
+            Assert.That(AccessoryRules.Add(one.Layout, Plant, new GridPoint(3, 3), 1).Outcome, Is.EqualTo(AddOutcome.LimitReached));
+            Assert.That(AccessoryRules.Add(one.Layout, Plant, new GridPoint(3, 3), 2).Outcome, Is.EqualTo(AddOutcome.Added));
+        }
+
+        [Test]
         public void 大きい小物は中心が頼んだマスに来る()
         {
             var result = AccessoryRules.Add(Layout(Walled(7, 7)), Mat, new GridPoint(4, 4));

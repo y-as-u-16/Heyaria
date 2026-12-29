@@ -154,6 +154,54 @@ namespace Heyaria.Rules.Tests
             Assert.That(condition.IsMet(Layout(Open, Place("a", Fridge, 8, 8))), Is.False);
         }
 
+        [Test]
+        public void 薄くて幅のある本棚もついたてになる()
+        {
+            var shelf = new Furniture("shelf", "本棚", 4, 1, isTall: true);
+            var hidden = new ViewCondition(Place.Entrance, Place.Of(Box), isVisible: false);
+            var target = Place("a", Box, 5, 1);
+
+            Assert.That(hidden.IsMet(Layout(Open, target, Place("b", shelf, 3, 1, Rotation.Deg90))), Is.True);
+            Assert.That(hidden.IsMet(Layout(Open, target, Place("b", shelf, 3, 2, Rotation.Deg90))), Is.False, "1 マスずれると見える");
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void 置いていない家具は見えるも見えないもかなわない(bool isVisible)
+        {
+            var withBox = Layout(Open, Place("a", Box, 5, 5));
+
+            Assert.That(new ViewCondition(Place.Of(Sofa), Place.Of(Box), isVisible).IsMet(withBox), Is.False, "見る家具が無い");
+            Assert.That(new ViewCondition(Place.Of(Box), Place.Of(Sofa), isVisible).IsMet(withBox), Is.False, "見られる家具が無い");
+        }
+
+        [TestCase(5, 6, Rotation.Deg0, true, TestName = "向かう_すぐ前にある")]
+        [TestCase(3, 6, Rotation.Deg0, true, TestName = "向かう_相手の端でもよい")]
+        [TestCase(6, 6, Rotation.Deg0, false, TestName = "向かう_斜め前だと惜しい")]
+        [TestCase(5, 7, Rotation.Deg0, false, TestName = "向かう_1マス空くと惜しい")]
+        [TestCase(5, 6, Rotation.Deg180, false, TestName = "向かう_背を向けている")]
+        [TestCase(2, 5, Rotation.Deg90, true, TestName = "向かう_左向き")]
+        [TestCase(5, 4, Rotation.Deg180, true, TestName = "向かう_奥向き")]
+        [TestCase(6, 5, Rotation.Deg270, true, TestName = "向かう_右向き")]
+        public void すぐ前にある家具に向かっている(int x, int y, Rotation rotation, bool expected)
+        {
+            // 箱は (5, 5)、相手は幅 3 のソファ
+            var condition = new FacingCondition(Place.Of(Box), Place.Of(Sofa));
+
+            Assert.That(condition.IsMet(Layout(Open, Place("a", Box, 5, 5, rotation), Place("b", Sofa, x, y))), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void 向かう先の目印はすぐ前の床()
+        {
+            var layout = Layout(Open, Place("a", Box, 5, 5, Rotation.Deg180), Place("b", Box, 1, 9));
+
+            var marks = new FacingCondition(Place.Of(Box), Place.Of(Sofa)).MarksIn(layout);
+
+            Assert.That(marks.IsToAvoid, Is.False);
+            Assert.That(marks.Cells, Is.EqualTo(new[] { new GridPoint(5, 4) }), "壁の中には付けない");
+        }
+
         [TestCase(9, 9, true, TestName = "空き_部屋いっぱい")]
         [TestCase(10, 9, false, TestName = "空き_壁までの長さより1マス長い")]
         public void 空きは床の広さまで(int width, int depth, bool expected)

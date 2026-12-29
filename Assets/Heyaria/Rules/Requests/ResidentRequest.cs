@@ -34,8 +34,10 @@ namespace Heyaria.Rules
         /// <param name="greetingForAll">すべての希望をかなえて引き渡したときの、最初のセリフ。</param>
         /// <param name="remarks">希望とは別に、置き方に気づいて言うセリフ。</param>
         /// <param name="closing">最後のセリフ。</param>
+        /// <param name="gift">初めて引き渡したときのお礼。無ければ null。</param>
+        /// <param name="opensAfter">この依頼が開く前に、引き渡しておく依頼の ID。省くと最初から開いている。</param>
         public ResidentRequest(string id, string name, string title, string letter, IEnumerable<Wish> wishes,
-            string greeting, string greetingForAll, SpeechLines remarks, string closing)
+            string greeting, string greetingForAll, SpeechLines remarks, string closing, Gift gift = null, IEnumerable<string> opensAfter = null)
         {
             Id = id;
             Name = name;
@@ -48,6 +50,8 @@ namespace Heyaria.Rules
             this.greetingForAll = greetingForAll;
             this.remarks = remarks;
             this.closing = closing;
+            Gift = gift;
+            OpensAfter = (opensAfter ?? Enumerable.Empty<string>()).ToList().AsReadOnly();
         }
 
         public string Id { get; }
@@ -59,6 +63,12 @@ namespace Heyaria.Rules
         public string Letter { get; }
 
         public IReadOnlyList<Wish> Wishes { get; }
+
+        /// <summary>初めて引き渡したときのお礼。無ければ null。</summary>
+        public Gift Gift { get; }
+
+        /// <summary>この依頼が開く前に、引き渡しておく依頼の ID。</summary>
+        public IReadOnlyList<string> OpensAfter { get; }
 
         public IReadOnlyList<Wish> GrantedIn(RoomLayout layout) => Wishes.Where(wish => wish.IsGranted(layout)).ToList();
 

@@ -6,6 +6,9 @@
     { "furniture": "bed", "color": "beige" },
     { "furniture": "sofa", "color": "mustard" },
     { "furniture": "table", "color": "walnut" },
-    { "furniture": "fridge", "color": "beige" }
+    { "furniture": "fridge", "color": "beige" },
+    { "furniture": "desk", "color": "walnut" },
+    { "furniture": "chair", "color": "mustard" },
+    { "furniture": "shelf", "color": "walnut" }
   ]
 }

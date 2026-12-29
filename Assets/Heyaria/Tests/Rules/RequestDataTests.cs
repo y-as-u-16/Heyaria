@@ -6,12 +6,12 @@ using NUnit.Framework;
 
 namespace Heyaria.Rules.Tests
 {
-    /// <summary>アプリに入っている 3 人の依頼が、考えれば必ず解けることを確かめる。</summary>
+    /// <summary>アプリに入っている依頼が、考えれば必ず解けることと、お礼をもらいながら最後まで進めることを確かめる。</summary>
     public class RequestDataTests
     {
         private const int SearchTries = 30;
 
-        private static readonly string[] Ids = { "haru", "sota", "mio" };
+        private static readonly string[] Ids = { "haru", "sota", "mio", "aoi", "gen" };
         private static readonly FurnitureCatalog Catalog = RoomDataLoader.LoadCatalog(ReadData("furniture.json"));
         private static readonly RoomLayout Initial = RoomDataLoader.LoadRoom(ReadData("Rooms/1ldk-a.json"), Catalog);
 
@@ -107,9 +107,39 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
-        public void 三人の必須をひとつの置き方でまとめてかなえてはいない()
+        public void はじめの三人は最初から選べて順番を決めない()
         {
-            var firstSolutions = Ids.Select(Load).ToDictionary(request => request, request => LayoutSearch.Find(Initial,
+            var progress = new Progress(Ids.Select(Load).ToList(), new string[0]);
+
+            Assert.That(Ids.Select(Load).Where(request => progress.WaitingFor(request).Count == 0).Select(request => request.Id), Is.EqualTo(new[] { "haru", "sota", "mio" }));
+        }
+
+        [TestCaseSource(nameof(Ids))]
+        public void 依頼が開いたときには希望に出てくる家具をもう持っている(string id)
+        {
+            var request = Load(id);
+            var progress = new Progress(Ids.Select(Load).ToList(), request.OpensAfter);
+
+            Assert.That(progress.WaitingFor(request), Is.Empty, "開く条件に無い ID を書いていないか");
+            var words = string.Join("\n", request.Wishes.Select(wish => wish.Text));
+            var needed = Catalog.Furniture.Where(item => item.IsAccessory && words.Contains(item.Name)).ToList();
+            Assert.That(needed.Where(item => progress.LimitOf(item) == 0).Select(item => item.Name), Is.Empty);
+        }
+
+        [Test]
+        public void 全員に引き渡すとお礼の家具が上限までそろう()
+        {
+            var requests = Ids.Select(Load).ToList();
+            var progress = new Progress(requests, Ids);
+
+            Assert.That(requests.Select(request => request.Gift.Furniture.Name), Is.EqualTo(new[] { "机", "本棚", "いす", "本棚", "いす" }));
+            Assert.That(requests.Select(request => progress.LimitOf(request.Gift.Furniture)), Is.EqualTo(requests.Select(request => request.Gift.Furniture.Limit)));
+        }
+
+        [Test]
+        public void はじめの三人の必須をひとつの置き方でまとめてかなえてはいない()
+        {
+            var firstSolutions = Ids.Take(3).Select(Load).ToDictionary(request => request, request => LayoutSearch.Find(Initial,
                 layout => request.Wishes.Count(wish => wish.IsRequired && !wish.IsGranted(layout)), SearchTries));
 
             foreach (var solution in firstSolutions.Values)
@@ -121,7 +151,7 @@ namespace Heyaria.Rules.Tests
         /// <summary>引き渡せる置き方を、いくつもの解と、そこから 1 つ動かしたものから集める。</summary>
         private static IEnumerable<RoomLayout> ReadyLayouts(ResidentRequest request)
         {
-            return SolutionsOf(request).SelectMany(OneMoveFrom).Where(layout => request.HandOverStateOf(layout) == HandOverState.Ready);
+            return SolutionsOf(request).Where(layout => layout != null).SelectMany(OneMoveFrom).Where(layout => request.HandOverStateOf(layout) == HandOverState.Ready);
         }
 
         /// <summary>必須をすべてかなえる、いろいろな置き方。探すのに時間がかかるので、テストの間で使い回す。</summary>
@@ -129,25 +159,49 @@ namespace Heyaria.Rules.Tests
         {
             int CountLeft(RoomLayout layout) => request.Wishes.Count(wish => wish.IsRequired && !wish.IsGranted(layout));
 
-            if (!Solutions.ContainsKey(request.Id)) Solutions[request.Id] = Enumerable.Range(1, 12).Select(seed => LayoutSearch.Find(Initial, CountLeft, SearchTries, seed)).ToList();
+            if (!Solutions.ContainsKey(request.Id))
+            {
+                // 足しただけで必須がそろった所から探すと、種を変えても同じ置き方しか見つからない。
+                // ハルさんの植物は必須に要らず、足すと探す所が増えて遅くなる
+                var start = request.Id == "haru" ? Initial : Cells(Initial).Select(near => WithAccessoriesFor(request, near)).First(layout => CountLeft(layout) > 0);
+                Solutions[request.Id] = Enumerable.Range(1, 12).Select(seed => LayoutSearch.Find(start, CountLeft, SearchTries, seed)).ToList();
+            }
+
             return Solutions[request.Id];
         }
 
-        /// <summary>植物の希望のために、足せる植物をすべて足しておく。</summary>
-        private static RoomLayout WithAccessoriesFor(ResidentRequest request)
-        {
-            if (request.Id != "haru") return Initial;
+        private static RoomLayout WithAccessoriesFor(ResidentRequest request) => WithAccessoriesFor(request, new GridPoint(8, 9));
 
-            Catalog.TryGet("plant", out var plant);
-            return Enumerable.Range(0, plant.Limit).Aggregate(Initial, (layout, _) => AccessoryRules.Add(layout, plant, new GridPoint(8, 9)).Layout);
+        /// <summary>希望に要る小物を足しておく。</summary>
+        private static RoomLayout WithAccessoriesFor(ResidentRequest request, GridPoint near)
+        {
+            switch (request.Id)
+            {
+                case "haru": return WithAccessories(near, "plant", "plant", "plant");
+                case "aoi": return WithAccessories(near, "desk", "chair");
+                case "gen": return WithAccessories(near, "shelf", "chair");
+                default: return Initial;
+            }
+        }
+
+        private static RoomLayout WithAccessories(GridPoint near, params string[] ids)
+        {
+            return ids.Aggregate(Initial, (layout, id) =>
+            {
+                Catalog.TryGet(id, out var accessory);
+                var added = AccessoryRules.Add(layout, accessory, near);
+                Assert.That(added.Outcome, Is.EqualTo(AddOutcome.Added), accessory.Name);
+                return added.Layout;
+            });
         }
 
         private static IEnumerable<RoomLayout> OneMoveFrom(RoomLayout start)
         {
-            var map = start.Room.Map;
-            return start.Placements.SelectMany(item => new CellRect(new GridPoint(0, 0), map.Width, map.Depth).Cells()
+            return start.Placements.SelectMany(item => Cells(start)
                 .SelectMany(cell => new[] { Rotation.Deg0, Rotation.Deg90, Rotation.Deg180, Rotation.Deg270 }
                     .Select(rotation => LayoutSearch.Replace(start, new PlacedFurniture(item.Id, item.Furniture, cell, rotation)))));
         }
+
+        private static IEnumerable<GridPoint> Cells(RoomLayout layout) => new CellRect(new GridPoint(0, 0), layout.Room.Map.Width, layout.Room.Map.Depth).Cells();
     }
 }

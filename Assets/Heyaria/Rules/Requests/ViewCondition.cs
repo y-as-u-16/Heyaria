@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Heyaria.Rules
 {
-    /// <summary>ある場所から、もう 1 つの場所が見えるか、見えないか。</summary>
+    /// <summary>ある場所から、もう 1 つの場所が見えるか、見えないか。どちらかの家具を置いていなければ、どちらもかなわない。</summary>
     public sealed class ViewCondition : Condition
     {
         private readonly Place from;
@@ -24,8 +24,12 @@ namespace Heyaria.Rules
         public override bool IsMet(RoomLayout layout)
         {
             var sight = new Sight(layout);
+            var viewers = from.SpotsIn(layout).ToList();
             var targets = to.SpotsIn(layout).ToList();
-            var isSeen = from.SpotsIn(layout).Any(viewer => targets.Any(target => target.Cells.Any(cell => Sees(sight, viewer, cell, target.Item?.Id))));
+            // 置いていない家具で「見えない」がかなうと、何もしないうちに印が付く
+            if (viewers.Count == 0 || targets.Count == 0) return false;
+
+            var isSeen = viewers.Any(viewer => targets.Any(target => target.Cells.Any(cell => Sees(sight, viewer, cell, target.Item?.Id))));
             return isSeen == isVisible;
         }
 
@@ -48,22 +52,10 @@ namespace Heyaria.Rules
         {
             if (viewer == null) return true;
 
-            var front = FrontOf(viewer.Rotation);
+            var front = viewer.Rotation.Front();
             var ahead = dx * front.X + dy * front.Y;
             var aside = Math.Abs(dx * front.Y - dy * front.X);
             return ahead > 0 && aside <= ahead;
-        }
-
-        /// <summary>回していない家具の正面は手前（Y が増える側）を向く。</summary>
-        private static GridPoint FrontOf(Rotation rotation)
-        {
-            switch (rotation)
-            {
-                case Rotation.Deg90: return new GridPoint(-1, 0);
-                case Rotation.Deg180: return new GridPoint(0, -1);
-                case Rotation.Deg270: return new GridPoint(1, 0);
-                default: return new GridPoint(0, 1);
-            }
         }
     }
 }

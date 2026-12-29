@@ -25,9 +25,39 @@ namespace Heyaria.Rules.Tests
                 { ""when"": [{ ""kind"": ""hidden"", ""from"": ""box"", ""to"": ""entrance"" }], ""say"": ""入口に背を向けている"" }],
             ""closing"": ""では"" }";
 
+        private const string GiftJson = "\"gift\": { \"furniture\": \"plant\", \"say\": \"どうぞ\" }, ";
+
+        private static readonly Furniture Plant = new Furniture("plant", "植物", 1, 1, limit: 3);
+
         // 窓は右下の (5, 5)
         private static readonly Room Room = Walled(5, 5);
-        private static readonly FurnitureCatalog Catalog = new FurnitureCatalog(new[] { Box, Sofa });
+        private static readonly FurnitureCatalog Catalog = new FurnitureCatalog(new[] { Box, Sofa, Plant });
+
+        [Test]
+        public void お礼と開く条件を読めて書かなければ無い()
+        {
+            var plain = RequestLoader.Load(Json, Room, Catalog);
+            Assert.That(plain.Gift, Is.Null);
+            Assert.That(plain.OpensAfter, Is.Empty);
+
+            var request = RequestLoader.Load(WithExtra(GiftJson + "\"opensAfter\": [\"haru\", \"mio\"], "), Room, Catalog);
+
+            Assert.That(request.Gift.Furniture, Is.SameAs(Plant));
+            Assert.That(request.Gift.Words, Is.EqualTo("どうぞ"));
+            Assert.That(request.OpensAfter, Is.EqualTo(new[] { "haru", "mio" }));
+        }
+
+        [TestCase("\"furniture\": \"plant\"", "\"furniture\": \"piano\"", "piano")]
+        [TestCase("\"furniture\": \"plant\"", "\"furniture\": \"box\"", "limit")]
+        [TestCase("\"say\"", "\"says\"", "says")]
+        public void お礼の書き間違いは場所が分かる(string before, string after, string expected)
+        {
+            Assert.That(GiftJson, Does.Contain(before));
+
+            var error = Assert.Throws<RoomDataException>(() => RequestLoader.Load(WithExtra(GiftJson.Replace(before, after)), Room, Catalog));
+
+            Assert.That(error.Message, Does.Contain("gift").And.Contain(expected));
+        }
 
         [Test]
         public void 名前と手紙と希望を読める()
@@ -81,5 +111,7 @@ namespace Heyaria.Rules.Tests
 
             Assert.That(error.Message, Does.Contain(expected));
         }
+
+        private static string WithExtra(string fields) => Json.Replace("\"greeting\": ", fields + "\"greeting\": ");
     }
 }
