@@ -197,6 +197,8 @@ App アイコンの元の絵は `design/app-icon.svg` です。変えるとき�
 - ベッドに掛けて縁から垂らす布の形: 同じ場所の `DrapedCloth.cs`
 - 選べる色: `Assets/Heyaria/Data/furniture.json`（作り直さなくてよい）
 - 画面のパネルとボタン、書き出す画像の文字: `Assets/Heyaria/View/Ui`（大きさや色は `Heyaria.tss`、ライセンスの画面は `Licenses.uss`、依頼の画面は `Play.uss`）
+- 画面の文字に使うフォント: `Assets/Heyaria/View/Ui/SystemFont.cs`。ここに書いたフォントに無い文字は四角で出るので、文を足したら `SystemFontTests` で確かめる
+- 起動画面の色: `Assets/Heyaria/Editor/LaunchScreen.storyboard`。先頭の雰囲気の、部屋の外側の色に合わせる
 - 光の計算の細かさ: `Assets/Heyaria/Editor/Look/RoomBaker.cs`
 
 人の目線で見る部屋は、天井と高い壁のある別の部屋として作り、光も別に計算してあります。上のメニューで一緒に作り直されます。人の目線の部屋だけを変えたときは、Heyaria > 人の目線の部屋だけを作り直す を実行すると、上から見る部屋の光を変えずに済みます。
@@ -223,6 +225,10 @@ App アイコンの元の絵は `design/app-icon.svg` です。変えるとき�
 - 家・家具・雰囲気は JSON のデータで持つ
 - Asset Store の素材は再配布できないため `Assets/AssetStore/` に入れ、コミットしない
 - コミットの前に `./scripts/check-no-secrets.sh` を実行する
+
+## Unity の版を上げるとき
+
+- `SystemFont.cs` は Unity の中の名前に頼って起動を速くしている。`SystemFontTests` を動かし、iPhone での起動の速さも確かめる
 
 ## ライセンス
 
