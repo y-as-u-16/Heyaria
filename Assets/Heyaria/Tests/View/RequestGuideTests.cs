@@ -1,0 +1,179 @@
+using System.Collections;
+using System.Linq;
+using Heyaria.Rules;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Heyaria.View.Tests
+{
+    public class RequestGuideTests
+    {
+        private static readonly ResidentRequest Haru = SampleRoom.Requests[0];
+
+        private UiStage stage;
+        private RoomBar bar;
+        private GameObject room;
+        private RequestGuide guide;
+        private int readyCount;
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            stage = new UiStage();
+            bar = new RoomBar(stage.Root);
+            bar.ShowRequest(true);
+            room = new GameObject("Room");
+            guide = new RequestGuide(bar.WishArea, null, null, room.transform);
+            readyCount = 0;
+            guide.BecameReady += () => readyCount++;
+            guide.Show(Haru, SampleRoom.Layout);
+            yield return UiStage.WaitForLayout();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            stage.Dispose();
+            Object.DestroyImmediate(room);
+        }
+
+        [Test]
+        public void かなった希望にだけ印を付け崩すと外す()
+        {
+            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false }));
+            Assert.That(Title(), Does.EndWith("0 / 3"));
+
+            guide.Follow(SampleRoom.ReadyForHaru, false);
+            Assert.That(Ticks(), Is.EqualTo(new[] { true, true, false }));
+            Assert.That(Title(), Does.EndWith("2 / 3"));
+
+            guide.Follow(SampleRoom.Layout, false);
+            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false }));
+        }
+
+        [Test]
+        public void 必ずの希望がそろうと指を離したときに一度だけ知らせる()
+        {
+            var ready = SampleRoom.ReadyForHaru;
+
+            guide.Follow(ready, true);
+            Assert.That(guide.IsReady, Is.True);
+            Assert.That(readyCount, Is.Zero, "動かしている途中では知らせない");
+
+            guide.Follow(ready, false);
+            guide.Follow(ready, false);
+            Assert.That(readyCount, Is.EqualTo(1));
+
+            guide.Follow(SampleRoom.Layout, false);
+            Assert.That(guide.IsReady, Is.False, "崩すと引き渡せない");
+            guide.Follow(ready, false);
+            Assert.That(readyCount, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void そろっている部屋を開いただけでは知らせない()
+        {
+            var ready = SampleRoom.ReadyForHaru;
+
+            guide.Show(Haru, ready);
+            guide.Follow(ready, false);
+
+            Assert.That(guide.IsReady, Is.True);
+            Assert.That(readyCount, Is.Zero);
+        }
+
+        [Test]
+        public void 引き渡せない理由は残った希望か赤い所を伝える()
+        {
+            Assert.That(guide.WhatIsLeft(SampleRoom.Layout), Does.Contain(Haru.Wishes[0].Text));
+
+            var blocked = SampleRoom.ReadyForHaru.Move("fridge-1", new GridPoint(2, 12));
+            guide.Follow(blocked, false);
+            Assert.That(guide.IsReady, Is.False);
+            Assert.That(guide.WhatIsLeft(blocked), Does.Contain("赤く"));
+        }
+
+        [UnityTest]
+        public IEnumerator 希望を押すとヒントと床の目印が出て戻ると消える()
+        {
+            Assert.That(ShownTiles(), Is.Zero);
+
+            UiStage.Click(Rows()[1]);
+            guide.Follow(SampleRoom.Layout, false);
+            yield return UiStage.WaitForLayout();
+            Assert.That(stage.ShownTexts(), Does.Contain(Haru.Wishes[1].Hint));
+            Assert.That(ShownTiles(), Is.EqualTo(Haru.Wishes[1].MarksIn(SampleRoom.Layout).Cells.Count).And.GreaterThan(0));
+
+            stage.Click("希望の一覧にもどる");
+            guide.Follow(SampleRoom.Layout, false);
+            Assert.That(stage.ShownTexts(), Does.Not.Contain(Haru.Wishes[1].Hint));
+            Assert.That(ShownTiles(), Is.Zero);
+        }
+
+        [Test]
+        public void 自由に飾る部屋では希望も目印も出さない()
+        {
+            UiStage.Click(Rows()[0]);
+            guide.Follow(SampleRoom.Layout, false);
+
+            guide.Show(null, SampleRoom.ReadyForHaru);
+            guide.Follow(SampleRoom.ReadyForHaru, false);
+
+            Assert.That(UiStage.IsShown(stage.Root.Q(className: "wishes")), Is.False);
+            Assert.That(ShownTiles(), Is.Zero);
+            Assert.That(guide.IsReady, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator どの大きさの画面でも希望とヒントが収まる([ValueSource(typeof(UiStage), nameof(UiStage.Phones))] (Vector2Int Size, Vector4 Insets) phone)
+        {
+            stage.Resize(phone.Size);
+            var isLandscape = phone.Size.x > phone.Size.y;
+            bar.Arrange(phone.Insets, isLandscape);
+            foreach (var request in SampleRoom.Requests)
+            {
+                guide.Show(request, SampleRoom.Layout);
+                yield return UiStage.WaitForLayout();
+                AssertFits(phone, request.Name, isLandscape ? float.MaxValue : 210f);
+                Assert.That(Rows().Select(row => row.worldBound.height), Is.All.GreaterThanOrEqualTo(39.5f), "指で押せる高さ");
+
+                for (var i = 0; i < request.Wishes.Count; i++)
+                {
+                    UiStage.Click(Rows()[i]);
+                    yield return UiStage.WaitForLayout();
+                    AssertFits(phone, request.Wishes[i].Text, float.MaxValue);
+                    stage.Click("希望の一覧にもどる");
+                    yield return UiStage.WaitForLayout();
+                }
+            }
+        }
+
+        private void AssertFits((Vector2Int Size, Vector4 Insets) phone, string what, float maxHeight)
+        {
+            var card = stage.Root.Q(className: "wishes").worldBound;
+            Assert.That(card.yMax - phone.Insets.w, Is.LessThanOrEqualTo(maxHeight), what);
+            foreach (var button in stage.Root.Q(className: "bar-actions").Query<Label>(className: "decor-button").ToList().Where(UiStage.IsShown))
+            {
+                Assert.That(button.worldBound.Overlaps(card), Is.False, $"{what}: {button.text}");
+                Assert.That(button.worldBound.yMax, Is.LessThanOrEqualTo(phone.Size.y - phone.Insets.y), $"{what}: {button.text}");
+                Assert.That(button.worldBound.xMax, Is.LessThanOrEqualTo(phone.Size.x), $"{what}: {button.text}");
+            }
+
+            foreach (var label in stage.Root.Q(className: "wishes").Query<Label>().ToList().Where(UiStage.IsShown))
+            {
+                Assert.That(label.worldBound.xMax, Is.LessThanOrEqualTo(card.xMax), $"{what}: {label.text}");
+                Assert.That(label.worldBound.yMax, Is.LessThanOrEqualTo(card.yMax), $"{what}: {label.text}");
+            }
+        }
+
+        private string Title() => stage.Root.Q<Label>(className: "wishes-title").text;
+
+        private WishRow[] Rows() => stage.Root.Query<WishRow>().ToList().ToArray();
+
+        private bool[] Ticks() => Rows().Select(row => row.IsGranted).ToArray();
+
+        private int ShownTiles() => room.GetComponentsInChildren<Renderer>().Count(tile => tile.enabled);
+    }
+}

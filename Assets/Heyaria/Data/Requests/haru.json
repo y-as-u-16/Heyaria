@@ -1,0 +1,52 @@
+{
+  "id": "haru",
+  "name": "ハルさん",
+  "title": "窓の光で絵を描く部屋",
+  "letter": "はじめまして、ハルです。家で絵を描いて暮らしています。明るい机で描いて、つかれたらソファから空をながめたいな。",
+  "wishes": [
+    {
+      "id": "view",
+      "text": "ソファに座ると、窓が見える",
+      "required": true,
+      "hint": "ソファからは、正面とそのななめ 45 度までが見えます。色の付いた床が、いま見えている所です。窓の前まで色が届くように、ソファの向きと場所を変えてみましょう。",
+      "conditions": [{ "kind": "sees", "from": "sofa", "to": "window" }],
+      "thanks": [
+        { "when": [{ "kind": "sees", "from": "sofa", "to": "window:win2" }, { "kind": "near", "what": "sofa", "to": "window:win2", "within": 3 }], "say": "リビングの窓が、ソファのすぐ前にある！ 雲が流れるのを、ずっと見ていられそうです。" },
+        { "when": [{ "kind": "sees", "from": "sofa", "to": "window:win2" }], "say": "ソファに座ると、奥の窓まですっと見わたせますね。部屋が広く感じます。" },
+        { "when": [{ "kind": "near", "what": "sofa", "to": "window:win1", "within": 3 }], "say": "寝室の窓辺がソファの特等席だなんて。朝のコーヒーは、ここで決まりです。" },
+        { "say": "ソファから、ドアの向こうの寝室の窓が見えるんですね。額に入った絵みたい。" }
+      ]
+    },
+    {
+      "id": "desk",
+      "text": "テーブルが、窓のそばにある",
+      "required": true,
+      "hint": "色の付いた床が、窓の光で明るい所です。ここに、テーブルが少しでもかかるとかないます。窓の前の 1 マスは、人が通れるように空けておきましょう。",
+      "conditions": [{ "kind": "near", "what": "table", "to": "window", "within": 1 }],
+      "thanks": [
+        { "when": [{ "kind": "near", "what": "table", "to": "window:win1", "within": 1 }], "say": "大きな窓のそばに、描く机。ここが、わたしのアトリエになるんですね。" },
+        { "say": "リビングの窓のそばの机、手元がとても明るいです。色がきれいに見えます。" }
+      ]
+    },
+    {
+      "id": "plants",
+      "text": "同じ窓のそばに、植物が 3 つある",
+      "hint": "植物は小物のパネルから 3 つまで足せます。どちらか 1 つの窓を選んで、色の付いた床に 3 つともならべましょう。",
+      "conditions": [{ "kind": "near", "what": "plant", "to": "window", "within": 1, "count": 3 }],
+      "thanks": [
+        { "when": [{ "kind": "near", "what": "plant", "to": "window:win1", "within": 1, "count": 3 }, { "kind": "near", "what": "table", "to": "window:win1", "within": 1 }], "say": "机のとなりに葉っぱが 3 つ。次の絵は、この子たちを描きます。" },
+        { "when": [{ "kind": "near", "what": "plant", "to": "window:win2", "within": 1, "count": 3 }, { "kind": "near", "what": "table", "to": "window:win2", "within": 1 }], "say": "机のとなりに葉っぱが 3 つ。次の絵は、この子たちを描きます。" },
+        { "say": "机とは別の窓に、小さな庭ができていますね。描くのにつかれたら、水やりに行きます。" }
+      ]
+    }
+  ],
+  "greeting": "わあ、ここがわたしの部屋ですね。",
+  "greetingForAll": "すごい。お願いしたことが、ぜんぶ入っています！",
+  "remarks": [
+    { "when": [{ "kind": "near", "what": "cushion", "to": "sofa", "within": 0 }], "say": "ソファのそばのクッション、床に座ってスケッチするのにちょうどいいです。" },
+    { "when": [{ "kind": "near", "what": "bed", "to": "window", "within": 1 }], "say": "ベッドも窓のそばだから、お日さまで目が覚めますね。" },
+    { "when": [{ "kind": "near", "what": "lamp", "to": "table", "within": 1 }], "say": "机のそばのランプで、夜もつづきが描けます。" },
+    { "when": [{ "kind": "hidden", "from": "sofa", "to": "fridge" }], "say": "ソファから冷蔵庫が見えないのも、のんびりできてうれしいな。" }
+  ],
+  "closing": "ありがとう。最初の 1 枚は、この部屋を描きますね。"
+}

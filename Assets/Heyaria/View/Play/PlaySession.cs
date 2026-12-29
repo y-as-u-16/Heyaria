@@ -1,0 +1,138 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Heyaria.Rules;
+using UnityEngine;
+
+namespace Heyaria.View
+{
+    /// <summary>
+    /// どの部屋を飾っているか。自由に飾る部屋と、依頼ごとの部屋を別のファイルに残し、互いに上書きしない。
+    /// </summary>
+    public sealed class PlaySession
+    {
+        // 依頼が無かった前の版と同じ名前と形なので、前に飾った部屋がそのまま続く
+        private const string FreeRoomName = "room.json";
+
+        private readonly string folder;
+        private readonly RoomLayout initial;
+        private readonly FurnitureCatalog catalog;
+        private readonly IReadOnlyList<RoomStyle> styles;
+        private readonly PlayKeeper keeper;
+        private readonly Dictionary<string, RoomKeeper> roomKeepers = new Dictionary<string, RoomKeeper>();
+        private PlayRecord record;
+
+        /// <param name="folder">保存する場所。</param>
+        /// <param name="initial">部屋の最初の配置。</param>
+        /// <param name="catalog">家具の一覧。</param>
+        /// <param name="styles">雰囲気の一覧。</param>
+        /// <param name="requests">依頼の一覧。</param>
+        public PlaySession(string folder, RoomLayout initial, FurnitureCatalog catalog, IReadOnlyList<RoomStyle> styles, IReadOnlyList<ResidentRequest> requests)
+        {
+            this.folder = folder;
+            this.initial = initial;
+            this.catalog = catalog;
+            this.styles = styles;
+            Requests = requests;
+            keeper = new PlayKeeper(folder);
+            IsFirstTime = keeper.IsFirstTime;
+            record = keeper.Load(out var isUnreadable);
+            IsRecordUnreadable = isUnreadable;
+            Current = Requests.FirstOrDefault(request => request.Id == record.RequestId);
+        }
+
+        /// <summary>部屋か記録を保存できなかった。</summary>
+        public event Action SaveFailed;
+
+        public IReadOnlyList<ResidentRequest> Requests { get; }
+
+        /// <summary>飾っている依頼。自由に飾っていれば null。</summary>
+        public ResidentRequest Current { get; private set; }
+
+        /// <summary>始めたときに、どの部屋を飾るかをまだ選んだことが無かったか。</summary>
+        public bool IsFirstTime { get; }
+
+        /// <summary>始めたときに、アルバムと途中の依頼の記録を読めなかったか。</summary>
+        public bool IsRecordUnreadable { get; }
+
+        public IReadOnlyList<AlbumEntry> Album => record.Album;
+
+        public bool HasHandedOver(ResidentRequest request) => record.HasHandedOver(request.Id);
+
+        /// <summary>今の部屋の、保存してある配置を読む。無ければ最初の配置になる。</summary>
+        public RoomLayout OpenCurrent(out bool isUnreadable)
+        {
+            return KeeperOf(Current).Load(initial, catalog, styles, out isUnreadable);
+        }
+
+        /// <summary>今の部屋を保存してから、別の部屋に移る。</summary>
+        /// <param name="next">次に飾る依頼。自由に飾るなら null。</param>
+        /// <param name="layout">今の部屋の配置。</param>
+        /// <param name="isUnreadable">次の部屋を保存してあるのに読めなかったか。</param>
+        public RoomLayout SwitchTo(ResidentRequest next, RoomLayout layout, out bool isUnreadable)
+        {
+            Keep(layout);
+            KeeperOf(Current).Retry();
+            var isSame = next == Current;
+            Current = next;
+            Save(record.Playing(next?.Id));
+            if (!isSame) return OpenCurrent(out isUnreadable);
+
+            // 保存に失敗していても、飾った部屋を古いファイルで戻さない
+            isUnreadable = false;
+            return layout;
+        }
+
+        /// <summary>変わっていれば保存する。毎フレーム呼んでよい。</summary>
+        public void Keep(RoomLayout layout) => KeeperOf(Current).Keep(layout);
+
+        /// <summary>依頼の部屋を、前に飾ったところまで読む。まだ手を付けていなければ null。</summary>
+        public RoomLayout Peek(ResidentRequest request)
+        {
+            // 今の部屋を読み直すと、まだ保存していない変更との差が分からなくなる
+            var room = request == Current ? new RoomKeeper(PathOf(request)) : KeeperOf(request);
+            return room.HasRoom ? room.Load(initial, catalog, styles, out _) : null;
+        }
+
+        /// <summary>自由に飾る部屋に、手を付けたことがあるか。</summary>
+        public bool HasFreeRoom => KeeperOf(null).HasRoom;
+
+        /// <summary>部屋を引き渡し、アルバムに残す。</summary>
+        /// <param name="layout">引き渡す配置。</param>
+        /// <param name="date">今日。画面に出す文。</param>
+        /// <param name="jpg">写真。撮れなかったら null。</param>
+        /// <param name="isKept">写真も記録も残せたか。</param>
+        public AlbumEntry HandOver(RoomLayout layout, string date, byte[] jpg, out bool isKept)
+        {
+            var photo = keeper.SavePhoto(Current.Id, jpg);
+            var entry = new AlbumEntry(Current.Id, Current.Name, Current.Title, date, photo, Current.GrantedIn(layout).Select(wish => wish.Text), Current.SpeechFor(layout));
+            record = record.Add(entry);
+            isKept = keeper.Save(record) && photo != null;
+            return entry;
+        }
+
+        /// <returns>写真。使い終わったら捨てる。無ければ null。</returns>
+        public Texture2D LoadPhoto(AlbumEntry entry, int width) => keeper.LoadPhoto(entry, width);
+
+        private void Save(PlayRecord next)
+        {
+            record = next;
+            if (!keeper.Save(record)) SaveFailed?.Invoke();
+        }
+
+        // 保存できていない変更を、部屋を行き来しても失わないように使い回す
+        private RoomKeeper KeeperOf(ResidentRequest request)
+        {
+            var path = PathOf(request);
+            if (roomKeepers.TryGetValue(path, out var keeper)) return keeper;
+
+            keeper = new RoomKeeper(path);
+            keeper.Failed += () => SaveFailed?.Invoke();
+            roomKeepers.Add(path, keeper);
+            return keeper;
+        }
+
+        private string PathOf(ResidentRequest request) => Path.Combine(folder, request == null ? FreeRoomName : $"request-{request.Id}.json");
+    }
+}

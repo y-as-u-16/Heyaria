@@ -151,6 +151,13 @@ namespace Heyaria.View
             Apply(initial.WithStyle(Layout.Style), null);
         }
 
+        /// <summary>別の部屋の配置に入れ替える。視点は変えない。</summary>
+        public void Open(RoomLayout layout)
+        {
+            Rest();
+            Apply(layout, null);
+        }
+
         private void Turn(string placementId)
         {
             if (PlacementRules.TryTurnNearby(Layout, placementId, TurnDirection.Clockwise, out var turned))

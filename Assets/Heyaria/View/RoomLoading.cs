@@ -45,6 +45,26 @@ namespace Heyaria.View
             return loaded.Count > 0;
         }
 
+        /// <summary>依頼を読む。読めないものは飛ばし、残りで遊べるようにする。</summary>
+        /// <param name="jsons">依頼ごとの JSON。</param>
+        /// <param name="room">依頼で飾る部屋。</param>
+        /// <param name="catalog">家具の一覧。</param>
+        /// <param name="error">飛ばした理由。すべて使えれば空。</param>
+        public static IReadOnlyList<ResidentRequest> LoadRequests(IEnumerable<string> jsons, Room room, FurnitureCatalog catalog, out string error)
+        {
+            var loaded = new List<ResidentRequest>();
+            var errors = new List<string>();
+            foreach (var json in jsons)
+            {
+                if (TryRead(() => loaded.Add(RequestLoader.Load(json, room, catalog)), out var reason, json)) continue;
+
+                errors.Add(reason);
+            }
+
+            error = string.Join("\n", errors);
+            return loaded;
+        }
+
         private static bool TryRead(Action read, out string error, params string[] files)
         {
             error = "";

@@ -15,7 +15,6 @@ namespace Heyaria.View.Tests
         private PanelSettings settings;
         private GameObject gameObject;
         private VisualElement root;
-        private int resets;
         private int shares;
         private int themePresses;
         private RoomBar bar;
@@ -31,13 +30,11 @@ namespace Heyaria.View.Tests
             var document = gameObject.AddComponent<UIDocument>();
             document.panelSettings = settings;
             root = document.rootVisualElement;
-            resets = 0;
             shares = 0;
             themePresses = 0;
             bar = new RoomBar(root);
             bar.Show(new Theme("test", "テストのお題"));
             bar.ThemePressed += () => themePresses++;
-            bar.ResetRequested += () => resets++;
             bar.ShareRequested += () => shares++;
             yield return WaitForLayout();
         }
@@ -50,38 +47,12 @@ namespace Heyaria.View.Tests
             Object.DestroyImmediate(screen);
         }
 
-        [UnityTest]
-        public IEnumerator 最初に戻すを押しただけでは戻さずやめると何も起きない()
-        {
-            Click("最初に戻す");
-            yield return WaitForLayout();
-            Assert.That(resets, Is.Zero);
-            Assert.That(IsAsking(), Is.True);
-
-            Click("やめる");
-            Assert.That(resets, Is.Zero);
-            Assert.That(IsAsking(), Is.False);
-        }
-
-        [UnityTest]
-        public IEnumerator 確かめてから戻すを押すと一度だけ戻す()
-        {
-            Click("最初に戻す");
-            yield return WaitForLayout();
-
-            Click("戻す");
-
-            Assert.That(resets, Is.EqualTo(1));
-            Assert.That(IsAsking(), Is.False);
-        }
-
         [Test]
         public void 共有を押すと一度だけ知らせる()
         {
             Click("共有");
 
             Assert.That(shares, Is.EqualTo(1));
-            Assert.That(resets, Is.Zero);
         }
 
         [Test]
@@ -96,7 +67,7 @@ namespace Heyaria.View.Tests
             Click(root.Q(className: "bar-theme"));
 
             Assert.That(themePresses, Is.EqualTo(1));
-            Assert.That(shares + resets, Is.Zero);
+            Assert.That(shares, Is.Zero);
         }
 
         [Test]
@@ -116,7 +87,7 @@ namespace Heyaria.View.Tests
             var left = 0;
             bar.EnterRequested += () => entered++;
             bar.LeaveRequested += () => left++;
-            Assert.That(ShownButtons(), Is.EqualTo(new[] { "共有", "中から見る", "最初に戻す", "i" }));
+            Assert.That(ShownButtons(), Is.EqualTo(new[] { "共有", "中から見る", "メニュー" }));
 
             Click("中から見る");
             bar.ShowInside(true);
@@ -129,7 +100,7 @@ namespace Heyaria.View.Tests
             bar.ShowInside(false);
             yield return WaitForLayout();
             Assert.That(left, Is.EqualTo(1));
-            Assert.That(ShownButtons(), Is.EqualTo(new[] { "共有", "中から見る", "最初に戻す", "i" }));
+            Assert.That(ShownButtons(), Is.EqualTo(new[] { "共有", "中から見る", "メニュー" }));
         }
 
         [UnityTest]
@@ -138,7 +109,49 @@ namespace Heyaria.View.Tests
             bar.AllowEntering(false);
             yield return WaitForLayout();
 
-            Assert.That(ShownButtons(), Is.EqualTo(new[] { "共有", "最初に戻す", "i" }));
+            Assert.That(ShownButtons(), Is.EqualTo(new[] { "共有", "メニュー" }));
+        }
+
+        [UnityTest]
+        public IEnumerator 依頼の部屋では共有とお題の代わりに引き渡すと希望の一覧を出す()
+        {
+            var handOvers = 0;
+            bar.HandOverRequested += () => handOvers++;
+            bar.ShowRequest(true);
+            bar.ShowReady(false);
+            yield return WaitForLayout();
+
+            Assert.That(ShownButtons(), Is.EqualTo(new[] { "引き渡す", "中から見る", "メニュー" }));
+            Assert.That(root.Q(className: "bar-theme").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+            Assert.That(root.Q(className: "bar-wishes").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+
+            Click("引き渡す");
+            Assert.That(handOvers, Is.EqualTo(1), "まだ引き渡せなくても、理由を知らせられるように押せる");
+        }
+
+        [UnityTest]
+        public IEnumerator 中から見ている間は希望の一覧も隠し戻ると出す()
+        {
+            bar.ShowRequest(true);
+            bar.ShowInside(true);
+            yield return WaitForLayout();
+            Assert.That(ShownButtons(), Is.EqualTo(new[] { "上から見る" }));
+            Assert.That(root.Q(className: "bar-wishes").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+
+            bar.ShowInside(false);
+            yield return WaitForLayout();
+            Assert.That(root.Q(className: "bar-wishes").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+            Assert.That(root.Q(className: "bar-theme").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+        }
+
+        [Test]
+        public void 引き渡せるときだけボタンの色を変える()
+        {
+            bar.ShowReady(false);
+            Assert.That(root.Query(className: "waiting").ToList(), Has.Count.EqualTo(1));
+
+            bar.ShowReady(true);
+            Assert.That(root.Query(className: "waiting").ToList(), Is.Empty);
         }
 
         [UnityTest]
@@ -149,12 +162,7 @@ namespace Heyaria.View.Tests
             yield return WaitForLayout();
 
             var buttons = root.Q(className: "bar-actions").Query<Label>(className: "decor-button").ToList();
-            var info = buttons.Single(button => button.text == "i");
-            var reset = buttons.Single(button => button.text == "最初に戻す");
             Assert.That(buttons.Max(button => button.worldBound.yMax), Is.LessThan(180f));
-            Assert.That(info.worldBound.xMax, Is.LessThanOrEqualTo(reset.worldBound.xMin));
-            Assert.That(info.worldBound.width, Is.EqualTo(48f).Within(0.5f));
-            Assert.That(info.worldBound.yMin, Is.GreaterThan(root.Q(className: "bar-theme").worldBound.yMax));
         }
 
         private static IEnumerator WaitForLayout()
@@ -170,8 +178,6 @@ namespace Heyaria.View.Tests
         {
             return root.Q(className: "bar-buttons").Query<Label>(className: "decor-button").Where(button => button.worldBound.height > 1f).ToList().Select(button => button.text).ToArray();
         }
-
-        private bool IsAsking() => !root.Q(className: "confirm").ClassListContains("hidden");
 
         private void Click(string text) => Click(root.Query<Label>(className: "decor-button").Where(label => label.text == text).First());
 

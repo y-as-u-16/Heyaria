@@ -21,7 +21,10 @@ namespace Heyaria.View
         /// <summary>保存できなかった。続けて失敗しても、もう一度保存できるまでは 1 回だけ知らせる。</summary>
         public event Action Failed;
 
-        /// <summary>保存した配置を読む。保存していないか、読めなければ、最初の配置を返す。</summary>
+        /// <summary>この部屋に手を付けたことがあるか。</summary>
+        public bool HasRoom => isFailing || File.Exists(path);
+
+        /// <summary>保存した配置を読む。保存していないか、読めなければ、最初の配置を返す。保存できていない配置があれば、それを返す。</summary>
         /// <param name="initial">部屋の最初の配置。</param>
         /// <param name="catalog">今の家具の一覧。</param>
         /// <param name="styles">今の雰囲気の一覧。</param>
@@ -29,12 +32,14 @@ namespace Heyaria.View
         public RoomLayout Load(RoomLayout initial, FurnitureCatalog catalog, IEnumerable<RoomStyle> styles, out bool isUnreadable)
         {
             isUnreadable = false;
+            if (isFailing) return keptLayout;
+
             keptLayout = initial;
             try
             {
                 if (File.Exists(path)) keptLayout = RoomSave.FromJson(File.ReadAllText(path), initial, catalog, styles);
             }
-            catch (Exception exception) when (exception is RoomDataException || IsFileError(exception))
+            catch (Exception exception) when (exception is RoomDataException || SafeFile.IsFileError(exception))
             {
                 Debug.LogWarning($"保存した部屋を読めませんでした: {exception.Message}");
                 isUnreadable = true;
@@ -50,12 +55,23 @@ namespace Heyaria.View
 
             // 失敗しても覚える。次に配置が変わるまで、毎フレーム書き直さないため
             keptLayout = layout;
+            Write();
+        }
+
+        /// <summary>保存できていない配置があれば、もう一度保存してみる。</summary>
+        public void Retry()
+        {
+            if (isFailing) Write();
+        }
+
+        private void Write()
+        {
             try
             {
-                Write(RoomSave.ToJson(layout));
+                SafeFile.Write(path, RoomSave.ToJson(keptLayout));
                 isFailing = false;
             }
-            catch (Exception exception) when (IsFileError(exception))
+            catch (Exception exception) when (SafeFile.IsFileError(exception))
             {
                 Debug.LogWarning($"部屋を保存できませんでした: {exception.Message}");
                 if (isFailing) return;
@@ -64,16 +80,5 @@ namespace Heyaria.View
                 Failed?.Invoke();
             }
         }
-
-        /// <summary>書いている途中でアプリが終わっても前の保存が残るように、別のファイルに書いてから入れ替える。</summary>
-        private void Write(string json)
-        {
-            var draft = path + ".new";
-            File.WriteAllText(draft, json);
-            if (File.Exists(path)) File.Replace(draft, path, null);
-            else File.Move(draft, path);
-        }
-
-        private static bool IsFileError(Exception exception) => exception is IOException || exception is UnauthorizedAccessException;
     }
 }
