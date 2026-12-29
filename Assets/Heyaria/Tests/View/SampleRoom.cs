@@ -39,8 +39,8 @@ namespace Heyaria.View.Tests
             }
         }
 
-        /// <summary>ハルさん、ソウタさん、ミオさんの順。</summary>
-        public static IReadOnlyList<ResidentRequest> Requests { get; } = new[] { "haru", "sota", "mio" }
+        /// <summary>ハルさん、ソウタさん、ミオさん、アオイさん、ゲンさんの順。</summary>
+        public static IReadOnlyList<ResidentRequest> Requests { get; } = new[] { "haru", "sota", "mio", "aoi", "gen" }
             .Select(id => RequestLoader.Load(TextAt($"Assets/Heyaria/Data/Requests/{id}.json"), Layout.Room, Catalog)).ToList();
 
         /// <summary>ハルさんに引き渡せる配置。植物が無いので、できればの希望だけが残っている。</summary>

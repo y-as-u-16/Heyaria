@@ -19,24 +19,30 @@ namespace Heyaria.View
 
         private readonly VisualElement root;
         private readonly VisualElement panel;
-        private readonly VisualElement tray;
+        private readonly PageScroll tray;
         private readonly VisualElement detail;
         private readonly Label title;
         private readonly VisualElement swatches;
         private readonly VisualElement putAway;
         private readonly Label message;
         private readonly List<AccessoryCard> cards;
+        private readonly Func<Furniture, int> limitOf;
         private readonly Dictionary<string, VisualElement> swatchById = new Dictionary<string, VisualElement>();
         private IVisualElementScheduledItem hidingMessage;
         private Furniture shownFurniture;
 
-        public DecorPanel(VisualElement parent, IEnumerable<Furniture> accessories)
+        /// <param name="parent">画面いっぱいの部品。</param>
+        /// <param name="accessories">小物の一覧。</param>
+        /// <param name="limitOf">今、部屋に置ける数。0 で、置いてもいなければ、一覧に出さない。</param>
+        public DecorPanel(VisualElement parent, IEnumerable<Furniture> accessories, Func<Furniture, int> limitOf)
         {
+            this.limitOf = limitOf;
             root = Add(parent, new VisualElement { pickingMode = PickingMode.Ignore }, "decor");
             message = Add(root, new Label { pickingMode = PickingMode.Ignore }, "decor-message", HiddenClass);
             panel = Add(root, new VisualElement(), "decor-panel");
-            tray = Add(panel, new VisualElement(), "decor-tray");
-            cards = accessories.Select(accessory => new AccessoryCard(tray, accessory, () => AddRequested?.Invoke(accessory))).ToList();
+            tray = Add(panel, new PageScroll(), "decor-tray");
+            var row = Add(tray, new VisualElement(), "decor-cards");
+            cards = accessories.Select(accessory => new AccessoryCard(row, accessory, () => AddRequested?.Invoke(accessory))).ToList();
 
             detail = Add(panel, new VisualElement(), "decor-detail", HiddenClass);
             var header = Add(detail, new VisualElement(), "decor-header");
@@ -61,7 +67,7 @@ namespace Heyaria.View
 
         public void Show(RoomLayout layout, string selectedId)
         {
-            foreach (var card in cards) card.Show(AccessoryRules.CountOf(layout, card.Accessory));
+            foreach (var card in cards) card.Show(AccessoryRules.CountOf(layout, card.Accessory), limitOf(card.Accessory));
             tray.EnableInClassList(HiddenClass, selectedId != null);
             detail.EnableInClassList(HiddenClass, selectedId == null);
             if (selectedId != null) ShowDetail(layout.Get(selectedId));
@@ -81,7 +87,12 @@ namespace Heyaria.View
 
         /// <param name="insets">切り欠きやホームバーを避ける余白。x は左、y は下、z は右、w は上。</param>
         /// <param name="isLandscape">横向きか。</param>
-        public void Arrange(Vector4 insets, bool isLandscape) => UiParts.Arrange(root, insets, isLandscape);
+        public void Arrange(Vector4 insets, bool isLandscape)
+        {
+            UiParts.Arrange(root, insets, isLandscape);
+            tray.mode = isLandscape ? ScrollViewMode.Vertical : ScrollViewMode.Horizontal;
+            tray.ToTop();
+        }
 
         private void ShowDetail(PlacedFurniture item)
         {
@@ -126,10 +137,12 @@ namespace Heyaria.View
 
             public Furniture Accessory { get; }
 
-            public void Show(int placed)
+            public void Show(int placed, int limit)
             {
-                count.text = $"{placed} / {Accessory.Limit}";
-                card.EnableInClassList("full", placed >= Accessory.Limit);
+                // 記録が壊れてお礼を失っても、部屋に置いてある分は残っている
+                count.text = $"{placed} / {Math.Max(placed, limit)}";
+                card.EnableInClassList("full", placed >= limit);
+                card.EnableInClassList(HiddenClass, limit == 0 && placed == 0);
             }
         }
     }

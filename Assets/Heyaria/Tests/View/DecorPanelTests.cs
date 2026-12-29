@@ -16,12 +16,14 @@ namespace Heyaria.View.Tests
 
         private VisualElement root;
         private DecorPanel panel;
+        private int limit;
 
         [SetUp]
         public void SetUp()
         {
             root = new VisualElement();
-            panel = new DecorPanel(root, new[] { Plant });
+            limit = Plant.Limit;
+            panel = new DecorPanel(root, new[] { Plant }, _ => limit);
         }
 
         [Test]
@@ -43,6 +45,31 @@ namespace Heyaria.View.Tests
 
             panel.Show(Layout(Place("p", Plant, 2, 2)), null);
             Assert.That(root.Q(className: "decor-card").ClassListContains("full"), Is.False);
+        }
+
+        [Test]
+        public void もらっていないお礼の家具は出さずもらうと出る()
+        {
+            limit = 0;
+            panel.Show(Layout(), null);
+            Assert.That(IsShown("decor-card"), Is.False);
+
+            limit = 1;
+            panel.Show(Layout(), null);
+            Assert.That(IsShown("decor-card"), Is.True);
+            Assert.That(root.Q<Label>(className: "decor-card-count").text, Is.EqualTo("0 / 1"));
+        }
+
+        [Test]
+        public void 記録が壊れてお礼を失っても置いてある分は出す()
+        {
+            limit = 0;
+
+            panel.Show(Layout(Place("p", Plant, 2, 2)), null);
+
+            Assert.That(IsShown("decor-card"), Is.True);
+            Assert.That(root.Q<Label>(className: "decor-card-count").text, Is.EqualTo("1 / 1"));
+            Assert.That(root.Q(className: "decor-card").ClassListContains("full"), Is.True);
         }
 
         [Test]

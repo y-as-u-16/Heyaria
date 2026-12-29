@@ -39,7 +39,7 @@ namespace Heyaria.View.Tests
         [Test]
         public void 足した小物は上から降りてきて床に着く()
         {
-            controller.AddAccessory(Plant);
+            controller.AddAccessory(Plant, Plant.Limit);
             views.Follow(controller, Frame);
 
             var plant = root.Find("plant-1");
@@ -52,7 +52,7 @@ namespace Heyaria.View.Tests
         [Test]
         public void 選んだ小物をしまうと消えて同じ名前でまた足せる()
         {
-            controller.AddAccessory(Plant);
+            controller.AddAccessory(Plant, Plant.Limit);
             controller.Select("plant-1");
             views.Follow(controller, Frame);
 
@@ -60,7 +60,7 @@ namespace Heyaria.View.Tests
             views.Follow(controller, Frame);
             Assert.That(Names(), Is.EqualTo(new[] { "a" }));
 
-            controller.AddAccessory(Plant);
+            controller.AddAccessory(Plant, Plant.Limit);
             views.Follow(controller, Frame);
             Assert.That(Names(), Is.EqualTo(new[] { "a", "plant-1" }));
         }
@@ -68,7 +68,7 @@ namespace Heyaria.View.Tests
         [Test]
         public void 色を変えると画面の小物の色も変わる()
         {
-            controller.AddAccessory(Plant);
+            controller.AddAccessory(Plant, Plant.Limit);
             controller.Select("plant-1");
             views.Follow(controller, Frame);
             Assert.That(ColorOf("plant-1"), Is.EqualTo(Color.white));
@@ -99,7 +99,7 @@ namespace Heyaria.View.Tests
         [Test]
         public void 画像に写すときは降りてくる途中の小物も床に置く()
         {
-            controller.AddAccessory(Plant);
+            controller.AddAccessory(Plant, Plant.Limit);
             views.Follow(controller, Frame);
 
             views.Pose(controller.Layout);
@@ -111,7 +111,7 @@ namespace Heyaria.View.Tests
         public void 見た目を作り直しても位置と色と選択と赤が残る()
         {
             controller = new RoomController(Layout(Place("a", Box, 2, 2), Place("b", Box, 2, 2, Rotation.Deg90)), Portrait);
-            controller.AddAccessory(Plant);
+            controller.AddAccessory(Plant, Plant.Limit);
             controller.Select("plant-1");
             controller.PaintSelected("black");
             controller.Select("a");

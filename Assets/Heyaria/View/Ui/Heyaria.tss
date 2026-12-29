@@ -40,6 +40,7 @@
 
 .landscape .decor-panel {
     width: 204px;
+    max-height: 94%;
 }
 
 .decor-message {
@@ -59,16 +60,27 @@
 }
 
 .decor-tray {
+    flex-shrink: 1;
+}
+
+.decor-tray .unity-scroll-view__content-container {
+    flex-grow: 1;
+}
+
+.decor-cards {
+    flex-grow: 1;
     flex-direction: row;
 }
 
-.landscape .decor-tray {
+.landscape .decor-cards {
     flex-wrap: wrap;
     justify-content: center;
 }
 
+/* 幅は、入りきらないときに次のカードの端が見えて、横に送れると分かる大きさ */
 .decor-card {
-    flex: 1 1 0;
+    flex: 1 0 auto;
+    min-width: 72px;
     align-items: center;
     margin: 3px;
     padding: 8px 0;

@@ -102,7 +102,7 @@ namespace Heyaria.View.Tests
             Start();
             var center = BoardSpace.ToCell(controller.Camera.Pivot);
 
-            Assert.That(controller.AddAccessory(Plant), Is.EqualTo(AddOutcome.Added));
+            Assert.That(controller.AddAccessory(Plant, Plant.Limit), Is.EqualTo(AddOutcome.Added));
 
             var added = controller.Layout.Placements.Single();
             Assert.That(added.Position, Is.EqualTo(center));
@@ -114,11 +114,11 @@ namespace Heyaria.View.Tests
         public void 上限を超えると断って配置は変わらない()
         {
             Start();
-            controller.AddAccessory(Plant);
-            controller.AddAccessory(Plant);
+            controller.AddAccessory(Plant, Plant.Limit);
+            controller.AddAccessory(Plant, Plant.Limit);
             var before = controller.Layout;
 
-            Assert.That(controller.AddAccessory(Plant), Is.EqualTo(AddOutcome.LimitReached));
+            Assert.That(controller.AddAccessory(Plant, Plant.Limit), Is.EqualTo(AddOutcome.LimitReached));
             Assert.That(controller.Layout, Is.SameAs(before));
         }
 
@@ -128,7 +128,7 @@ namespace Heyaria.View.Tests
             controller = new RoomController(Layout(new[] { "####", "#..#", "####" }, new GridPoint(2, 1)), Portrait);
             var before = controller.Layout;
 
-            Assert.That(controller.AddAccessory(Plant), Is.EqualTo(AddOutcome.NoSpace));
+            Assert.That(controller.AddAccessory(Plant, Plant.Limit), Is.EqualTo(AddOutcome.NoSpace));
             Assert.That(controller.Layout, Is.SameAs(before));
         }
 
@@ -142,7 +142,7 @@ namespace Heyaria.View.Tests
 
             Assert.That(controller.Layout.Placements.Select(item => item.Id), Is.EqualTo(new[] { "b" }));
             Assert.That(controller.SelectedId, Is.Null);
-            Assert.That(controller.AddAccessory(Plant), Is.EqualTo(AddOutcome.Added));
+            Assert.That(controller.AddAccessory(Plant, Plant.Limit), Is.EqualTo(AddOutcome.Added));
         }
 
         [Test]
@@ -192,7 +192,7 @@ namespace Heyaria.View.Tests
             Start(Place("a", Chair, 2, 2));
             StartDragging("a");
 
-            controller.AddAccessory(Plant);
+            controller.AddAccessory(Plant, Plant.Limit);
             controller.CancelDrag();
 
             Assert.That(controller.DraggedId, Is.Null);
@@ -218,7 +218,7 @@ namespace Heyaria.View.Tests
         {
             Start(Place("a", Chair, 2, 2));
             var initial = controller.Layout;
-            controller.AddAccessory(Plant);
+            controller.AddAccessory(Plant, Plant.Limit);
             controller.Select("plant-1");
             StartDragging("a");
 
@@ -239,7 +239,7 @@ namespace Heyaria.View.Tests
             controller.Select("a");
             controller.PaintSelected("white");
             controller.TurnSelected();
-            controller.AddAccessory(Plant);
+            controller.AddAccessory(Plant, Plant.Limit);
 
             controller.Reset(initial);
 

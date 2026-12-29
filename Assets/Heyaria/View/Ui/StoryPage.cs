@@ -20,7 +20,8 @@ namespace Heyaria.View
         /// <param name="newPhoto">写真。隠すときにこのページが捨てる。無ければ null。</param>
         /// <param name="isJustNow">引き渡した直後か。</param>
         /// <param name="notice">先に知らせること。無ければ空。</param>
-        public void Show(AlbumEntry entry, Texture2D newPhoto, bool isJustNow, string notice)
+        /// <param name="arrival">届いたお礼と、開いた依頼。</param>
+        public void Show(AlbumEntry entry, Texture2D newPhoto, bool isJustNow, string notice, GiftArrival arrival)
         {
             Clear();
             photo = newPhoto;
@@ -29,6 +30,7 @@ namespace Heyaria.View
             else UiParts.Add(page.Body, new VisualElement(), "story-photo").style.backgroundImage = photo;
             var speech = UiParts.Add(page.Body, new VisualElement(), "page-speech");
             foreach (var line in entry.Speech) UiParts.AddProse(speech, line, "speech-line");
+            GiftNews.AddTo(page.Body, arrival);
             UiParts.Add(page.Body, new Label($"かなえた希望（{entry.GrantedWishes.Count}）"), "page-lead");
             foreach (var wish in entry.GrantedWishes) AddGranted(wish);
             if (isJustNow) AddNextSteps();

@@ -13,6 +13,9 @@ namespace Heyaria.View.Tests
         private const string Today = "2026/12/28";
         private static readonly ResidentRequest Haru = SampleRoom.Requests[0];
         private static readonly ResidentRequest Sota = SampleRoom.Requests[1];
+        private static readonly ResidentRequest Mio = SampleRoom.Requests[2];
+        private static readonly ResidentRequest Aoi = SampleRoom.Requests[3];
+        private static readonly ResidentRequest Gen = SampleRoom.Requests[4];
 
         private string folder;
 
@@ -196,6 +199,97 @@ namespace Heyaria.View.Tests
             File.Delete(path);
             LogAssert.Expect(LogType.Warning, new Regex("写真を読めませんでした"));
             Assert.That(session.LoadPhoto(entry, 100), Is.Null);
+        }
+
+        [Test]
+        public void 引き渡すとお礼の家具が使えるようになり二度は届かない()
+        {
+            var session = Start(out var layout);
+            Assert.That(session.LimitOf(Desk), Is.Zero);
+            Assert.That(session.ReceiveGifts().IsEmpty, Is.True);
+
+            HandOver(session, Haru, layout);
+            var arrival = session.ReceiveGifts();
+
+            Assert.That(arrival.Givers, Is.EqualTo(new[] { Haru }));
+            Assert.That(arrival.Opened, Is.Empty);
+            Assert.That(session.LimitOf(Desk), Is.EqualTo(1));
+            HandOver(session, Haru, layout);
+            Assert.That(session.ReceiveGifts().IsEmpty, Is.True, "引き渡し直しても増えない");
+            Assert.That(session.LimitOf(Desk), Is.EqualTo(1));
+            var restarted = Start(out _);
+            Assert.That(restarted.ReceiveGifts().IsEmpty, Is.True, "開き直しても、もう知らせない");
+            Assert.That(restarted.LimitOf(Desk), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void 条件の二人に引き渡すと新しい依頼が開く()
+        {
+            var session = Start(out var layout);
+            Assert.That(session.Requests.Where(request => session.WaitingFor(request).Count == 0), Is.EqualTo(new[] { Haru, Sota, Mio }));
+
+            HandOver(session, Haru, layout);
+            session.ReceiveGifts();
+            Assert.That(session.WaitingFor(Aoi), Is.EqualTo(new[] { Mio }));
+
+            HandOver(session, Mio, layout);
+            Assert.That(session.ReceiveGifts().Opened, Is.EqualTo(new[] { Aoi }));
+            Assert.That(session.WaitingFor(Aoi), Is.Empty);
+            Assert.That(session.WaitingFor(Gen), Is.EqualTo(new[] { Sota }));
+        }
+
+        [Test]
+        public void 前の版で引き渡してあればお礼も新しい依頼もまとめて届く()
+        {
+            const string entry = "{\"request\":\"{0}\",\"name\":\"名前\",\"title\":\"題\",\"date\":\"2026/12/01\",\"wishes\":[],\"speech\":[\"ありがとう\"]}";
+            var album = string.Join(",", new[] { "haru", "sota", "mio" }.Select(id => entry.Replace("{0}", id)));
+            File.WriteAllText(Path.Combine(folder, "play.json"), $"{{\"version\":1,\"album\":[{album}],\"request\":\"mio\"}}");
+
+            var session = Start(out _);
+            var arrival = session.ReceiveGifts();
+
+            Assert.That(session.IsRecordUnreadable, Is.False);
+            Assert.That(session.Current, Is.SameAs(Mio));
+            Assert.That(session.Album.Count, Is.EqualTo(3));
+            Assert.That(arrival.Givers, Is.EqualTo(new[] { Haru, Sota, Mio }));
+            Assert.That(arrival.Opened, Is.EqualTo(new[] { Aoi, Gen }));
+            Assert.That(new[] { Haru, Sota, Mio }.Select(request => session.LimitOf(request.Gift.Furniture)), Is.All.EqualTo(1));
+        }
+
+        [Test]
+        public void お礼を知らせる前に閉じても次に開いたときに届く()
+        {
+            var session = Start(out var layout);
+            HandOver(session, Haru, layout);
+
+            Assert.That(Start(out _).ReceiveGifts().Givers, Is.EqualTo(new[] { Haru }));
+        }
+
+        [Test]
+        public void 記録が壊れても部屋に置いたお礼の家具と飾りかけの新しい依頼は残る()
+        {
+            var session = Start(out var layout);
+            HandOver(session, Haru, layout);
+            HandOver(session, Mio, layout);
+            var aoi = session.SwitchTo(Aoi, layout, out _);
+            session.Keep(AccessoryRules.Add(aoi, Desk, new GridPoint(8, 9)).Layout);
+            File.WriteAllText(Path.Combine(folder, "play.json"), "{ 壊れた");
+            LogAssert.Expect(LogType.Warning, new Regex("遊びの記録を読めませんでした"));
+
+            var restarted = Start(out _);
+
+            Assert.That(restarted.LimitOf(Desk), Is.Zero);
+            Assert.That(restarted.WaitingFor(Aoi), Is.Empty);
+            Assert.That(restarted.WaitingFor(Gen), Is.Not.Empty);
+            Assert.That(AccessoryRules.CountOf(restarted.Peek(Aoi), Desk), Is.EqualTo(1));
+        }
+
+        private static Furniture Desk => Haru.Gift.Furniture;
+
+        private static void HandOver(PlaySession session, ResidentRequest request, RoomLayout layout)
+        {
+            session.SwitchTo(request, layout, out _);
+            session.HandOver(layout, Today, Jpg(), out _);
         }
 
         private static RoomLayout Initial => SampleRoom.Layout.WithStyle(SampleRoom.Styles[0]);

@@ -47,7 +47,7 @@ namespace Heyaria.View.Tests
         {
             pages.ShowHome(true);
             yield return UiStage.WaitForLayout();
-            UiStage.Click(stage.Root.Q("haru"));
+            yield return ClickCard("haru");
             yield return UiStage.WaitForLayout();
             Assert.That(picked, Is.Empty, "選んだだけでは始めない");
             Assert.That(stage.ShownTexts(), Does.Contain(Haru.Letter));
@@ -63,7 +63,7 @@ namespace Heyaria.View.Tests
         {
             pages.ShowHome(false);
             yield return UiStage.WaitForLayout();
-            UiStage.Click(stage.Root.Q("haru"));
+            yield return ClickCard("haru");
             yield return UiStage.WaitForLayout();
 
             UiStage.Click(CloseOf("letter"));
@@ -79,7 +79,7 @@ namespace Heyaria.View.Tests
             yield return UiStage.WaitForLayout();
             Assert.That(CloseOf("home").resolvedStyle.visibility, Is.EqualTo(Visibility.Hidden), "初めてなら、選ぶまで閉じられない");
 
-            UiStage.Click(stage.Root.Q("free"));
+            yield return ClickCard("free");
 
             Assert.That(picked, Is.EqualTo(new ResidentRequest[] { null }));
             Assert.That(stage.ShownTexts(), Is.Empty);
@@ -143,6 +143,56 @@ namespace Heyaria.View.Tests
             Assert.That(stage.ShownTexts(), Does.Contain("アルバム"), "閉じるとアルバムに戻る");
         }
 
+        [UnityTest]
+        public IEnumerator お礼と依頼が開く条件が分かり開くまでは選べない()
+        {
+            HandOver();
+            session.ReceiveGifts();
+            pages.ShowHome(true);
+            yield return UiStage.WaitForLayout();
+            Assert.That(TextsOf("haru"), Does.Contain("もらったお礼: 机"));
+            Assert.That(TextsOf("mio"), Does.Contain("お礼: いす"));
+            Assert.That(TextsOf("aoi"), Does.Contain("ミオさんに引き渡すと開きます").And.Contain("お礼: 本棚"));
+            Assert.That(TextsOf("gen"), Does.Contain("ソウタさんとミオさんに引き渡すと開きます"));
+
+            yield return ClickCard("aoi");
+            Assert.That(stage.ShownTexts(), Does.Not.Contain(SampleRoom.Requests[3].Letter));
+
+            HandOver(SampleRoom.Requests[2]);
+            pages.ShowHome(true);
+            yield return UiStage.WaitForLayout();
+            Assert.That(TextsOf("gen"), Does.Contain("お礼: もう 1 つのいす"));
+            yield return ClickCard("aoi");
+            Assert.That(stage.ShownTexts(), Does.Contain(SampleRoom.Requests[3].Letter));
+        }
+
+        [Test]
+        public void 引き渡した直後の一度だけお礼と開いた依頼を見せる()
+        {
+            HandOver();
+            session.ReceiveGifts();
+            var mio = SampleRoom.Requests[2];
+            var entry = HandOver(mio);
+
+            pages.ShowHandedOver(entry, true);
+            Assert.That(stage.ShownTexts(), Does.Contain("ミオさんのお礼: いす").And.Contain(mio.Gift.Words).And.Contain("新しい依頼が開きました: アオイさん"));
+
+            pages.ShowHandedOver(HandOver(mio), true);
+            Assert.That(stage.Root.Query(className: "page-news").ToList(), Is.Empty);
+        }
+
+        [Test]
+        public void 届いていたお礼は選ぶ画面で知らせる()
+        {
+            HandOver();
+
+            pages.ShowHome(true, "", session.ReceiveGifts());
+            Assert.That(stage.ShownTexts(), Does.Contain("ハルさんのお礼: 机"));
+
+            pages.ShowHome(true);
+            Assert.That(stage.Root.Query(className: "page-news").ToList(), Is.Empty);
+        }
+
         [Test]
         public void 句読点は前の文字とつなぎ飾りの指定は読ませない()
         {
@@ -155,12 +205,13 @@ namespace Heyaria.View.Tests
             stage.Resize(phone.Size);
             pages.Arrange(phone.Insets, phone.Size.x > phone.Size.y);
             var entry = HandOver();
-            pages.ShowHome(true, "お知らせ");
+            var arrival = new GiftArrival(SampleRoom.Requests, SampleRoom.Requests);
+            pages.ShowHome(true, "お知らせ", arrival);
             yield return UiStage.WaitForLayout();
             AssertFits("home", phone);
-            foreach (var request in SampleRoom.Requests)
+            foreach (var request in SampleRoom.Requests.Where(request => session.WaitingFor(request).Count == 0))
             {
-                UiStage.Click(stage.Root.Q("home").Q(request.Id));
+                yield return ClickCard(request.Id);
                 yield return UiStage.WaitForLayout();
                 AssertFits("letter", phone);
                 UiStage.Click(CloseOf("letter"));
@@ -195,6 +246,23 @@ namespace Heyaria.View.Tests
         }
 
         private AlbumEntry HandOver(string date = "2026/12/28") => session.HandOver(SampleRoom.ReadyForHaru, date, PlaySessionTests.Jpg(), out _);
+
+        private AlbumEntry HandOver(ResidentRequest request)
+        {
+            session.SwitchTo(request, session.OpenCurrent(out _), out _);
+            return HandOver();
+        }
+
+        /// <summary>指で送って、選ぶ画面のカードを押す。</summary>
+        private IEnumerator ClickCard(string name)
+        {
+            var card = stage.Root.Q("home").Q(name);
+            stage.Root.Q("home").Q<ScrollView>().ScrollTo(card);
+            yield return UiStage.WaitForLayout();
+            UiStage.Click(card);
+        }
+
+        private string[] TextsOf(string card) => stage.Root.Q("home").Q(card).Query<Label>().ToList().Select(label => label.text).ToArray();
 
         private VisualElement CloseOf(string page) => stage.Root.Q(page).Q(className: "decor-close");
 

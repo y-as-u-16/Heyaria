@@ -60,6 +60,31 @@ namespace Heyaria.View
 
         public bool HasHandedOver(ResidentRequest request) => record.HasHandedOver(request.Id);
 
+        private Progress Progress => new Progress(Requests, record.Album.Select(entry => entry.RequestId));
+
+        /// <summary>部屋に置ける数。お礼でもらう家具は、もらった数になる。</summary>
+        public int LimitOf(Furniture furniture) => Progress.LimitOf(furniture);
+
+        /// <summary>依頼が開くまでに、あと引き渡す依頼。もう開いていれば空。</summary>
+        public IReadOnlyList<ResidentRequest> WaitingFor(ResidentRequest request)
+        {
+            // アルバムの記録が壊れても、飾りかけの部屋には戻れるようにする
+            var isStarted = HasHandedOver(request) || KeeperOf(request).HasRoom;
+            return isStarted ? Array.Empty<ResidentRequest>() : Progress.WaitingFor(request);
+        }
+
+        /// <summary>まだ知らせていないお礼と、それで開いた依頼を受け取る。同じものは 2 度受け取らない。</summary>
+        public GiftArrival ReceiveGifts()
+        {
+            var givers = Requests.Where(request => HasHandedOver(request) && !record.ReceivedFrom.Contains(request.Id)).ToList();
+            if (givers.Count == 0) return GiftArrival.None;
+
+            var before = new Progress(Requests, record.ReceivedFrom);
+            var opened = Requests.Where(request => before.WaitingFor(request).Count > 0 && Progress.WaitingFor(request).Count == 0 && !HasHandedOver(request)).ToList();
+            Save(record.Receive(givers.Select(giver => giver.Id)));
+            return new GiftArrival(givers.Where(giver => giver.Gift != null), opened);
+        }
+
         /// <summary>今の部屋の、保存してある配置を読む。無ければ最初の配置になる。</summary>
         public RoomLayout OpenCurrent(out bool isUnreadable)
         {

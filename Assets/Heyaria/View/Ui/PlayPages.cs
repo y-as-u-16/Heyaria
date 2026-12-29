@@ -29,7 +29,7 @@ namespace Heyaria.View
             home.FreePicked += () => Open(null);
             home.AlbumPicked += ShowAlbum;
             letter.Started += Open;
-            album.EntryPicked += entry => story.Show(entry, session.LoadPhoto(entry, PhotoWidth), false, "");
+            album.EntryPicked += entry => story.Show(entry, session.LoadPhoto(entry, PhotoWidth), false, "", GiftArrival.None);
             story.RequestsRequested += () => ShowHome(true);
         }
 
@@ -37,18 +37,19 @@ namespace Heyaria.View
         public event Action<ResidentRequest> RoomPicked;
 
         /// <param name="canClose">選ばずに閉じられるか。</param>
-        /// <param name="notice">先に知らせること。無ければ空。</param>
-        public void ShowHome(bool canClose, string notice = "")
+        /// <param name="notice">先に知らせる困りごと。無ければ空。</param>
+        /// <param name="arrival">届いたお礼と、開いた依頼。無ければ null。</param>
+        public void ShowHome(bool canClose, string notice = "", GiftArrival arrival = null)
         {
-            home.Show(session.Requests.Select(StatusOf), session.Album.Count, session.HasFreeRoom, canClose, notice);
+            home.Show(session.Requests.Select(StatusOf), session.Album.Count, session.HasFreeRoom, canClose, notice, arrival ?? GiftArrival.None);
         }
 
         public void ShowAlbum() => album.Show(session.Album);
 
-        /// <summary>引き渡した直後のセリフを見せる。</summary>
+        /// <summary>引き渡した直後のセリフと、初めてならお礼を見せる。</summary>
         public void ShowHandedOver(AlbumEntry entry, bool isKept)
         {
-            story.Show(entry, session.LoadPhoto(entry, PhotoWidth), true, isKept ? "" : "写真か記録を、端末に残せませんでした。空き容量を確かめて、もう一度引き渡してみてください。");
+            story.Show(entry, session.LoadPhoto(entry, PhotoWidth), true, isKept ? "" : "写真か記録を、端末に残せませんでした。空き容量を確かめて、もう一度引き渡してみてください。", session.ReceiveGifts());
         }
 
         /// <param name="insets">切り欠きやホームバーを避ける余白。x は左、y は下、z は右、w は上。</param>
@@ -64,7 +65,8 @@ namespace Heyaria.View
         private RequestStatus StatusOf(ResidentRequest request)
         {
             var layout = session.Peek(request);
-            return new RequestStatus(request, layout == null ? (int?)null : request.GrantedIn(layout).Count, session.HasHandedOver(request));
+            return new RequestStatus(request, layout == null ? (int?)null : request.GrantedIn(layout).Count, session.HasHandedOver(request),
+                session.WaitingFor(request), request.Gift != null && session.LimitOf(request.Gift.Furniture) > 0);
         }
 
         private void Open(ResidentRequest request)

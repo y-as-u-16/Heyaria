@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Heyaria.Rules;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -12,11 +13,15 @@ namespace Heyaria.View
         /// <param name="request">依頼。</param>
         /// <param name="granted">途中の部屋で、かなっている希望の数。まだ始めていなければ null。</param>
         /// <param name="isHandedOver">引き渡したことがあるか。</param>
-        public RequestStatus(ResidentRequest request, int? granted, bool isHandedOver)
+        /// <param name="waitingFor">開くまでに、あと引き渡す依頼。もう開いていれば空。</param>
+        /// <param name="isGiftOwned">お礼と同じ家具を、もう持っているか。</param>
+        public RequestStatus(ResidentRequest request, int? granted, bool isHandedOver, IReadOnlyList<ResidentRequest> waitingFor, bool isGiftOwned)
         {
             Request = request;
             Granted = granted;
             IsHandedOver = isHandedOver;
+            WaitingFor = waitingFor;
+            IsGiftOwned = isGiftOwned;
         }
 
         public ResidentRequest Request { get; }
@@ -24,6 +29,10 @@ namespace Heyaria.View
         public int? Granted { get; }
 
         public bool IsHandedOver { get; }
+
+        public IReadOnlyList<ResidentRequest> WaitingFor { get; }
+
+        public bool IsGiftOwned { get; }
     }
 
     /// <summary>だれの部屋を飾るかを選ぶ画面。</summary>
@@ -43,11 +52,13 @@ namespace Heyaria.View
         /// <param name="albumCount">アルバムの枚数。</param>
         /// <param name="hasFreeRoom">自由に飾る部屋に、手を付けたことがあるか。</param>
         /// <param name="canClose">選ばずに閉じられるか。</param>
-        /// <param name="notice">先に知らせること。無ければ空。</param>
-        public void Show(IEnumerable<RequestStatus> statuses, int albumCount, bool hasFreeRoom, bool canClose, string notice)
+        /// <param name="notice">先に知らせる困りごと。無ければ空。</param>
+        /// <param name="arrival">届いたお礼と、開いた依頼。</param>
+        public void Show(IEnumerable<RequestStatus> statuses, int albumCount, bool hasFreeRoom, bool canClose, string notice, GiftArrival arrival)
         {
             page.Body.Clear();
             if (notice.Length > 0) UiParts.AddProse(page.Body, notice, "page-notice");
+            GiftNews.AddTo(page.Body, arrival);
             UiParts.AddProse(page.Body, "住む人の希望をかなえて、部屋を引き渡しましょう。時間の制限はありません。", "page-text");
             foreach (var status in statuses) AddRequest(status);
             AddCard("free", "自由に飾る", "依頼なしで、好きなように飾る", hasFreeRoom ? "つづきから" : null, () => FreePicked?.Invoke()).AddToClassList("home-free");
@@ -64,15 +75,29 @@ namespace Heyaria.View
         private void AddRequest(RequestStatus status)
         {
             var request = status.Request;
+            var isOpen = status.WaitingFor.Count == 0;
             var badge = status.IsHandedOver ? "引き渡しずみ" : status.Granted == null ? null : $"とちゅう {status.Granted} / {request.Wishes.Count}";
-            var card = AddCard(request.Id, request.Name, request.Title, badge, () => RequestPicked?.Invoke(request));
+            var card = AddCard(request.Id, request.Name, request.Title, badge, isOpen ? () => RequestPicked?.Invoke(request) : (Action)null);
             card.EnableInClassList("done", status.IsHandedOver);
+            card.EnableInClassList("locked", !isOpen);
+            if (request.Gift != null) AddLine(card, GiftTextOf(status));
+            if (!isOpen) AddLine(card, $"{string.Join("と", status.WaitingFor.Select(other => other.Name))}に引き渡すと開きます").AddToClassList("home-lock");
         }
 
+        private static string GiftTextOf(RequestStatus status)
+        {
+            var name = status.Request.Gift.Furniture.Name;
+            if (status.IsHandedOver) return $"もらったお礼: {name}";
+            return status.IsGiftOwned ? $"お礼: もう 1 つの{name}" : $"お礼: {name}";
+        }
+
+        private static Label AddLine(VisualElement card, string text) => UiParts.Add(card, new Label(text) { pickingMode = PickingMode.Ignore }, "home-gift");
+
+        /// <param name="onClick">押したとき。押せないなら null。</param>
         private VisualElement AddCard(string name, string title, string text, string badge, Action onClick)
         {
             var card = UiParts.Add(page.Body, new VisualElement { name = name }, "home-card");
-            card.AddManipulator(new Clickable(onClick));
+            if (onClick != null) card.AddManipulator(new Clickable(onClick));
             var top = UiParts.Add(card, new VisualElement { pickingMode = PickingMode.Ignore }, "home-top");
             UiParts.Add(top, new Label(title) { pickingMode = PickingMode.Ignore }, "home-name");
             if (badge != null) UiParts.Add(top, new Label(badge) { pickingMode = PickingMode.Ignore }, "home-badge");
