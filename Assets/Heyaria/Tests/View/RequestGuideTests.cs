@@ -126,6 +126,22 @@ namespace Heyaria.View.Tests
             Assert.That(stage.Root.Query(className: "just-granted").ToList(), Is.Empty);
         }
 
+        [UnityTest]
+        public IEnumerator 光は色を変えずに消える()
+        {
+            yield return UiStage.WaitForLayout();
+            var row = Rows()[0];
+            var rest = row.resolvedStyle.backgroundColor;
+
+            guide.Follow(SampleRoom.ReadyForHaru, false, false);
+            var until = Time.realtimeSinceStartup + 3f;
+            while (row.resolvedStyle.backgroundColor.a < 1f && Time.realtimeSinceStartup < until) yield return UiStage.WaitForLayout();
+
+            var lit = row.resolvedStyle.backgroundColor;
+            Assert.That(lit.a, Is.EqualTo(1f));
+            Assert.That(rest, Is.EqualTo(new Color(lit.r, lit.g, lit.b, 0f)));
+        }
+
         [Test]
         public void そろっている部屋を開いただけでは知らせない()
         {
