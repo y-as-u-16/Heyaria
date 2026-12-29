@@ -14,12 +14,16 @@ namespace Heyaria.View
         /// <summary>横向きのときに、部屋を避ける幅。パネルの幅と余白の合計。</summary>
         public const float LandscapeWidth = 220f;
 
+        // 横向きの 2 列で、どの機種でも収まるか、端が切れて続きがあると分かる数
+        private const int MaxInTwoColumns = 6;
+
         private const long MinMessageMilliseconds = 2200;
         private const long MessageMillisecondsPerLetter = 110;
 
         private readonly VisualElement root;
         private readonly VisualElement panel;
         private readonly PageScroll tray;
+        private readonly VisualElement row;
         private readonly VisualElement detail;
         private readonly Label title;
         private readonly VisualElement swatches;
@@ -41,7 +45,7 @@ namespace Heyaria.View
             message = Add(root, new Label { pickingMode = PickingMode.Ignore }, "decor-message", HiddenClass);
             panel = Add(root, new VisualElement(), "decor-panel");
             tray = Add(panel, new PageScroll(), "decor-tray");
-            var row = Add(tray, new VisualElement(), "decor-cards");
+            row = Add(tray, new VisualElement(), "decor-cards");
             cards = accessories.Select(accessory => new AccessoryCard(row, accessory, () => AddRequested?.Invoke(accessory))).ToList();
 
             detail = Add(panel, new VisualElement(), "decor-detail", HiddenClass);
@@ -68,6 +72,7 @@ namespace Heyaria.View
         public void Show(RoomLayout layout, string selectedId)
         {
             foreach (var card in cards) card.Show(AccessoryRules.CountOf(layout, card.Accessory), limitOf(card.Accessory));
+            row.EnableInClassList("many", cards.Count(card => card.IsShown) > MaxInTwoColumns);
             tray.EnableInClassList(HiddenClass, selectedId != null);
             detail.EnableInClassList(HiddenClass, selectedId == null);
             if (selectedId != null) ShowDetail(layout.Get(selectedId));
@@ -137,12 +142,15 @@ namespace Heyaria.View
 
             public Furniture Accessory { get; }
 
+            public bool IsShown { get; private set; }
+
             public void Show(int placed, int limit)
             {
                 // 記録が壊れてお礼を失っても、部屋に置いてある分は残っている
                 count.text = $"{placed} / {Math.Max(placed, limit)}";
                 card.EnableInClassList("full", placed >= limit);
-                card.EnableInClassList(HiddenClass, limit == 0 && placed == 0);
+                IsShown = limit > 0 || placed > 0;
+                card.EnableInClassList(HiddenClass, !IsShown);
             }
         }
     }

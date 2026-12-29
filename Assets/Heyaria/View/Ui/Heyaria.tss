@@ -91,6 +91,21 @@
 .landscape .decor-card {
     flex: 0 0 auto;
     width: 78px;
+    padding: 4px 0;
+}
+
+.landscape .many .decor-card {
+    min-width: 0;
+    width: 58px;
+    margin: 3px 2px;
+}
+
+.landscape .many .decor-card-name {
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 0;
+    padding-right: 0;
+    font-size: 11px;
 }
 
 .decor-card:active,

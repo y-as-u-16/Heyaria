@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Heyaria.Rules;
 using NUnit.Framework;
@@ -35,17 +36,50 @@ namespace Heyaria.View.Tests
             AssertInside(stage.Root.Q(className: "decor-panel").worldBound, screen);
             var tray = stage.Root.Q<ScrollView>(className: "decor-tray");
             var cards = stage.Root.Query(className: "decor-card").ToList();
-            Assert.That(cards.Any(card => !Contains(tray.worldBound, card.worldBound) && card.worldBound.Overlaps(tray.worldBound)), Is.True, "続きがあると分かるように、次のカードの端を見せる");
+            AssertContinuationIsClear(cards, tray);
             foreach (var accessory in accessories)
             {
                 var card = stage.Root.Q(accessory.Id);
                 tray.ScrollTo(card);
                 yield return UiStage.WaitForLayout();
                 AssertInside(card.worldBound, tray.worldBound);
-                foreach (var label in card.Query<Label>().ToList()) Assert.That(label.worldBound.width, Is.LessThanOrEqualTo(card.worldBound.width + 0.5f), label.text);
+                foreach (var label in card.Query<Label>().ToList()) Assert.That(TextWidth(label), Is.LessThanOrEqualTo(label.contentRect.width + 0.5f), label.text);
                 UiStage.Click(card);
                 Assert.That(added, Is.SameAs(accessory));
             }
+        }
+
+        [UnityTest]
+        public IEnumerator 何種類あっても続きがあると分かる([ValueSource(typeof(UiStage), nameof(UiStage.Phones))] (Vector2Int Size, Vector4 Insets) phone, [Values(4, 5, 6, 7)] int count)
+        {
+            stage.Resize(phone.Size);
+            var panel = new DecorPanel(stage.Root, SampleRoom.Catalog.Furniture.Where(item => item.IsAccessory).Take(count), item => item.Limit);
+            panel.Arrange(phone.Insets, phone.Size.x > phone.Size.y);
+            panel.Show(SampleRoom.Layout, null);
+            yield return UiStage.WaitForLayout();
+
+            var cards = stage.Root.Query(className: "decor-card").ToList();
+            Assert.That(cards, Has.Count.EqualTo(count));
+            AssertContinuationIsClear(cards, stage.Root.Q<ScrollView>(className: "decor-tray"));
+        }
+
+        [UnityTest]
+        public IEnumerator お礼で種類が増えると横向きでは3列になる()
+        {
+            var size = UiStage.Phones.First(phone => phone.Size.x > phone.Size.y).Size;
+            stage.Resize(size);
+            var accessories = SampleRoom.Catalog.Furniture.Where(item => item.IsAccessory).ToList();
+            var kinds = 6;
+            var panel = new DecorPanel(stage.Root, accessories, item => accessories.IndexOf(item) < kinds ? item.Limit : 0);
+            panel.Arrange(Vector4.zero, true);
+            panel.Show(SampleRoom.Layout, null);
+            yield return UiStage.WaitForLayout();
+            Assert.That(CardsInFirstRow(), Is.EqualTo(2));
+
+            kinds = 7;
+            panel.Show(SampleRoom.Layout, null);
+            yield return UiStage.WaitForLayout();
+            Assert.That(CardsInFirstRow(), Is.EqualTo(3));
         }
 
         [UnityTest]
@@ -60,6 +94,29 @@ namespace Heyaria.View.Tests
             var cards = stage.Root.Query(className: "decor-card").ToList().Where(UiStage.IsShown).ToList();
             Assert.That(cards.Select(card => card.name), Is.EqualTo(new[] { "rug", "plant", "lamp", "cushion" }));
             Assert.That(cards.Last().worldBound.xMax - cards.First().worldBound.xMin, Is.GreaterThan(size.x * 0.85f));
+        }
+
+        private int CardsInFirstRow()
+        {
+            var tops = stage.Root.Query(className: "decor-card").ToList().Where(UiStage.IsShown).Select(card => Mathf.Round(card.worldBound.yMin)).ToList();
+            return tops.Count(top => top == tops.Min());
+        }
+
+        private static float TextWidth(Label label) =>
+            label.MeasureTextSize(label.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
+
+        private static void AssertContinuationIsClear(IEnumerable<VisualElement> cards, VisualElement tray)
+        {
+            var cut = cards.Select(card => ShownPart(card.worldBound, tray.worldBound)).Where(part => part < 0.9f).ToList();
+            Assert.That(cut.Count == 0 || cut.Any(part => part > 0.1f), Is.True, $"見えないカードがあるなら、続きがあると分かるように、次のカードの端をはっきり見せる（{string.Join(", ", cut)}）");
+        }
+
+        /// <summary>見えている割合。</summary>
+        private static float ShownPart(Rect card, Rect tray)
+        {
+            var width = Mathf.Max(0f, Mathf.Min(card.xMax, tray.xMax) - Mathf.Max(card.xMin, tray.xMin));
+            var height = Mathf.Max(0f, Mathf.Min(card.yMax, tray.yMax) - Mathf.Max(card.yMin, tray.yMin));
+            return width * height / (card.width * card.height);
         }
 
         private static bool Contains(Rect outer, Rect inner)
