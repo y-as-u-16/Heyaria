@@ -184,7 +184,7 @@ PlayerSettings:
   applicationIdentifier:
     Android: com.UnityTechnologies.URPBlank
     Standalone: com.DefaultCompany.Heyaria
-    iPhone: com.DefaultCompany.Heyaria
+    iPhone: com.egi-engineer.Heyaria
   buildNumber:
     Standalone: 0
     VisionOS: 0

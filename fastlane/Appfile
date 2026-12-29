@@ -1,0 +1,4 @@
+app_identifier("com.egi-engineer.Heyaria")
+
+# 公開リポジトリのため Team ID は環境変数から読む
+team_id(ENV["DEVELOPMENT_TEAM"]) if ENV["DEVELOPMENT_TEAM"]

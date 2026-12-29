@@ -172,3 +172,8 @@ google-services*.json
 
 # Unity が自動で作る。中身が読めない形で、公開してよいものか確かめられないため入れない
 /ProjectSettings/PackageManager.policy
+
+# fastlane が自動で作る
+/fastlane/README.md
+/fastlane/report.xml
+/fastlane/test_output/

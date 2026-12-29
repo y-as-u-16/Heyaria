@@ -1,0 +1,15 @@
+git_url(ENV.fetch("MATCH_GIT_URL"))
+storage_mode("git")
+
+# match の既定は master
+git_branch("main")
+
+type("appstore")
+app_identifier(["com.egi-engineer.Heyaria"])
+team_id(ENV.fetch("DEVELOPMENT_TEAM"))
+
+# ほかのアプリと証明書リポジトリを共有するため、暗号化方式をそろえる
+force_legacy_encryption(true)
+
+# 自動実行から作り直すと、証明書を共有するほかのアプリの署名まで壊れる
+readonly(ENV["CI"] == "true")
