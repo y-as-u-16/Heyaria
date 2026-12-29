@@ -40,7 +40,7 @@ namespace Heyaria.Rules
 
             public ResidentRequest Read(JsonObjectReader root)
             {
-                root.RejectUnknown("id", "name", "title", "letter", "wishes", "greeting", "greetingForAll", "remarks", "closing");
+                root.RejectUnknown("id", "name", "title", "letter", "wishes", "greeting", "greetingForAll", "remarks", "closing", "gift", "opensAfter");
                 var id = root.Text("id");
                 if (!IdPattern.IsMatch(id)) throw root.Error("id", "小文字の英数字と - だけで書いてください");
 
@@ -52,7 +52,19 @@ namespace Heyaria.Rules
                 var greetingForAll = root.Text("greetingForAll");
                 var remarks = ReadLines(root.OptionalObjects("remarks"));
                 var closing = root.Text("closing");
-                return root.Build(() => new ResidentRequest(id, name, title, letter, wishes, greeting, greetingForAll, remarks, closing));
+                var gift = root.Has("gift") ? ReadGift(root.Object("gift")) : null;
+                var opensAfter = root.OptionalRows("opensAfter");
+                return root.Build(() => new ResidentRequest(id, name, title, letter, wishes, greeting, greetingForAll, remarks, closing, gift, opensAfter));
+            }
+
+            private Gift ReadGift(JsonObjectReader item)
+            {
+                item.RejectUnknown("furniture", "say");
+                var id = item.Text("furniture");
+                if (!catalog.TryGet(id, out var furniture)) throw item.Error("furniture", $"知らない家具 ID \"{id}\" です");
+
+                var words = item.Text("say");
+                return item.Build(() => new Gift(furniture, words));
             }
 
             private Wish ReadWish(JsonObjectReader item)
@@ -95,8 +107,11 @@ namespace Heyaria.Rules
                     case "open":
                         item.RejectUnknown("kind", "width", "depth", "touching");
                         return new OpenFloorCondition(AtLeast(item, "width", 1), AtLeast(item, "depth", 1), item.Has("touching") ? ReadPlace(item, "touching") : null);
+                    case "faces":
+                        item.RejectUnknown("kind", "who", "to");
+                        return new FacingCondition(ReadPlace(item, "who"), ReadPlace(item, "to"));
                     default:
-                        throw item.Error("kind", "near、far、sees、hidden、open のどれかにしてください");
+                        throw item.Error("kind", "near、far、sees、hidden、open、faces のどれかにしてください");
                 }
             }
 

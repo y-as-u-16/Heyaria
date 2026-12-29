@@ -103,7 +103,7 @@ namespace Heyaria.View.Tests
                 var ids = LookStyle.All().Select(style => style.Id).ToArray();
                 Assert.That(AssetsIn(roomScreen, "styleData").Select(asset => asset.name), Is.EqualTo(ids), "雰囲気のデータ");
                 Assert.That(AssetsIn(roomScreen, "looks").Cast<RoomLook>().Select(look => look.StyleId), Is.EqualTo(ids), "雰囲気の見た目");
-                Assert.That(AssetsIn(roomScreen, "requestData").Select(asset => asset.name), Is.EqualTo(new[] { "haru", "sota", "mio" }), "依頼のデータ");
+                Assert.That(AssetsIn(roomScreen, "requestData").Select(asset => asset.name), Is.EqualTo(SampleRoom.Requests.Select(request => request.Id)), "依頼のデータ");
 
                 var property = roomScreen.GetIterator();
                 while (property.NextVisible(true))

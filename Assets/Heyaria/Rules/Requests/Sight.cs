@@ -34,7 +34,7 @@ namespace Heyaria.Rules
         public bool IsSameSide(GridPoint from, GridPoint to) => IsClear(from.X + 0.5, from.Y + 0.5, to, IsWall);
 
         /// <summary>ランプのように細いものは、向こうが見えるので数えない。</summary>
-        private static bool IsScreen(Furniture furniture) => furniture.IsTall && Math.Min(furniture.Width, furniture.Depth) >= MinScreenSize;
+        private static bool IsScreen(Furniture furniture) => furniture.IsTall && Math.Max(furniture.Width, furniture.Depth) >= MinScreenSize;
 
         private bool IsWall(GridPoint cell) => map.KindAt(cell) == CellKind.Wall;
 

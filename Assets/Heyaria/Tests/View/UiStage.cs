@@ -9,18 +9,18 @@ using Object = UnityEngine.Object;
 
 namespace Heyaria.View.Tests
 {
-    /// <summary>部品を、端末と同じ大きさの画面に並べて押してみる場所。</summary>
+    /// <summary>部品を、端末と同じ広さの画面に並べて押してみる場所。</summary>
     internal sealed class UiStage : IDisposable
     {
-        /// <summary>横向きの iPhone SE・13 mini・17 Pro と、縦向きの SE・13 mini・17 Pro。余白は切り欠きとホームバー。</summary>
+        /// <summary>横向きの iPhone SE・13 mini・17 Pro と、縦向きの SE・13 mini・17 Pro。余白は切り欠きとホームバー。大きさは pt でなく、PanelSettings と同じ 1/163 インチ。</summary>
         public static readonly (Vector2Int Size, Vector4 Insets)[] Phones =
         {
             (new Vector2Int(667, 375), Vector4.zero),
-            (new Vector2Int(812, 375), new Vector4(50f, 21f, 50f, 0f)),
-            (new Vector2Int(874, 402), new Vector4(62f, 21f, 62f, 0f)),
+            (new Vector2Int(801, 370), new Vector4(49f, 21f, 49f, 0f)),
+            (new Vector2Int(929, 427), new Vector4(66f, 22f, 66f, 0f)),
             (new Vector2Int(375, 667), new Vector4(0f, 0f, 0f, 20f)),
-            (new Vector2Int(375, 812), new Vector4(0f, 34f, 0f, 50f)),
-            (new Vector2Int(402, 874), new Vector4(0f, 34f, 0f, 62f)),
+            (new Vector2Int(370, 801), new Vector4(0f, 34f, 0f, 49f)),
+            (new Vector2Int(427, 929), new Vector4(0f, 36f, 0f, 66f)),
         };
 
         private readonly PanelSettings settings;

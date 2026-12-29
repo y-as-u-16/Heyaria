@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace Heyaria.View
 {
-    /// <summary>画面を覆うページの、指で送れる中身。</summary>
+    /// <summary>指で送れる中身。棒は出さない。</summary>
     internal sealed class PageScroll : ScrollView
     {
         private readonly float decelerationRate;
@@ -11,6 +11,7 @@ namespace Heyaria.View
         public PageScroll() : base(ScrollViewMode.Vertical)
         {
             verticalScrollerVisibility = ScrollerVisibility.Hidden;
+            horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             decelerationRate = scrollDecelerationRate;
             RegisterCallback<PointerDownEvent>(_ => scrollDecelerationRate = decelerationRate, TrickleDown.TrickleDown);
         }

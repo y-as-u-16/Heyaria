@@ -54,6 +54,19 @@ namespace Heyaria.Editor
             EyeLevelBuilder.Build(ScenePath, plan, RoomFolder, RoomLayer, FurnitureLayer);
         }
 
+        /// <summary>部屋の光はそのままにして、家具の形と質感だけを作り直す。</summary>
+        [MenuItem("Heyaria/家具だけを作り直す")]
+        public static void RebuildFurniture()
+        {
+            foreach (var style in LookStyle.All())
+            {
+                LookAssets.CreateMaterials(style, style.Furniture.SelectMany(recipe => recipe.Materials).Distinct());
+                SaveFurniture(style);
+            }
+
+            AssetDatabase.SaveAssets();
+        }
+
         /// <summary>上から見る部屋はそのままにして、人の目線で見る部屋だけを作り直す。</summary>
         [MenuItem("Heyaria/人の目線の部屋だけを作り直す")]
         public static void RebuildEyeLevel()

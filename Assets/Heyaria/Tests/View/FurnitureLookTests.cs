@@ -53,6 +53,9 @@ namespace Heyaria.View.Tests
         [TestCase("plant")]
         [TestCase("lamp")]
         [TestCase("cushion")]
+        [TestCase("desk")]
+        [TestCase("chair")]
+        [TestCase("shelf")]
         public void 家具の種類のIDから見た目を引ける(string id)
         {
             var model = models.Find(id);
@@ -88,6 +91,24 @@ namespace Heyaria.View.Tests
 
         [Test]
         public void ソファの背もたれは奥にある() => Assert.That(RiseTowardBack(MeshOf("sofa"), 0), Is.GreaterThan(0.2f));
+
+        [Test]
+        public void いすの背もたれは奥にある()
+        {
+            var vertices = MeshOf("chair").vertices;
+
+            Assert.That(vertices.Where(p => p.z > 0.2f).Max(p => p.y), Is.GreaterThan(vertices.Where(p => p.z < -0.2f).Max(p => p.y) + 0.3f));
+        }
+
+        // 脚や縁も金属の机があるので、前後のつり合いで見る
+        [Test]
+        public void 机の取っ手は手前にある()
+        {
+            var mesh = MeshOf("desk");
+            var vertices = mesh.vertices;
+
+            Assert.That(mesh.GetIndices(1).Average(index => vertices[index].z), Is.LessThan(-0.05f));
+        }
 
         [Test]
         public void ベッドの背板は奥にある()

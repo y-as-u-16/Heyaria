@@ -129,10 +129,12 @@ namespace Heyaria.View
         }
 
         /// <summary>見ている場所の近くに小物を足す。</summary>
-        public AddOutcome AddAccessory(Furniture accessory)
+        /// <param name="accessory">足す小物。</param>
+        /// <param name="limit">部屋に置ける数。</param>
+        public AddOutcome AddAccessory(Furniture accessory, int limit)
         {
             LetGo();
-            var result = AccessoryRules.Add(Layout, accessory, BoardSpace.ToCell(Camera.Pivot));
+            var result = AccessoryRules.Add(Layout, accessory, BoardSpace.ToCell(Camera.Pivot), limit);
             if (result.Outcome == AddOutcome.Added) Apply(result.Layout, result.PlacementId);
             return result.Outcome;
         }

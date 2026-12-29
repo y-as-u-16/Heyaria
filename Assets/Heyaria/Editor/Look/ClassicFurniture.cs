@@ -22,8 +22,17 @@ namespace Heyaria.Editor
         private static readonly LookMaterial Dark = new LookMaterial("Dark", LookPattern.Plain, 0x3A2A20, 0.1f);
         private static readonly LookMaterial PlantPot = new LookMaterial("Plant Pot", LookPattern.Plain, 0xE4E2DC, 0.5f);
         private static readonly LookMaterial Leaf = new LookMaterial("Leaf", LookPattern.BroadLeaf, 0x55703F, 0.35f);
+        private static readonly LookMaterial DeskWood = new LookMaterial("Desk Wood", LookPattern.OakVeneer, 0x7A5638, 0.5f);
+        private static readonly LookMaterial ShelfWood = new LookMaterial("Shelf Wood", LookPattern.OakVeneer, 0x7A5638, 0.5f);
+        private static readonly LookMaterial ChairCloth = LookMaterial.Cloth("Chair Cloth", LookPattern.Terlenka, 0xC9A45C);
+        private static readonly LookMaterial DeskLeather = new LookMaterial("Desk Leather", LookPattern.Plain, 0x3C5240, 0.35f);
+        private static readonly LookMaterial Paper = new LookMaterial("Paper", LookPattern.Plain, 0xEDE4CF, 0.1f);
+        private static readonly LookMaterial BookRed = new LookMaterial("Book Red", LookPattern.Plain, 0x7A322D, 0.3f);
+        private static readonly LookMaterial BookGreen = new LookMaterial("Book Green", LookPattern.Plain, 0x3F5540, 0.3f);
+        private static readonly LookMaterial BookNavy = new LookMaterial("Book Navy", LookPattern.Plain, 0x35405A, 0.3f);
+        private static readonly LookMaterial BookBrown = new LookMaterial("Book Brown", LookPattern.Plain, 0x8A6239, 0.3f);
 
-        public static IReadOnlyList<FurnitureRecipe> All() => new[] { Bed(), Sofa(), Table(), Fridge(), Rug(), Plant(), Lamp(), Cushion() };
+        public static IReadOnlyList<FurnitureRecipe> All() => new[] { Bed(), Sofa(), Table(), Fridge(), Desk(), Chair(), Shelf(), Rug(), Plant(), Lamp(), Cushion() };
 
         /// <summary>四隅に削り出しの柱を立て、頭側の板は中央を高くする。</summary>
         private static FurnitureRecipe Bed()
@@ -152,6 +161,101 @@ namespace Heyaria.Editor
             foreach (var height in new[] { 0.42f, 1.58f, 2.02f, 2.52f }) recipe.Box(brass, new Vector3(0.86f, height, -0.74f), new Vector3(0.14f, 0.1f, 0.2f), 0.03f);
             recipe.Box(brass, new Vector3(0.3f, 2.4f, -0.9f), new Vector3(0.6f, 0.08f, 0.04f), 0.02f);
             for (var i = -1; i <= 1; i++) recipe.Box(brass, new Vector3(0.1f, 0.5f + 0.07f * i, -0.892f), new Vector3(1.2f, 0.022f, 0.02f), 0.01f);
+            return recipe;
+        }
+
+        /// <summary>左右に引き出しを重ね、天板に緑の革を張った机。引き出しのある側に座る。</summary>
+        private static FurnitureRecipe Desk()
+        {
+            const int wood = 0, brass = 1, leather = 2, paper = 3, red = 4;
+            var recipe = new FurnitureRecipe("desk", 0.8f, DeskWood, Brass, DeskLeather, Paper, BookRed);
+            foreach (var side in new[] { -1f, 1f })
+            {
+                recipe.Box(wood, new Vector3(side * 1.3f, 0.07f, 0f), new Vector3(1.16f, 0.14f, 1.8f), 0.03f);
+                recipe.Box(wood, new Vector3(side * 1.3f, 0.6f, 0.02f), new Vector3(1.06f, 1f, 1.68f), 0.02f);
+                for (var i = 0; i < 3; i++) DeskDrawer(recipe, wood, brass, new Vector3(side * 1.3f, 0.3f + 0.32f * i, -0.82f), 0.92f, 0.27f);
+            }
+
+            recipe.Box(wood, new Vector3(0f, 1.22f, 0.02f), new Vector3(3.66f, 0.24f, 1.7f), 0.02f);
+            foreach (var x in new[] { -1.3f, 0f, 1.3f }) DeskDrawer(recipe, wood, brass, new Vector3(x, 1.22f, -0.83f), x == 0f ? 1.4f : 0.92f, 0.18f);
+            recipe.Box(wood, new Vector3(0f, 0.72f, 0.74f), new Vector3(1.6f, 0.8f, 0.08f), 0.02f);
+            recipe.Box(wood, new Vector3(0f, 1.385f, 0f), new Vector3(3.88f, 0.1f, 1.88f), 0.045f);
+            recipe.FlatBox(brass, new Vector3(0f, 1.434f, 0f), new Vector3(3.36f, 0.01f, 1.4f));
+            recipe.FlatBox(leather, new Vector3(0f, 1.438f, 0f), new Vector3(3.3f, 0.01f, 1.34f));
+            recipe.FlatBox(paper, new Vector3(0.05f, 1.445f, -0.26f), new Vector3(0.54f, 0.01f, 0.72f));
+            recipe.FlatBox(brass, new Vector3(0.48f, 1.455f, -0.26f), new Vector3(0.022f, 0.022f, 0.4f));
+            BookRow.Stack(recipe, new[] { red }, paper, new Vector3(-1.2f, 1.443f, 0.26f), new Vector3(0.62f, 0.056f, 0.46f));
+            return recipe;
+        }
+
+        private static void DeskDrawer(FurnitureRecipe recipe, int wood, int brass, Vector3 center, float width, float height)
+        {
+            recipe.Box(wood, center, new Vector3(width, height, 0.05f), 0.02f);
+            recipe.Box(wood, center + new Vector3(0f, 0f, -0.015f), new Vector3(width - 0.12f, height - 0.09f, 0.05f), 0.02f);
+            recipe.Box(brass, center + new Vector3(0f, 0f, -0.065f), new Vector3(0.07f, 0.07f, 0.07f), 0.034f);
+        }
+
+        /// <summary>削り出しの脚と、丸い背の板に布を張ったいす。</summary>
+        private static FurnitureRecipe Chair()
+        {
+            const int cloth = 0, wood = 1, brass = 2;
+            var recipe = new FurnitureRecipe("chair", 0.7f, ChairCloth, Wood, Brass);
+            foreach (var x in new[] { -0.35f, 0.35f })
+            {
+                recipe.SmoothLathe(wood, new Vector3(x, 0f, -0.35f), 12, (0f, 0f), (0.03f, 0f), (0.045f, 0.03f), (0.03f, 0.08f), (0.04f, 0.3f), (0.058f, 0.5f), (0.04f, 0.56f), (0.06f, 0.6f), (0.06f, 0.72f));
+                recipe.SmoothLathe(wood, new Vector3(x, 0f, 0.36f), 12, (0f, 0f), (0.03f, 0f), (0.045f, 0.5f), (0.052f, 0.76f), (0.036f, 0.84f), (0.044f, 1f), (0.036f, 1.36f));
+                recipe.SmoothLathe(brass, new Vector3(x, 0f, 0.36f), 12, (0.036f, 1.36f), (0.03f, 1.375f), (0.05f, 1.41f), (0.045f, 1.45f), (0f, 1.475f));
+            }
+
+            recipe.Box(wood, new Vector3(0f, 0.7f, 0f), new Vector3(0.82f, 0.12f, 0.82f), 0.03f);
+            recipe.PipedCushion(cloth, new Vector3(0f, 0.81f, -0.03f), new Vector3(0.82f, 0.14f, 0.76f), 0.06f, 0.05f, wrinkle: 0.012f);
+            recipe.Box(wood, new Vector3(0f, 1.33f, 0.36f), new Vector3(0.68f, 0.14f, 0.07f), 0.035f);
+            recipe.Box(wood, new Vector3(0f, 1.41f, 0.36f), new Vector3(0.4f, 0.1f, 0.06f), 0.03f);
+            recipe.Box(wood, new Vector3(0f, 0.95f, 0.36f), new Vector3(0.66f, 0.06f, 0.05f), 0.02f);
+            recipe.Box(cloth, new Vector3(0f, 1.12f, 0.355f), new Vector3(0.5f, 0.32f, 0.09f), 0.04f);
+            return recipe;
+        }
+
+        /// <summary>上に張り出した飾り縁、下に飾り板の扉が付いた本棚。</summary>
+        private static FurnitureRecipe Shelf()
+        {
+            const int wood = 0, brass = 1, paper = 2, red = 3, green = 4, navy = 5, brown = 6, rows = 3, bays = 3;
+            const float bottom = 0.88f, pitch = 0.55f, bayWidth = 1.2f;
+            var books = new[] { red, green, navy, brown, brown, red };
+            var recipe = new FurnitureRecipe("shelf", 1f, ShelfWood, Brass, Paper, BookRed, BookGreen, BookNavy, BookBrown);
+            recipe.Box(wood, new Vector3(0f, 0.08f, 0f), new Vector3(3.88f, 0.16f, 0.92f), 0.03f);
+            recipe.Box(wood, new Vector3(0f, 0.5f, 0.02f), new Vector3(3.74f, 0.72f, 0.82f), 0.02f);
+            recipe.Box(wood, new Vector3(0f, bottom, 0f), new Vector3(3.86f, 0.08f, 0.92f), 0.035f);
+            recipe.Box(wood, new Vector3(0f, 1.72f, 0.4f), new Vector3(3.7f, 1.7f, 0.05f), 0.01f);
+            for (var row = 1; row < rows; row++) recipe.Box(wood, new Vector3(0f, bottom + pitch * row, 0.03f), new Vector3(3.66f, 0.06f, 0.76f), 0.02f);
+            for (var i = 0; i <= bays; i++)
+            {
+                var x = (i - bays / 2f) * bayWidth;
+                recipe.Box(wood, new Vector3(x, 1.72f, 0.02f), new Vector3(0.12f, 1.66f, 0.78f), 0.02f);
+                // 柱の縦の溝に見える、細い 2 本の飾り
+                foreach (var side in new[] { -0.028f, 0.028f }) recipe.Box(wood, new Vector3(x + side, 1.72f, -0.375f), new Vector3(0.03f, 1.5f, 0.03f), 0.014f);
+            }
+
+            foreach (var (height, width, depth, thickness) in new[] { (2.57f, 3.76f, 0.84f, 0.1f), (2.645f, 3.82f, 0.88f, 0.07f), (2.71f, 3.9f, 0.94f, 0.08f) })
+            {
+                recipe.Box(wood, new Vector3(0f, height, 0f), new Vector3(width, thickness, depth), 0.034f);
+            }
+
+            for (var bay = 0; bay < bays; bay++)
+            {
+                var middle = (bay - 1) * bayWidth;
+                recipe.FlatBox(wood, new Vector3(middle, 0.5f, -0.4f), new Vector3(1.12f, 0.62f, 0.04f));
+                recipe.Box(wood, new Vector3(middle, 0.5f, -0.415f), new Vector3(0.9f, 0.42f, 0.05f), 0.024f);
+                recipe.Box(brass, new Vector3(middle + 0.5f, 0.52f, -0.435f), new Vector3(0.05f, 0.05f, 0.05f), 0.024f);
+                for (var row = 0; row < rows; row++)
+                {
+                    var floor = bottom + pitch * row + (row == 0 ? 0.04f : 0.03f);
+                    BookRow.Stand(recipe, books, new Vector3(middle - 0.53f, floor, -0.27f), new Vector3((bay + 2 * row) % 4 == 1 ? 0.6f : 1.05f, 0.42f, 0.6f), 50 + bay * rows + row);
+                }
+            }
+
+            BookRow.Stack(recipe, new[] { navy, red, green }, paper, new Vector3(0.3f, bottom + 0.04f, 0f), new Vector3(0.42f, 0.08f, 0.54f));
+            BookRow.Stack(recipe, new[] { brown, green }, paper, new Vector3(0.3f, bottom + pitch * 2f + 0.03f, 0f), new Vector3(0.4f, 0.08f, 0.54f));
             return recipe;
         }
 

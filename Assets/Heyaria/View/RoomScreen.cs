@@ -184,7 +184,7 @@ namespace Heyaria.View
         private void BuildPanel()
         {
             SystemFont.Apply(document.panelSettings);
-            panel = new DecorPanel(document.rootVisualElement, catalog.Furniture.Where(item => item.IsAccessory));
+            panel = new DecorPanel(document.rootVisualElement, catalog.Furniture.Where(item => item.IsAccessory), session.LimitOf);
             panel.AddRequested += Add;
             panel.PaintRequested += controller.PaintSelected;
             panel.TurnRequested += controller.TurnSelected;
@@ -223,16 +223,22 @@ namespace Heyaria.View
             menu.ResetRequested += () => controller.Reset(initialLayout);
         }
 
-        /// <summary>初めてなら、だれの部屋を飾るかを選んでもらう。2 回目からは続きの部屋で始める。</summary>
+        /// <summary>初めてなら、だれの部屋を飾るかを選んでもらう。2 回目からは続きの部屋で始める。まだ知らせていないお礼があれば、先に知らせる。</summary>
         private void Welcome()
         {
+            var arrival = session.ReceiveGifts();
             if (session.IsRecordUnreadable)
             {
-                pages.ShowHome(true, "アルバムと、どの依頼の途中かの記録を読み込めませんでした。飾った部屋は残っているので、つづきから選んでください。");
+                pages.ShowHome(true, "アルバムと、どの依頼の途中かの記録を読み込めませんでした。飾った部屋は残っているので、つづきから選んでください。お礼の家具は、もう一度引き渡すともらえます。");
             }
             else if (session.IsFirstTime)
             {
                 pages.ShowHome(false, isSaveUnreadable ? SaveUnreadableNotice : "");
+            }
+            else if (!arrival.IsEmpty)
+            {
+                pages.ShowHome(true, isSaveUnreadable ? SaveUnreadableNotice : "", arrival);
+                shownLayout = null;
             }
             else if (isSaveUnreadable)
             {
@@ -294,6 +300,8 @@ namespace Heyaria.View
                 isHandingOver = false;
                 var entry = session.HandOver(layout, DateTime.Now.ToString(DateFormat, CultureInfo.InvariantCulture), jpg, out var isKept);
                 pages.ShowHandedOver(entry, isKept);
+                // お礼をもらうと、部屋が同じでも小物の一覧が変わる
+                shownLayout = null;
             }
         }
 
@@ -352,10 +360,11 @@ namespace Heyaria.View
 
         private void Add(Furniture accessory)
         {
-            switch (controller.AddAccessory(accessory))
+            var limit = session.LimitOf(accessory);
+            switch (controller.AddAccessory(accessory, limit))
             {
                 case AddOutcome.LimitReached:
-                    panel.ShowMessage($"{accessory.Name}は {accessory.Limit} 個までです");
+                    panel.ShowMessage(limit < accessory.Limit ? $"持っている{accessory.Name}は、ぜんぶ置いてあります" : $"{accessory.Name}は {limit} 個までです");
                     break;
                 case AddOutcome.NoSpace:
                     panel.ShowMessage($"{accessory.Name}を置ける場所がありません");

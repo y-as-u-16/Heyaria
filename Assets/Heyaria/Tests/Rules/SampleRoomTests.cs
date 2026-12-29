@@ -43,13 +43,12 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
-        public void 小物は4種類あり3個までで家具も小物も5色から選べる()
+        public void 足せる家具の種類と数が決めたとおりで家具も小物も5色から選べる()
         {
             var catalog = RoomDataLoader.LoadCatalog(ReadData("furniture.json"));
             var accessories = catalog.Furniture.Where(item => item.IsAccessory).ToList();
 
-            Assert.That(accessories.Select(item => item.Name), Is.EqualTo(new[] { "ラグ", "植物", "ランプ", "クッション" }));
-            Assert.That(accessories.Select(item => item.Limit), Is.All.EqualTo(3));
+            Assert.That(accessories.Select(item => $"{item.Name} {item.Limit}"), Is.EqualTo(new[] { "机 1", "いす 2", "本棚 2", "ラグ 3", "植物 3", "ランプ 3", "クッション 3" }));
             Assert.That(catalog.Furniture.Where(item => item.Id != "washer").Select(item => item.Colors.Count), Is.All.EqualTo(5));
         }
 
