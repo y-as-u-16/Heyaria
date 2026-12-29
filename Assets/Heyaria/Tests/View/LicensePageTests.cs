@@ -134,6 +134,23 @@ namespace Heyaria.View.Tests
         }
 
         [UnityTest]
+        public IEnumerator 文は初めて開いたときに並べ開き直しても増やさない()
+        {
+            var root = Open(1206, 2622, LicenseNotice.ReadAll("# A\nMIT", Year));
+            yield return WaitForLayout();
+            Assert.That(TextsOf(root), Is.Empty);
+
+            Click(root, "ライセンス");
+            yield return WaitForLayout();
+            Click(root, "×");
+            yield return WaitForLayout();
+            Click(root, "ライセンス");
+            yield return WaitForLayout();
+
+            Assert.That(TextsOf(root), Is.EqualTo(new[] { "このアプリは、次のソフトウェアを使って作られています。", "A", "MIT" }));
+        }
+
+        [UnityTest]
         public IEnumerator はじいた直後に閉じても次は先頭から始まりまたはじける()
         {
             var root = Open(1206, 2622, Shipped());
@@ -163,13 +180,15 @@ namespace Heyaria.View.Tests
             yield return WaitForLayout();
 
             Assert.That(IsOpen(root), Is.True);
-            Assert.That(root.Q<ScrollView>().Query<Label>().ToList().Select(label => label.text), Is.EqualTo(new[] { "ライセンスの文を読み込めませんでした" }));
+            Assert.That(TextsOf(root), Is.EqualTo(new[] { "ライセンスの文を読み込めませんでした" }));
         }
 
         [UnityTest]
         public IEnumerator 原文の記号はそのまま見せる()
         {
             var root = Open(1206, 2622, LicenseNotice.ReadAll("# A\n<b>MIT</b>", Year));
+            yield return WaitForLayout();
+            Click(root, "ライセンス");
             yield return WaitForLayout();
 
             var text = root.Q<ScrollView>().Query<Label>().ToList().Last();
@@ -193,6 +212,8 @@ namespace Heyaria.View.Tests
         }
 
         private static bool IsOpen(VisualElement root) => root.Q(className: "license").resolvedStyle.display == DisplayStyle.Flex;
+
+        private static IEnumerable<string> TextsOf(VisualElement root) => root.Q<ScrollView>().Query<Label>().ToList().Select(label => label.text);
 
         private static Label ButtonOf(VisualElement root, string text)
         {

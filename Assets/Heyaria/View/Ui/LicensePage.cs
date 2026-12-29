@@ -10,29 +10,25 @@ namespace Heyaria.View
     {
         private readonly VisualElement root;
         private readonly PageScroll body;
+        private readonly IReadOnlyList<LicenseNotice> notices;
+        private bool isFilled;
 
         /// <param name="parent">画面いっぱいの部品。ほかの部品を覆うため、最後に作る。</param>
         /// <param name="notices">載せる一覧。空なら、読み込めなかったことを画面に出す。</param>
         public LicensePage(VisualElement parent, IReadOnlyList<LicenseNotice> notices)
         {
+            this.notices = notices;
             root = UiParts.Add(parent, new VisualElement(), "license", UiParts.HiddenClass);
             var header = UiParts.Add(root, new VisualElement(), "license-header");
             UiParts.Add(header, new Label("ライセンス"), "license-title");
             UiParts.AddButton(header, "×", Hide).AddToClassList("decor-close");
             body = UiParts.Add(root, new PageScroll(), "license-body");
-            if (notices.Count == 0)
-            {
-                AddText("ライセンスの文を読み込めませんでした", "license-text");
-                return;
-            }
-
-            AddText("このアプリは、次のソフトウェアを使って作られています。", "license-text");
-            foreach (var notice in notices) AddNotice(notice);
         }
 
         /// <summary>前に途中まで読んでいても、いつも先頭から見せる。</summary>
         public void Show()
         {
+            Fill();
             body.ToTop();
             root.RemoveFromClassList(UiParts.HiddenClass);
         }
@@ -46,6 +42,21 @@ namespace Heyaria.View
         /// <param name="insets">切り欠きやホームバーを避ける余白。x は左、y は下、z は右、w は上。</param>
         /// <param name="isLandscape">横向きか。</param>
         public void Arrange(Vector4 insets, bool isLandscape) => UiParts.Arrange(root, insets, isLandscape);
+
+        // 文が長く、作っておくと起動が遅くなるため、初めて開くときに並べる
+        private void Fill()
+        {
+            if (isFilled) return;
+            isFilled = true;
+            if (notices.Count == 0)
+            {
+                AddText("ライセンスの文を読み込めませんでした", "license-text");
+                return;
+            }
+
+            AddText("このアプリは、次のソフトウェアを使って作られています。", "license-text");
+            foreach (var notice in notices) AddNotice(notice);
+        }
 
         private void AddNotice(LicenseNotice notice)
         {
