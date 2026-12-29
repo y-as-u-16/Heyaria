@@ -6,7 +6,6 @@ using System.IO;
 using System.Linq;
 using Heyaria.Rules;
 using UnityEngine;
-using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 
 namespace Heyaria.View
@@ -237,7 +236,7 @@ namespace Heyaria.View
             }
             else if (isSaveUnreadable)
             {
-                StartCoroutine(TellSaveUnreadable());
+                Tell(SaveUnreadableNotice);
             }
         }
 
@@ -349,13 +348,6 @@ namespace Heyaria.View
             if (notices.Count == 0) Debug.LogError("ライセンスの文を読み込めませんでした", this);
             licenses = new LicensePage(document.rootVisualElement, notices);
             menu.LicensesRequested += licenses.Show;
-        }
-
-        // 起動のロゴが出ている間に知らせると、見えないまま消える
-        private IEnumerator TellSaveUnreadable()
-        {
-            yield return new WaitUntil(() => SplashScreen.isFinished);
-            Tell(SaveUnreadableNotice);
         }
 
         private void Add(Furniture accessory)
