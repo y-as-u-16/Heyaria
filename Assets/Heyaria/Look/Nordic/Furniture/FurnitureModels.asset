@@ -21,6 +21,12 @@ MonoBehaviour:
     model: {fileID: 1531462452234942533, guid: e9b04c8ba815c4c5284882aa0f9d867e, type: 3}
   - furnitureId: fridge
     model: {fileID: 2177847059715575558, guid: b97a10b70b56f4be58d86b80b6802f5d, type: 3}
+  - furnitureId: desk
+    model: {fileID: 6859871707102763940, guid: b7dd1e000f3c34899b419679531db8db, type: 3}
+  - furnitureId: chair
+    model: {fileID: 6806584311770987629, guid: d69db6f70638f4364b2745a00095aaaa, type: 3}
+  - furnitureId: shelf
+    model: {fileID: 4524357646730724529, guid: 4c9046d18c54546c39e90b5495094fdc, type: 3}
   - furnitureId: rug
     model: {fileID: 1565325461536178680, guid: 7d6b645e3000643788147f29ebe009ac, type: 3}
   - furnitureId: plant
