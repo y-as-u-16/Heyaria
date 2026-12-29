@@ -52,6 +52,14 @@ namespace Heyaria.Rules.Tests
             Assert.That(catalog.Furniture.Where(item => item.Id != "washer").Select(item => item.Colors.Count), Is.All.EqualTo(5));
         }
 
+        [Test]
+        public void 布の家具だけがやわらかい音で置かれる()
+        {
+            var soft = RoomDataLoader.LoadCatalog(ReadData("furniture.json")).Furniture.Where(item => item.IsSoft);
+
+            Assert.That(soft.Select(item => item.Name), Is.EqualTo(new[] { "ベッド", "ソファ", "ラグ", "クッション" }));
+        }
+
         [TestCase("nordic.json", "北欧風", "北欧風のくつろげる部屋")]
         [TestCase("hotel.json", "ホテル風", "ホテルのような落ち着く部屋")]
         [TestCase("classic.json", "クラシック", "古い洋館のような優雅な部屋")]

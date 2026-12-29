@@ -10,7 +10,7 @@ namespace Heyaria.Rules
         public const int MaxLimit = 99;
 
         public Furniture(string id, string name, int width, int depth, bool isTall = false, bool isFlat = false, bool isWalkable = false,
-            int? limit = null, IEnumerable<FurnitureColor> colors = null)
+            int? limit = null, IEnumerable<FurnitureColor> colors = null, bool isSoft = false)
         {
             RequireSize("width", width);
             RequireSize("depth", depth);
@@ -22,6 +22,7 @@ namespace Heyaria.Rules
             IsTall = isTall;
             IsFlat = isFlat;
             IsWalkable = isWalkable;
+            IsSoft = isSoft;
             Limit = limit ?? 0;
             Colors = (colors ?? Enumerable.Empty<FurnitureColor>()).ToList().AsReadOnly();
             UniqueIds.ToDictionary(Colors, color => color.Id, "colors");
@@ -43,6 +44,9 @@ namespace Heyaria.Rules
 
         /// <summary>またいで歩けるので、通り道をふさがない。</summary>
         public bool IsWalkable { get; }
+
+        /// <summary>布でできていて、置いた音がやわらかい。</summary>
+        public bool IsSoft { get; }
 
         /// <summary>遊ぶ人が足せる数。足したりしまったりできない家具は 0。</summary>
         public int Limit { get; }
