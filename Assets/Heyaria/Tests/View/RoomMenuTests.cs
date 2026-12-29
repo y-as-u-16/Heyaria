@@ -67,6 +67,21 @@ namespace Heyaria.View.Tests
         }
 
         [UnityTest]
+        public IEnumerator 戻す前に確かめる文が枠からはみ出さない()
+        {
+            stage.Click("最初に戻す");
+            yield return UiStage.WaitForLayout();
+
+            var labels = stage.Root.Q(className: "confirm-dialog").Query<Label>().ToList();
+            Assert.That(labels, Has.Count.EqualTo(4));
+            foreach (var label in labels)
+            {
+                var needed = label.MeasureTextSize(label.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined);
+                Assert.That(needed.x, Is.LessThanOrEqualTo(label.contentRect.width + 0.5f), label.text);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator どの大きさの画面でも収まる([ValueSource(typeof(UiStage), nameof(UiStage.Phones))] (Vector2Int Size, Vector4 Insets) phone)
         {
             stage.Resize(phone.Size);

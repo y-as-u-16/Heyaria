@@ -31,7 +31,7 @@
     {
       "id": "plants",
       "text": "同じ窓のそばに、植物が 3 つある",
-      "hint": "植物は下のパネルから 3 つまで足せます。どちらか 1 つの窓を選んで、色の付いた床に 3 つともならべましょう。",
+      "hint": "植物は小物のパネルから 3 つまで足せます。どちらか 1 つの窓を選んで、色の付いた床に 3 つともならべましょう。",
       "conditions": [{ "kind": "near", "what": "plant", "to": "window", "within": 1, "count": 3 }],
       "thanks": [
         { "when": [{ "kind": "near", "what": "plant", "to": "window:win1", "within": 1, "count": 3 }, { "kind": "near", "what": "table", "to": "window:win1", "within": 1 }], "say": "机のとなりに葉っぱが 3 つ。次の絵は、この子たちを描きます。" },

@@ -63,7 +63,7 @@ namespace Heyaria.View
         {
             var cover = UiParts.Add(parent, new VisualElement(), "confirm", UiParts.HiddenClass);
             var dialog = UiParts.Add(cover, new VisualElement(), "confirm-dialog");
-            UiParts.Add(dialog, new Label("この部屋を最初の状態に戻しますか？"), "confirm-title");
+            UiParts.Add(dialog, new Label("この部屋を最初に戻しますか？"), "confirm-title");
             UiParts.Add(dialog, new Label("動かした家具、変えた色、\n置いた小物が、すべて元に戻ります。"), "confirm-text");
             var answers = UiParts.Add(dialog, new VisualElement(), "decor-actions");
             UiParts.AddButton(answers, "やめる", () => ShowConfirmation(false));
