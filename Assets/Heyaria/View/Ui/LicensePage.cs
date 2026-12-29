@@ -9,7 +9,7 @@ namespace Heyaria.View
     internal sealed class LicensePage
     {
         private readonly VisualElement root;
-        private readonly ScrollView body;
+        private readonly PageScroll body;
 
         /// <param name="parent">画面いっぱいの部品。ほかの部品を覆うため、最後に作る。</param>
         /// <param name="notices">載せる一覧。空なら、読み込めなかったことを画面に出す。</param>
@@ -19,9 +19,7 @@ namespace Heyaria.View
             var header = UiParts.Add(root, new VisualElement(), "license-header");
             UiParts.Add(header, new Label("ライセンス"), "license-title");
             UiParts.AddButton(header, "×", Hide).AddToClassList("decor-close");
-            body = UiParts.Add(root, new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden }, "license-body");
-            var decelerationRate = body.scrollDecelerationRate;
-            body.RegisterCallback<PointerDownEvent>(_ => body.scrollDecelerationRate = decelerationRate, TrickleDown.TrickleDown);
+            body = UiParts.Add(root, new PageScroll(), "license-body");
             if (notices.Count == 0)
             {
                 AddText("ライセンスの文を読み込めませんでした", "license-text");
@@ -35,14 +33,13 @@ namespace Heyaria.View
         /// <summary>前に途中まで読んでいても、いつも先頭から見せる。</summary>
         public void Show()
         {
-            body.scrollOffset = Vector2.zero;
+            body.ToTop();
             root.RemoveFromClassList(UiParts.HiddenClass);
         }
 
-        // はじいた勢いは隠しても残り、次に開くと文が流れる。0 にして止め、次に触れたときに戻す
         private void Hide()
         {
-            body.scrollDecelerationRate = 0f;
+            body.Stop();
             root.AddToClassList(UiParts.HiddenClass);
         }
 

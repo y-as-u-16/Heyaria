@@ -1,0 +1,185 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Heyaria.Rules;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Heyaria.View.Tests
+{
+    public class PlayPagesTests
+    {
+        private static readonly ResidentRequest Haru = SampleRoom.Requests[0];
+
+        private string folder;
+        private UiStage stage;
+        private PlaySession session;
+        private PlayPages pages;
+        private List<ResidentRequest> picked;
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            folder = Path.Combine(Application.temporaryCachePath, nameof(PlayPagesTests));
+            DeleteFolder();
+            Directory.CreateDirectory(folder);
+            stage = new UiStage();
+            session = new PlaySession(folder, SampleRoom.Layout.WithStyle(SampleRoom.Styles[0]), SampleRoom.Catalog, SampleRoom.Styles, SampleRoom.Requests);
+            session.SwitchTo(Haru, session.OpenCurrent(out _), out _);
+            pages = new PlayPages(stage.Root, session);
+            picked = new List<ResidentRequest>();
+            pages.RoomPicked += picked.Add;
+            yield return UiStage.WaitForLayout();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            stage.Dispose();
+            DeleteFolder();
+        }
+
+        [UnityTest]
+        public IEnumerator 人を選んで手紙を読んでから飾り始める()
+        {
+            pages.ShowHome(true);
+            yield return UiStage.WaitForLayout();
+            UiStage.Click(stage.Root.Q("haru"));
+            yield return UiStage.WaitForLayout();
+            Assert.That(picked, Is.Empty, "選んだだけでは始めない");
+            Assert.That(stage.ShownTexts(), Does.Contain(Haru.Letter));
+
+            stage.Click("この部屋を飾る");
+
+            Assert.That(picked, Is.EqualTo(new[] { Haru }));
+            Assert.That(stage.ShownTexts(), Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator 手紙を閉じると選ぶ画面に戻る()
+        {
+            pages.ShowHome(false);
+            yield return UiStage.WaitForLayout();
+            UiStage.Click(stage.Root.Q("haru"));
+            yield return UiStage.WaitForLayout();
+
+            UiStage.Click(CloseOf("letter"));
+
+            Assert.That(stage.ShownTexts(), Does.Contain("自由に飾る").And.Not.Contain(Haru.Letter));
+            Assert.That(picked, Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator 自由に飾るを選ぶと依頼なしで始まる()
+        {
+            pages.ShowHome(false);
+            yield return UiStage.WaitForLayout();
+            Assert.That(CloseOf("home").resolvedStyle.visibility, Is.EqualTo(Visibility.Hidden), "初めてなら、選ぶまで閉じられない");
+
+            UiStage.Click(stage.Root.Q("free"));
+
+            Assert.That(picked, Is.EqualTo(new ResidentRequest[] { null }));
+            Assert.That(stage.ShownTexts(), Is.Empty);
+        }
+
+        [Test]
+        public void 途中の依頼と引き渡した依頼が分かる()
+        {
+            pages.ShowHome(true);
+            Assert.That(stage.Root.Query(className: "home-badge").ToList(), Is.Empty);
+
+            session.Keep(SampleRoom.ReadyForHaru.WithStyle(SampleRoom.Styles[0]));
+            pages.ShowHome(true);
+            Assert.That(stage.ShownTexts(), Does.Contain("とちゅう 2 / 3"));
+
+            HandOver();
+            pages.ShowHome(true);
+            Assert.That(stage.ShownTexts(), Does.Contain("引き渡しずみ").And.Contain("アルバム（1）"));
+        }
+
+        [UnityTest]
+        public IEnumerator 引き渡すとセリフを見せほかの依頼へ進める()
+        {
+            var entry = HandOver();
+            pages.ShowHandedOver(entry, true);
+            yield return UiStage.WaitForLayout();
+            Assert.That(stage.ShownTexts(), Is.SupersetOf(entry.Speech));
+            Assert.That(stage.Root.Query(className: "page-notice").ToList(), Is.Empty);
+
+            stage.Click("ほかの依頼を見る");
+            Assert.That(stage.ShownTexts(), Does.Contain("自由に飾る").And.Not.Contain(entry.Speech[0]));
+
+            pages.ShowHandedOver(entry, false);
+            Assert.That(stage.ShownTexts().Any(text => text.Contains("残せませんでした")), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator アルバムは新しい順に並び選ぶとセリフを読める()
+        {
+            pages.ShowAlbum();
+            Assert.That(stage.ShownTexts().Any(text => text.Contains("まだ写真がありません")), Is.True);
+
+            var first = HandOver("2026/12/01");
+            HandOver("2026/12/02");
+            pages.ShowAlbum();
+            yield return UiStage.WaitForLayout();
+            Assert.That(stage.Root.Query<Label>(className: "album-date").ToList().Select(label => label.text), Is.EqualTo(new[] { "2026/12/02", "2026/12/01" }));
+
+            UiStage.Click(stage.Root.Query(className: "album-card").ToList()[1]);
+            Assert.That(stage.ShownTexts(), Is.SupersetOf(first.Speech).And.Contain("2026/12/01 に引き渡し"));
+
+            UiStage.Click(CloseOf("story"));
+            Assert.That(stage.ShownTexts(), Does.Contain("アルバム"), "閉じるとアルバムに戻る");
+        }
+
+        [UnityTest]
+        public IEnumerator どの大きさの画面でもページの幅に収まる([ValueSource(typeof(UiStage), nameof(UiStage.Phones))] (Vector2Int Size, Vector4 Insets) phone)
+        {
+            stage.Resize(phone.Size);
+            pages.Arrange(phone.Insets, phone.Size.x > phone.Size.y);
+            var entry = HandOver();
+            pages.ShowHome(true, "お知らせ");
+            yield return UiStage.WaitForLayout();
+            AssertFits("home", phone);
+            foreach (var request in SampleRoom.Requests)
+            {
+                UiStage.Click(stage.Root.Q("home").Q(request.Id));
+                yield return UiStage.WaitForLayout();
+                AssertFits("letter", phone);
+                UiStage.Click(CloseOf("letter"));
+            }
+
+            pages.ShowAlbum();
+            yield return UiStage.WaitForLayout();
+            AssertFits("album", phone);
+            pages.ShowHandedOver(entry, false);
+            yield return UiStage.WaitForLayout();
+            AssertFits("story", phone);
+        }
+
+        private void AssertFits(string page, (Vector2Int Size, Vector4 Insets) phone)
+        {
+            var labels = stage.Root.Q(page).Query<Label>().ToList();
+            Assert.That(labels, Is.Not.Empty);
+            foreach (var label in labels)
+            {
+                Assert.That(label.worldBound.xMin, Is.GreaterThanOrEqualTo(phone.Insets.x), $"{page}: {label.text}");
+                Assert.That(label.worldBound.xMax, Is.LessThanOrEqualTo(phone.Size.x - phone.Insets.z), $"{page}: {label.text}");
+            }
+
+            Assert.That(CloseOf(page).worldBound.yMin, Is.GreaterThanOrEqualTo(phone.Insets.w));
+        }
+
+        private AlbumEntry HandOver(string date = "2026/12/28") => session.HandOver(SampleRoom.ReadyForHaru, date, null, out _);
+
+        private VisualElement CloseOf(string page) => stage.Root.Q(page).Q(className: "decor-close");
+
+        private void DeleteFolder()
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+}

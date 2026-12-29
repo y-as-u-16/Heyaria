@@ -297,6 +297,23 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 別の部屋を開くと触れていた家具を放し配置と印を入れ替える()
+        {
+            Start(Place("a", Chair, 2, 2));
+            controller.Select("a");
+            StartDragging("a");
+            var other = Layout(Place("b", Chair, 1, 1), Place("c", Chair, 1, 1));
+
+            controller.Open(other);
+            controller.DragTo(Vector2.zero);
+
+            Assert.That(controller.Layout, Is.SameAs(other));
+            Assert.That(controller.SelectedId, Is.Null);
+            Assert.That(controller.DraggedId, Is.Null);
+            Assert.That(controller.Problems, Is.Not.Null);
+        }
+
+        [Test]
         public void 今と同じ雰囲気を選んでも何も変わらない()
         {
             Start(Place("a", Chair, 2, 2));

@@ -1,0 +1,82 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Heyaria.Rules;
+using UnityEngine.UIElements;
+
+namespace Heyaria.View
+{
+    /// <summary>飾っている間の、希望の一覧。希望を押すと、同じ枠の中でヒントに替わる。</summary>
+    internal sealed class WishCard
+    {
+        private readonly VisualElement root;
+        private readonly VisualElement list;
+        private readonly Label title;
+        private readonly VisualElement rowArea;
+        private readonly VisualElement hint;
+        private readonly Label hintTitle;
+        private readonly Label hintText;
+        private readonly WishTick hintTick;
+        private IReadOnlyList<WishRow> rows = Array.Empty<WishRow>();
+        private ResidentRequest request;
+
+        public WishCard(VisualElement parent)
+        {
+            root = UiParts.Add(parent, new VisualElement(), "wishes", UiParts.HiddenClass);
+            list = UiParts.Add(root, new VisualElement());
+            title = UiParts.Add(list, new Label(), "wishes-title");
+            rowArea = UiParts.Add(list, new VisualElement());
+            hint = UiParts.Add(root, new VisualElement(), UiParts.HiddenClass);
+            var header = UiParts.Add(hint, new VisualElement(), "wish");
+            hintTick = UiParts.Add(header, new WishTick());
+            hintTitle = UiParts.Add(header, new Label(), "wish-text", "hint-title");
+            hintText = UiParts.Add(hint, new Label(), "hint-text");
+            UiParts.AddButton(hint, "希望の一覧にもどる", CloseHint).AddToClassList("hint-back");
+        }
+
+        /// <summary>ヒントを見ている希望。見ていなければ null。</summary>
+        public Wish OpenWish { get; private set; }
+
+        /// <param name="newRequest">依頼。自由に飾るなら null で、枠ごと隠す。</param>
+        public void Show(ResidentRequest newRequest)
+        {
+            request = newRequest;
+            CloseHint();
+            root.EnableInClassList(UiParts.HiddenClass, request == null);
+            rowArea.Clear();
+            rows = request == null
+                ? Array.Empty<WishRow>()
+                : (IReadOnlyList<WishRow>)request.Wishes.Select(wish => UiParts.Add(rowArea, new WishRow(wish, () => OpenHint(wish)))).ToList();
+        }
+
+        /// <summary>今の配置に合わせて、かなった印を付けたり外したりする。</summary>
+        public void Follow(RoomLayout layout)
+        {
+            if (request == null) return;
+
+            var granted = request.GrantedIn(layout);
+            title.text = $"{request.Name}の希望　{granted.Count} / {rows.Count}";
+            foreach (var row in rows) row.IsGranted = granted.Contains(row.Wish);
+            ShowHintTick();
+        }
+
+        public void CloseHint() => OpenHint(null);
+
+        private void OpenHint(Wish wish)
+        {
+            OpenWish = wish;
+            list.EnableInClassList(UiParts.HiddenClass, wish != null);
+            hint.EnableInClassList(UiParts.HiddenClass, wish == null);
+            if (wish == null) return;
+
+            hintTitle.text = wish.Text;
+            hintText.text = wish.Hint;
+            ShowHintTick();
+        }
+
+        private void ShowHintTick()
+        {
+            if (OpenWish != null) hintTick.IsGranted = rows.First(row => row.Wish == OpenWish).IsGranted;
+        }
+    }
+}

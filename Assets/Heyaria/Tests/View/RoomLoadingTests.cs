@@ -85,6 +85,15 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 読めない依頼は飛ばして残りで遊べる()
+        {
+            var requests = RoomLoading.LoadRequests(new[] { null, ReadData("Requests/sota.json"), "{ 壊れた JSON" }, SampleRoom.Layout.Room, SampleRoom.Catalog, out var error);
+
+            Assert.That(requests.Select(request => request.Id), Is.EqualTo(new[] { "sota" }));
+            Assert.That(error.Split('\n'), Has.Length.EqualTo(2));
+        }
+
+        [Test]
         public void 部屋のシーンに必要な参照がすべて入っている()
         {
             var scene = EditorSceneManager.OpenScene("Assets/Scenes/Room.unity", OpenSceneMode.Single);
@@ -94,6 +103,7 @@ namespace Heyaria.View.Tests
                 var ids = LookStyle.All().Select(style => style.Id).ToArray();
                 Assert.That(AssetsIn(roomScreen, "styleData").Select(asset => asset.name), Is.EqualTo(ids), "雰囲気のデータ");
                 Assert.That(AssetsIn(roomScreen, "looks").Cast<RoomLook>().Select(look => look.StyleId), Is.EqualTo(ids), "雰囲気の見た目");
+                Assert.That(AssetsIn(roomScreen, "requestData").Select(asset => asset.name), Is.EqualTo(new[] { "haru", "sota", "mio" }), "依頼のデータ");
 
                 var property = roomScreen.GetIterator();
                 while (property.NextVisible(true))

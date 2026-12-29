@@ -13,7 +13,6 @@ namespace Heyaria.View.Tests
     public class LicensePageTests
     {
         private const int Year = 2030;
-        private const float MinTapSize = 48f;
         private const float PixelRounding = 0.5f;
         private const float FlickLimitSeconds = 1f;
         private const float SettleSeconds = 0.1f;
@@ -32,13 +31,13 @@ namespace Heyaria.View.Tests
         }
 
         [UnityTest]
-        public IEnumerator iを押すと開き閉じると部屋に戻る()
+        public IEnumerator ライセンスを押すと開き閉じると部屋に戻る()
         {
             var root = Open(1206, 2622, Shipped());
             yield return WaitForLayout();
             Assert.That(IsOpen(root), Is.False);
 
-            Click(root, "i");
+            Click(root, "ライセンス");
             yield return WaitForLayout();
             Assert.That(IsOpen(root), Is.True);
 
@@ -48,24 +47,11 @@ namespace Heyaria.View.Tests
         }
 
         [UnityTest]
-        public IEnumerator 入口は指で押せる大きさの丸いボタンになる()
-        {
-            var root = Open(1206, 2622, Shipped());
-            yield return WaitForLayout();
-
-            var button = ButtonOf(root, "i");
-
-            Assert.That(button.layout.width, Is.EqualTo(MinTapSize).Within(PixelRounding));
-            Assert.That(button.layout.height, Is.EqualTo(MinTapSize).Within(PixelRounding));
-            Assert.That(button.resolvedStyle.borderTopLeftRadius, Is.EqualTo(MinTapSize / 2f));
-        }
-
-        [UnityTest]
         public IEnumerator 開いている間は画面のどこに触れてもライセンスの画面が受け取る([Values(true, false)] bool isLandscape)
         {
             var root = isLandscape ? Open(2622, 1206, Shipped()) : Open(1206, 2622, Shipped());
             yield return WaitForLayout();
-            Click(root, "i");
+            Click(root, "ライセンス");
             yield return WaitForLayout();
             var page = root.Q(className: "license");
             var area = root.panel.visualTree.worldBound;
@@ -83,7 +69,7 @@ namespace Heyaria.View.Tests
         {
             var root = isLandscape ? Open(2622, 1206, Shipped()) : Open(1206, 2622, Shipped());
             yield return WaitForLayout();
-            Click(root, "i");
+            Click(root, "ライセンス");
             yield return WaitForLayout();
             var area = root.panel.visualTree.worldBound;
             var close = ButtonOf(root, "×").worldBound;
@@ -100,7 +86,7 @@ namespace Heyaria.View.Tests
         {
             var root = isLandscape ? Open(2622, 1206, Shipped()) : Open(1206, 2622, Shipped());
             yield return WaitForLayout();
-            Click(root, "i");
+            Click(root, "ライセンス");
             yield return WaitForLayout();
             var body = root.Q<ScrollView>();
             var texts = body.Query<Label>().ToList();
@@ -118,7 +104,7 @@ namespace Heyaria.View.Tests
         {
             var root = Open(1206, 2622, Shipped());
             yield return WaitForLayout();
-            Click(root, "i");
+            Click(root, "ライセンス");
             yield return WaitForLayout();
             var body = root.Q<ScrollView>();
 
@@ -132,7 +118,7 @@ namespace Heyaria.View.Tests
         {
             var root = Open(1206, 2622, Shipped());
             yield return WaitForLayout();
-            Click(root, "i");
+            Click(root, "ライセンス");
             yield return WaitForLayout();
             var body = root.Q<ScrollView>();
             body.scrollOffset = new Vector2(0f, 500f);
@@ -141,7 +127,7 @@ namespace Heyaria.View.Tests
 
             Click(root, "×");
             yield return WaitForLayout();
-            Click(root, "i");
+            Click(root, "ライセンス");
             yield return WaitForLayout();
 
             Assert.That(body.scrollOffset.y, Is.Zero);
@@ -152,14 +138,14 @@ namespace Heyaria.View.Tests
         {
             var root = Open(1206, 2622, Shipped());
             yield return WaitForLayout();
-            Click(root, "i");
+            Click(root, "ライセンス");
             yield return WaitForLayout();
             var body = root.Q<ScrollView>();
             yield return AssertFlickKeepsMoving(body);
 
             Click(root, "×");
             yield return WaitForLayout();
-            Click(root, "i");
+            Click(root, "ライセンス");
             var limit = Time.realtimeSinceStartup + SettleSeconds;
             while (Time.realtimeSinceStartup < limit) yield return WaitForLayout();
 
@@ -173,7 +159,7 @@ namespace Heyaria.View.Tests
             var root = Open(1206, 2622, LicenseNotice.ReadAll(null, Year));
             yield return WaitForLayout();
 
-            Click(root, "i");
+            Click(root, "ライセンス");
             yield return WaitForLayout();
 
             Assert.That(IsOpen(root), Is.True);
@@ -210,7 +196,7 @@ namespace Heyaria.View.Tests
 
         private static Label ButtonOf(VisualElement root, string text)
         {
-            return root.Query<Label>(className: "decor-button").Where(label => label.text == text).First();
+            return root.Query<Label>(className: "decor-button").ToList().Last(label => label.text == text && UiStage.IsShown(label));
         }
 
         private static void Click(VisualElement root, string text)
@@ -260,10 +246,12 @@ namespace Heyaria.View.Tests
             var document = gameObject.AddComponent<UIDocument>();
             document.panelSettings = settings;
             var root = document.rootVisualElement;
-            var bar = new RoomBar(root);
+            var menu = new RoomMenu(root);
             var page = new LicensePage(root, notices);
-            bar.LicensesRequested += page.Show;
-            bar.Arrange(Vector4.zero, width > height);
+            menu.LicensesRequested += page.Show;
+            menu.LicensesRequested += menu.Show;
+            menu.Arrange(Vector4.zero, width > height);
+            menu.Show();
             page.Arrange(Insets, width > height);
             return root;
         }

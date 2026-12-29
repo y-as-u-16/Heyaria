@@ -1,0 +1,285 @@
+/* 画面を覆うページ */
+.page {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    color: rgb(59, 55, 51);
+    font-size: 14px;
+    background-color: rgb(252, 250, 247);
+}
+
+.page-header {
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 7px 5px 20px;
+}
+
+.page-title {
+    flex-shrink: 1;
+    font-size: 20px;
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.page-scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+/* 横向きや iPad で、1 行が長くなりすぎないようにする */
+.page-body {
+    align-self: center;
+    width: 100%;
+    max-width: 520px;
+    padding: 4px 20px 28px;
+}
+
+.page-text {
+    margin: 6px 0 10px;
+    white-space: normal;
+    color: rgb(110, 101, 92);
+}
+
+.page-lead {
+    margin: 12px 0 6px;
+    font-size: 16px;
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.page-speech {
+    margin: 6px 0 10px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    font-size: 15px;
+    white-space: normal;
+    background-color: rgb(241, 237, 231);
+}
+
+.speech-line {
+    margin: 3px 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.page-notice {
+    margin: 4px 0 8px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    white-space: normal;
+    color: rgb(125, 54, 36);
+    background-color: rgb(248, 228, 220);
+}
+
+.decor-button.page-button {
+    flex: 0 0 auto;
+    margin: 8px 0 0;
+}
+
+.decor-button.page-main {
+    margin-top: 16px;
+    color: white;
+    font-size: 15px;
+    -unity-font-style: bold;
+    background-color: rgb(59, 55, 51);
+}
+
+.decor-button.page-main:active {
+    background-color: rgb(95, 89, 83);
+}
+
+.home-card,
+.album-card {
+    margin: 5px 0;
+    border-radius: 16px;
+    background-color: rgb(241, 237, 231);
+}
+
+.home-card {
+    padding: 14px 16px;
+}
+
+.home-card:active,
+.album-card:active {
+    background-color: rgb(222, 214, 203);
+}
+
+.home-free {
+    margin-top: 16px;
+    border-width: 2px;
+    border-color: rgb(226, 219, 209);
+    background-color: white;
+}
+
+.home-top {
+    flex-direction: row;
+    align-items: center;
+}
+
+.home-name {
+    font-size: 17px;
+    -unity-font-style: bold;
+}
+
+.home-badge {
+    margin-left: 10px;
+    padding: 2px 8px;
+    border-radius: 8px;
+    font-size: 11px;
+    background-color: rgb(240, 222, 190);
+}
+
+.done .home-badge {
+    background-color: rgb(207, 224, 198);
+}
+
+.home-text {
+    margin-top: 4px;
+    white-space: normal;
+}
+
+.story-photo {
+    align-self: center;
+    width: 100%;
+    max-width: 340px;
+    aspect-ratio: 0.8;
+    border-radius: 16px;
+    background-size: cover;
+}
+
+.album-card {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px;
+}
+
+.album-photo {
+    flex-shrink: 0;
+    width: 80px;
+    height: 100px;
+    border-radius: 10px;
+    background-size: cover;
+    background-color: rgb(222, 214, 203);
+}
+
+.album-texts {
+    flex-shrink: 1;
+    margin-left: 14px;
+}
+
+.album-date {
+    margin-top: 6px;
+    font-size: 12px;
+    color: rgb(110, 101, 92);
+}
+
+/* 希望の一覧。どの行も指で押せる高さにする */
+.bar-wishes {
+    flex-shrink: 1;
+    max-width: 236px;
+    margin: 8px 0 0 10px;
+}
+
+.landscape .bar-wishes {
+    width: 212px;
+    max-width: 212px;
+    margin: 6px 0 0 6px;
+}
+
+.wishes {
+    padding: 8px 8px 4px 10px;
+    border-radius: 16px;
+    background-color: rgba(255, 255, 255, 0.95);
+}
+
+.wishes-title {
+    padding: 2px 0;
+    margin-bottom: 2px;
+    font-size: 14px;
+    -unity-font-style: bold;
+}
+
+.wish {
+    flex-direction: row;
+    align-items: center;
+    min-height: 40px;
+    border-radius: 10px;
+}
+
+.wishes .wish {
+    font-size: 12px;
+}
+
+.wishes .wish:active {
+    background-color: rgb(241, 237, 231);
+}
+
+.wish-text {
+    margin: 0;
+    padding: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    white-space: normal;
+}
+
+.wish-required {
+    flex-shrink: 0;
+    margin-left: 4px;
+    padding: 1px 5px;
+    border-radius: 6px;
+    font-size: 10px;
+    background-color: rgb(240, 222, 190);
+}
+
+.wish-tick {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin-right: 8px;
+    border-radius: 9px;
+    border-width: 2px;
+    border-color: rgb(184, 174, 162);
+    transition-property: scale;
+    transition-duration: 0.25s;
+    transition-timing-function: ease-out-back;
+}
+
+.wish-tick.granted {
+    scale: 1.2 1.2;
+    border-color: rgb(94, 134, 80);
+    background-color: rgb(94, 134, 80);
+}
+
+.hint-title {
+    -unity-font-style: bold;
+}
+
+.hint-text {
+    margin: 2px 2px 4px;
+    font-size: 12px;
+    white-space: normal;
+}
+
+.decor-button.hint-back {
+    flex: 0 0 auto;
+    height: 40px;
+    margin: 4px 0;
+}
+
+.menu-items {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.decor-button.menu-item {
+    flex: 1 1 40%;
+}
+
+.landscape .decor-button.menu-item {
+    flex: 1 1 100%;
+    height: 40px;
+}

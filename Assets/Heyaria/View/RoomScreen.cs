@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using Heyaria.Rules;
@@ -18,14 +19,20 @@ namespace Heyaria.View
         private const float TapSlopInches = 0.065f;
         private const float FallbackDpi = 160f;
         private const float MinAreaRatio = 0.25f;
-        private const string SaveFileName = "room.json";
         private const string PhotoFileName = "Heyaria.png";
+        private const string DateFormat = "yyyy/MM/dd";
+        private const string SaveUnreadableNotice = "保存した部屋を読み込めなかったので、最初の状態から始めます";
+
+        // 縦向きの依頼では、上の希望の一覧と下のパネルの間に部屋を収める
+        private const float PortraitTopHeight = 210f;
+        private const float PortraitBottomHeight = 130f;
 
         [SerializeField] private TextAsset furnitureData;
         [SerializeField] private TextAsset roomData;
         [SerializeField] private TextAsset[] styleData = Array.Empty<TextAsset>();
         [SerializeField] private RoomLook[] looks = Array.Empty<RoomLook>();
         [SerializeField] private TextAsset licenseData;
+        [SerializeField] private TextAsset[] requestData = Array.Empty<TextAsset>();
         [SerializeField] private Camera viewCamera;
         [SerializeField] private Mesh cube;
         [SerializeField] private Material blockMaterial;
@@ -37,7 +44,7 @@ namespace Heyaria.View
 
         private readonly List<Finger> fingers = new List<Finger>();
         private RoomController controller;
-        private RoomKeeper keeper;
+        private PlaySession session;
         private RoomLayout initialLayout;
         private bool isSaveUnreadable;
         private GestureReader gestures;
@@ -52,6 +59,10 @@ namespace Heyaria.View
         private DecorPanel panel;
         private StylePicker picker;
         private RoomBar bar;
+        private RoomMenu menu;
+        private PlayPages pages;
+        private RequestGuide guide;
+        private bool isHandingOver;
         private LicensePage licenses;
         private PhotoSharing sharing;
         private RoomStyle shownStyle;
@@ -76,8 +87,8 @@ namespace Heyaria.View
                 return;
             }
 
-            keeper = new RoomKeeper(Path.Combine(Application.persistentDataPath, SaveFileName));
-            Build(keeper.Load(initialLayout.WithStyle(styles[0]), catalog, styles, out isSaveUnreadable));
+            session = new PlaySession(Application.persistentDataPath, initialLayout.WithStyle(styles[0]), catalog, styles, LoadRequests());
+            Build(session.OpenCurrent(out isSaveUnreadable));
         }
 
         // UIDocument の中身は、Awake の時点ではまだ無いことがある
@@ -96,12 +107,13 @@ namespace Heyaria.View
             if (eyeLevel.IsOn) eyeLevel.Read(fingers);
             else gestures.Read(fingers);
             // 動かしている間は、指を離すまで決まっていない
-            if (controller.DraggedId == null) keeper.Keep(controller.Layout);
+            if (controller.DraggedId == null) session.Keep(controller.Layout);
             Draw();
         }
 
         private void OnDestroy()
         {
+            guide?.Dispose();
             furniture?.Dispose();
             builder?.Dispose();
             blocks?.Dispose();
@@ -116,6 +128,13 @@ namespace Heyaria.View
 
             if (error.Length > 0) Debug.LogError($"使えない雰囲気があります: {error}", this);
             return true;
+        }
+
+        private IReadOnlyList<ResidentRequest> LoadRequests()
+        {
+            var requests = RoomLoading.LoadRequests(requestData.Select(TextOf), initialLayout.Room, catalog, out var error);
+            if (error.Length > 0) Debug.LogError($"使えない依頼があります: {error}", this);
+            return requests;
         }
 
         private RoomLook LookOf(RoomStyle style) => RoomLook.Find(looks, style);
@@ -175,16 +194,105 @@ namespace Heyaria.View
             picker.Picked += controller.ChangeStyle;
             bar = new RoomBar(document.rootVisualElement);
             bar.ThemePressed += ChooseStyle;
-            bar.ResetRequested += () => controller.Reset(initialLayout);
             bar.ShareRequested += () => StartCoroutine(Share());
+            bar.HandOverRequested += TryHandOver;
+            bar.MenuRequested += OpenMenu;
             bar.EnterRequested += EnterRoom;
             bar.LeaveRequested += LeaveRoom;
             sharing = new PhotoSharing(new DeviceShareSheet(), Path.Combine(Application.temporaryCachePath, PhotoFileName));
             sharing.Noticed += Tell;
-            keeper.Failed += () => Tell("部屋を保存できませんでした。このまま遊べますが、アプリを閉じると変更が消えることがあります");
+            session.SaveFailed += () => Tell("部屋を保存できませんでした。このまま遊べますが、アプリを閉じると変更が消えることがあります");
             ShowStyle();
+            guide = new RequestGuide(bar.WishArea, cube, shadowMaterial, transform);
+            guide.BecameReady += () => Tell("必ずの希望がそろいました。「引き渡す」を押せます");
+            BuildMenu();
+            pages = new PlayPages(document.rootVisualElement, session);
+            pages.RoomPicked += OpenRoom;
             BuildLicenses();
-            if (isSaveUnreadable) StartCoroutine(TellSaveUnreadable());
+            ShowRequest();
+            Welcome();
+        }
+
+        private void BuildMenu()
+        {
+            menu = new RoomMenu(document.rootVisualElement);
+            menu.RequestsRequested += () => pages.ShowHome(true);
+            menu.AlbumRequested += () => pages.ShowAlbum();
+            menu.StylesRequested += ChooseStyle;
+            menu.ShareRequested += () => StartCoroutine(Share());
+            menu.ResetRequested += () => controller.Reset(initialLayout);
+        }
+
+        /// <summary>初めてなら、だれの部屋を飾るかを選んでもらう。2 回目からは続きの部屋で始める。</summary>
+        private void Welcome()
+        {
+            if (session.IsRecordUnreadable)
+            {
+                pages.ShowHome(true, "アルバムと、どの依頼の途中かの記録を読み込めませんでした。飾った部屋は残っているので、つづきから選んでください。");
+            }
+            else if (session.IsFirstTime)
+            {
+                pages.ShowHome(false, isSaveUnreadable ? SaveUnreadableNotice : "");
+            }
+            else if (isSaveUnreadable)
+            {
+                StartCoroutine(TellSaveUnreadable());
+            }
+        }
+
+        private void OpenMenu()
+        {
+            controller.Deselect();
+            picker.Hide();
+            menu.Show();
+        }
+
+        /// <param name="request">飾る依頼。自由に飾るなら null。</param>
+        private void OpenRoom(ResidentRequest request)
+        {
+            controller.Rest();
+            var layout = session.SwitchTo(request, controller.Layout, out var isUnreadable);
+            controller.Open(layout);
+            ShowRequest();
+            if (isUnreadable) Tell(SaveUnreadableNotice);
+        }
+
+        private void ShowRequest()
+        {
+            bar.ShowRequest(session.Current != null);
+            guide.Show(session.Current, controller.Layout);
+            bar.ShowReady(guide.IsReady);
+            // 上と左の部品の大きさが変わるので、部屋を見せる範囲を次のフレームで決め直す
+            screenSize = Vector2.zero;
+        }
+
+        private void TryHandOver()
+        {
+            if (guide.IsReady) StartCoroutine(HandOver());
+            else Tell(guide.WhatIsLeft(controller.Layout));
+        }
+
+        private IEnumerator HandOver()
+        {
+            if (isHandingOver || sharing.IsBusy) yield break;
+
+            isHandingOver = true;
+            controller.Rest();
+            var layout = controller.Layout;
+            var request = session.Current;
+            byte[] jpg = null;
+            try
+            {
+                using var card = new PhotoCard($"{request.Name}の部屋", request.Title, Application.productName, document.panelSettings, Photograph);
+                yield return WaitForPhotoTexts();
+                jpg = card.ToJpg();
+            }
+            finally
+            {
+                isHandingOver = false;
+                var entry = session.HandOver(layout, DateTime.Now.ToString(DateFormat, CultureInfo.InvariantCulture), jpg, out var isKept);
+                pages.ShowHandedOver(entry, isKept);
+            }
         }
 
         private void ChooseStyle()
@@ -196,7 +304,7 @@ namespace Heyaria.View
         private void EnterRoom()
         {
             // 共有の画像は、上から見た部屋を写し終えるまで待つ
-            if (sharing.IsBusy) return;
+            if (sharing.IsBusy || isHandingOver) return;
 
             controller.Rest();
             if (!eyeLevel.TryEnter(controller.Layout, LookOf(shownStyle), CurrentScreenSize))
@@ -220,12 +328,14 @@ namespace Heyaria.View
         {
             bar.ShowInside(isInside);
             panel.SetShown(!isInside);
+            guide.SetFloorShown(!isInside);
         }
 
         // 選ぶシートは下のパネルを覆うので、開いたままだと知らせが隠れる
         private void Tell(string message)
         {
             picker.Hide();
+            menu.Hide();
             panel.ShowMessage(message);
         }
 
@@ -234,14 +344,14 @@ namespace Heyaria.View
             var notices = LicenseNotice.ReadAll(TextOf(licenseData), DateTime.Now.Year);
             if (notices.Count == 0) Debug.LogError("ライセンスの文を読み込めませんでした", this);
             licenses = new LicensePage(document.rootVisualElement, notices);
-            bar.LicensesRequested += licenses.Show;
+            menu.LicensesRequested += licenses.Show;
         }
 
         // 起動のロゴが出ている間に知らせると、見えないまま消える
         private IEnumerator TellSaveUnreadable()
         {
             yield return new WaitUntil(() => SplashScreen.isFinished);
-            Tell("保存した部屋を読み込めなかったので、最初の状態から始めます");
+            Tell(SaveUnreadableNotice);
         }
 
         private void Add(Furniture accessory)
@@ -259,21 +369,26 @@ namespace Heyaria.View
 
         private IEnumerator Share()
         {
-            if (!sharing.TryBegin()) yield break;
+            if (isHandingOver || !sharing.TryBegin()) yield break;
 
             byte[] png = null;
             try
             {
-                using var card = new PhotoCard(shownStyle.Theme, Application.productName, document.panelSettings, Photograph);
-                // 作ったばかりのパネルは、次のフレームで描かれる
-                yield return new WaitForEndOfFrame();
-                yield return new WaitForEndOfFrame();
+                using var card = new PhotoCard("お題", shownStyle.Theme.Name, Application.productName, document.panelSettings, Photograph);
+                yield return WaitForPhotoTexts();
                 png = card.ToPng();
             }
             finally
             {
                 sharing.Send(png);
             }
+        }
+
+        // 作ったばかりのパネルは、次のフレームで描かれる
+        private static IEnumerator WaitForPhotoTexts()
+        {
+            yield return new WaitForEndOfFrame();
+            yield return new WaitForEndOfFrame();
         }
 
         /// <summary>いま見ている向きから、部屋全体を写す。印は写さず、写したらすぐに画面を元に戻す。</summary>
@@ -283,6 +398,7 @@ namespace Heyaria.View
             furniture.Pose(controller.Layout);
             shell.Follow(rotation, float.PositiveInfinity);
             shell.Show(RoomProblems.None);
+            guide.SetFloorShown(false);
             shownProblems = null;
             var area = PhotoFraming.SlopesOf(PhotoCard.RoomArea, PhotoCard.Size, OrbitCamera.FieldOfView);
             viewCamera.transform.SetPositionAndRotation(PhotoFraming.PositionFor(shell.VisibleParts(), rotation, area), rotation);
@@ -294,6 +410,7 @@ namespace Heyaria.View
             finally
             {
                 viewCamera.targetTexture = null;
+                guide.SetFloorShown(true);
                 Draw();
             }
         }
@@ -319,18 +436,30 @@ namespace Heyaria.View
             var upper = RuntimePanelUtils.ScreenToPanel(uiPanel, screenSize - safeArea.max);
             var insets = new Vector4(lower.x, lower.y, upper.x, upper.y);
             var isLandscape = screenSize.x > screenSize.y;
-            controller.Resize(screenSize, isLandscape ? AreaBetweenPanels(RuntimePanelUtils.ScreenToPanel(uiPanel, Vector2.one).x) : new Rect(Vector2.zero, screenSize));
+            controller.Resize(screenSize, RoomAreaOf(isLandscape, RuntimePanelUtils.ScreenToPanel(uiPanel, Vector2.one).x));
             if (eyeLevel.IsOn) eyeLevel.Walk.Resize(screenSize);
             panel.Arrange(insets, isLandscape);
             picker.Arrange(insets, isLandscape);
             bar.Arrange(insets, isLandscape);
+            menu.Arrange(insets, isLandscape);
+            pages.Arrange(insets, isLandscape);
             licenses.Arrange(insets, isLandscape);
+        }
+
+        private Rect RoomAreaOf(bool isLandscape, float unitsPerPixel)
+        {
+            if (isLandscape) return AreaBetweenPanels(unitsPerPixel);
+            if (session.Current == null) return new Rect(Vector2.zero, screenSize);
+
+            var bottom = safeArea.yMin + PortraitBottomHeight / unitsPerPixel;
+            var top = safeArea.yMax - PortraitTopHeight / unitsPerPixel;
+            return top - bottom < screenSize.y * MinAreaRatio ? new Rect(Vector2.zero, screenSize) : Rect.MinMaxRect(0f, bottom, screenSize.x, top);
         }
 
         /// <summary>横向きで、左のお題とボタン、右のパネルに隠れない範囲。</summary>
         private Rect AreaBetweenPanels(float unitsPerPixel)
         {
-            var left = safeArea.xMin + RoomBar.LandscapeWidth / unitsPerPixel;
+            var left = safeArea.xMin + bar.LandscapeWidth / unitsPerPixel;
             var right = safeArea.xMax - DecorPanel.LandscapeWidth / unitsPerPixel;
             // エディタの小さな画面では、パネルだけで埋まることがある
             return right - left < screenSize.x * MinAreaRatio ? new Rect(Vector2.zero, screenSize) : Rect.MinMaxRect(left, 0f, right, screenSize.y);
@@ -365,8 +494,15 @@ namespace Heyaria.View
                 shownLayout = controller.Layout;
                 shownSelection = controller.SelectedId;
                 panel.Show(shownLayout, shownSelection);
-                if (shownSelection != null) picker.Hide();
+                if (shownSelection != null)
+                {
+                    picker.Hide();
+                    menu.Hide();
+                }
             }
+
+            guide.Follow(controller.Layout, controller.DraggedId != null);
+            bar.ShowReady(guide.IsReady);
 
             if (ReferenceEquals(shownProblems, controller.Problems)) return;
 

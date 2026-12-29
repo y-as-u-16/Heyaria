@@ -1,0 +1,79 @@
+using System;
+using System.Linq;
+using Heyaria.Rules;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Heyaria.View
+{
+    /// <summary>飾っている間の、希望の一覧と床の目印。配置が変わるたびに確かめ、引き渡せるようになったら知らせる。</summary>
+    internal sealed class RequestGuide : IDisposable
+    {
+        private readonly WishCard card;
+        private readonly HintFloor floor;
+        private ResidentRequest request;
+        private RoomLayout shownLayout;
+        private Wish shownWish;
+        private bool wasReady;
+
+        /// <param name="wishArea">希望の一覧を入れる所。</param>
+        /// <param name="cube">1 辺が 1 の立方体。</param>
+        /// <param name="material">床の目印に使う材質。</param>
+        /// <param name="parent">床の目印を置く所。</param>
+        public RequestGuide(VisualElement wishArea, Mesh cube, Material material, Transform parent)
+        {
+            card = new WishCard(wishArea);
+            floor = new HintFloor(cube, material, parent);
+        }
+
+        /// <summary>飾っているうちに、引き渡せるようになった。</summary>
+        public event Action BecameReady;
+
+        public bool IsReady { get; private set; }
+
+        /// <param name="newRequest">依頼。自由に飾るなら null。</param>
+        /// <param name="layout">今の配置。</param>
+        public void Show(ResidentRequest newRequest, RoomLayout layout)
+        {
+            request = newRequest;
+            card.Show(request);
+            Check(layout);
+            wasReady = IsReady;
+        }
+
+        /// <summary>毎フレーム呼んでよい。</summary>
+        /// <param name="layout">今の配置。</param>
+        /// <param name="isDragging">家具を動かしている途中か。通り過ぎただけの場所では知らせない。</param>
+        public void Follow(RoomLayout layout, bool isDragging)
+        {
+            if (request == null) return;
+
+            if (!ReferenceEquals(layout, shownLayout) || card.OpenWish != shownWish) Check(layout);
+            if (isDragging || wasReady == IsReady) return;
+
+            wasReady = IsReady;
+            if (IsReady) BecameReady?.Invoke();
+        }
+
+        /// <summary>まだ引き渡せない理由。</summary>
+        public string WhatIsLeft(RoomLayout layout)
+        {
+            var left = request.Wishes.FirstOrDefault(wish => wish.IsRequired && !wish.IsGranted(layout));
+            return left == null ? "赤くなっている所を直すと、引き渡せます" : $"「{left.Text}」がかなうと、引き渡せます";
+        }
+
+        /// <summary>床の目印を隠すか出す。</summary>
+        public void SetFloorShown(bool isShown) => floor.SetShown(isShown);
+
+        public void Dispose() => floor.Dispose();
+
+        private void Check(RoomLayout layout)
+        {
+            shownLayout = layout;
+            shownWish = card.OpenWish;
+            IsReady = request != null && request.HandOverStateOf(layout) == HandOverState.Ready;
+            card.Follow(layout);
+            floor.Show(shownWish?.MarksIn(layout));
+        }
+    }
+}

@@ -1,5 +1,6 @@
 @import url("unity-theme://default");
 @import url("Licenses.uss");
+@import url("Play.uss");
 @import url("StylePicker.uss");
 
 /* 既定の advanced は、起動したときに文字が崩れたり消えたりすることがある（6000.7.1f1 と iOS 26.5 のシミュレータで確認） */
@@ -225,24 +226,25 @@
     align-items: flex-start;
 }
 
-/* 縦に 4 つ並べると、小さい iPhone の縦向きで部屋の右奥に重なる */
-.bar-last {
-    flex-direction: row-reverse;
+.landscape .bar-buttons {
+    margin-left: 3px;
 }
 
-.landscape .bar-last {
-    flex-direction: column;
-    align-items: flex-start;
+/* 希望の一覧の下は低いので、2 つを横に並べる */
+.landscape.requested .bar-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 222px;
 }
 
-.bar-share,
-.bar-reset {
+.bar-main,
+.bar-other {
     flex: 0 0 auto;
     padding: 0 16px;
     background-color: rgba(255, 255, 255, 0.95);
 }
 
-.bar-share {
+.bar-main {
     padding: 0 22px;
     color: white;
     font-size: 15px;
@@ -250,8 +252,18 @@
     background-color: rgb(59, 55, 51);
 }
 
-.bar-share:active {
+.bar-main:active {
     background-color: rgb(95, 89, 83);
+}
+
+/* 押すと、あと何が要るかを知らせるので、押せないようには見せない */
+.bar-main.waiting {
+    color: rgb(110, 101, 92);
+    background-color: rgba(255, 255, 255, 0.95);
+}
+
+.bar-main.waiting:active {
+    background-color: rgb(222, 214, 203);
 }
 
 .confirm {

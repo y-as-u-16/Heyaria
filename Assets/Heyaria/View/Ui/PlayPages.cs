@@ -1,0 +1,77 @@
+using System;
+using System.Linq;
+using Heyaria.Rules;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Heyaria.View
+{
+    /// <summary>依頼を選ぶ・読む・引き渡す・見返すページと、その行き来。</summary>
+    internal sealed class PlayPages
+    {
+        private const int PhotoWidth = 1080;
+        private const int ThumbnailWidth = 240;
+
+        private readonly PlaySession session;
+        private readonly HomePage home;
+        private readonly LetterPage letter;
+        private readonly AlbumPage album;
+        private readonly StoryPage story;
+
+        public PlayPages(VisualElement parent, PlaySession session)
+        {
+            this.session = session;
+            home = new HomePage(parent);
+            letter = new LetterPage(parent);
+            album = new AlbumPage(parent, entry => session.LoadPhoto(entry, ThumbnailWidth));
+            story = new StoryPage(parent);
+            home.RequestPicked += request => letter.Show(request, session.Peek(request) != null);
+            home.FreePicked += () => Open(null);
+            home.AlbumPicked += ShowAlbum;
+            letter.Started += Open;
+            album.EntryPicked += entry => story.Show(entry, session.LoadPhoto(entry, PhotoWidth), false, "");
+            story.RequestsRequested += () => ShowHome(true);
+        }
+
+        /// <summary>飾る部屋を選んだ。引数は依頼で、自由に飾るなら null。</summary>
+        public event Action<ResidentRequest> RoomPicked;
+
+        /// <param name="canClose">選ばずに閉じられるか。</param>
+        /// <param name="notice">先に知らせること。無ければ空。</param>
+        public void ShowHome(bool canClose, string notice = "")
+        {
+            home.Show(session.Requests.Select(StatusOf), session.Album.Count, session.HasFreeRoom, canClose, notice);
+        }
+
+        public void ShowAlbum() => album.Show(session.Album);
+
+        /// <summary>引き渡した直後のセリフを見せる。</summary>
+        public void ShowHandedOver(AlbumEntry entry, bool isKept)
+        {
+            story.Show(entry, session.LoadPhoto(entry, PhotoWidth), true, isKept ? "" : "写真か記録を、端末に残せませんでした。空き容量を確かめて、もう一度引き渡してみてください。");
+        }
+
+        /// <param name="insets">切り欠きやホームバーを避ける余白。x は左、y は下、z は右、w は上。</param>
+        /// <param name="isLandscape">横向きか。</param>
+        public void Arrange(Vector4 insets, bool isLandscape)
+        {
+            home.Arrange(insets, isLandscape);
+            letter.Arrange(insets, isLandscape);
+            album.Arrange(insets, isLandscape);
+            story.Arrange(insets, isLandscape);
+        }
+
+        private RequestStatus StatusOf(ResidentRequest request)
+        {
+            var layout = session.Peek(request);
+            return new RequestStatus(request, layout == null ? (int?)null : request.GrantedIn(layout).Count, session.HasHandedOver(request));
+        }
+
+        private void Open(ResidentRequest request)
+        {
+            letter.Hide();
+            home.Hide();
+            RoomPicked?.Invoke(request);
+        }
+    }
+}

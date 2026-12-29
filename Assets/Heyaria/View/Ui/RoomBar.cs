@@ -5,19 +5,24 @@ using UnityEngine.UIElements;
 
 namespace Heyaria.View
 {
-    /// <summary>画面の上（横向きでは左上）の、お題と「共有」「中から見る」「最初に戻す」、ライセンスの入口。戻す前には必ず確かめる。</summary>
+    /// <summary>
+    /// 画面の上（横向きでは左上）の、よく使うボタン。自由に飾るときはお題と「共有」、依頼では希望の一覧と「引き渡す」を出す。
+    /// </summary>
     internal sealed class RoomBar
     {
-        /// <summary>横向きのときに、部屋を避ける幅。お題は部屋の奥の角の外に収まるので、枠の幅より狭い。</summary>
-        public const float LandscapeWidth = 140f;
+        private const float FreeLandscapeWidth = 140f;
+        private const float RequestLandscapeWidth = 226f;
 
         private readonly VisualElement root;
         private readonly Label themeName;
         private readonly VisualElement card;
         private readonly VisualElement actions;
+        private readonly VisualElement share;
+        private readonly VisualElement handOver;
         private readonly VisualElement enter;
         private readonly VisualElement leave;
-        private readonly VisualElement confirmation;
+        private bool hasRequest;
+        private bool isInside;
 
         public RoomBar(VisualElement parent)
         {
@@ -26,18 +31,20 @@ namespace Heyaria.View
             card.AddManipulator(new Clickable(() => ThemePressed?.Invoke()));
             UiParts.Add(card, new Label("お題 ›") { pickingMode = PickingMode.Ignore }, "bar-theme-label");
             themeName = UiParts.Add(card, new Label { pickingMode = PickingMode.Ignore }, "bar-theme-name");
+            WishArea = UiParts.Add(root, new VisualElement { pickingMode = PickingMode.Ignore }, "bar-wishes", UiParts.HiddenClass);
             var buttons = UiParts.Add(root, new VisualElement { pickingMode = PickingMode.Ignore }, "bar-buttons");
             leave = UiParts.AddButton(buttons, "上から見る", () => LeaveRequested?.Invoke());
-            leave.AddToClassList("bar-share");
+            leave.AddToClassList("bar-main");
             leave.AddToClassList(UiParts.HiddenClass);
             actions = UiParts.Add(buttons, new VisualElement { pickingMode = PickingMode.Ignore }, "bar-actions");
-            UiParts.AddButton(actions, "共有", () => ShareRequested?.Invoke()).AddToClassList("bar-share");
+            share = UiParts.AddButton(actions, "共有", () => ShareRequested?.Invoke());
+            share.AddToClassList("bar-main");
+            handOver = UiParts.AddButton(actions, "引き渡す", () => HandOverRequested?.Invoke());
+            handOver.AddToClassList("bar-main");
+            handOver.AddToClassList(UiParts.HiddenClass);
             enter = UiParts.AddButton(actions, "中から見る", () => EnterRequested?.Invoke());
-            enter.AddToClassList("bar-reset");
-            var last = UiParts.Add(actions, new VisualElement { pickingMode = PickingMode.Ignore }, "bar-last");
-            UiParts.AddButton(last, "最初に戻す", () => ShowConfirmation(true)).AddToClassList("bar-reset");
-            UiParts.AddButton(last, "i", () => LicensesRequested?.Invoke()).AddToClassList("bar-info");
-            confirmation = CreateConfirmation(parent);
+            enter.AddToClassList("bar-other");
+            UiParts.AddButton(actions, "メニュー", () => MenuRequested?.Invoke()).AddToClassList("bar-other");
         }
 
         /// <summary>お題を押した。</summary>
@@ -45,10 +52,10 @@ namespace Heyaria.View
 
         public event Action ShareRequested;
 
-        /// <summary>確かめる画面で「戻す」を押した。</summary>
-        public event Action ResetRequested;
+        /// <summary>まだ引き渡せないときも知らせる。</summary>
+        public event Action HandOverRequested;
 
-        public event Action LicensesRequested;
+        public event Action MenuRequested;
 
         /// <summary>人の目線で、部屋の中から見る。</summary>
         public event Action EnterRequested;
@@ -56,42 +63,47 @@ namespace Heyaria.View
         /// <summary>上からの視点に戻る。</summary>
         public event Action LeaveRequested;
 
+        /// <summary>希望の一覧を入れる所。</summary>
+        public VisualElement WishArea { get; }
+
+        /// <summary>横向きのときに、部屋を避ける幅。お題は部屋の奥の角の外に収まるので、枠の幅より狭い。</summary>
+        public float LandscapeWidth => hasRequest ? RequestLandscapeWidth : FreeLandscapeWidth;
+
         public void Show(Theme theme) => themeName.text = theme.Name;
+
+        /// <summary>依頼の部屋か、自由に飾る部屋かに合わせて、出すものを変える。</summary>
+        public void ShowRequest(bool isRequest)
+        {
+            hasRequest = isRequest;
+            root.EnableInClassList("requested", isRequest);
+            share.EnableInClassList(UiParts.HiddenClass, isRequest);
+            handOver.EnableInClassList(UiParts.HiddenClass, !isRequest);
+            ShowCards();
+        }
+
+        /// <summary>引き渡せるようになったら、ボタンの色で知らせる。</summary>
+        public void ShowReady(bool isReady) => handOver.EnableInClassList("waiting", !isReady);
 
         /// <summary>中から見られる雰囲気のときだけ、入口のボタンを出す。</summary>
         public void AllowEntering(bool isAllowed) => enter.EnableInClassList(UiParts.HiddenClass, !isAllowed);
 
         /// <summary>中から見ている間は、部屋を広く見せるために、戻るボタンだけにする。</summary>
-        public void ShowInside(bool isInside)
+        public void ShowInside(bool isShownInside)
         {
-            card.EnableInClassList(UiParts.HiddenClass, isInside);
+            isInside = isShownInside;
             actions.EnableInClassList(UiParts.HiddenClass, isInside);
             leave.EnableInClassList(UiParts.HiddenClass, !isInside);
+            ShowCards();
         }
 
         /// <param name="insets">切り欠きやホームバーを避ける余白。x は左、y は下、z は右、w は上。</param>
         /// <param name="isLandscape">横向きか。</param>
         public void Arrange(Vector4 insets, bool isLandscape) => UiParts.Arrange(root, insets, isLandscape);
 
-        /// <summary>画面全体を覆い、答えるまでほかの操作をさせない。</summary>
-        private VisualElement CreateConfirmation(VisualElement parent)
+        private void ShowCards()
         {
-            var cover = UiParts.Add(parent, new VisualElement(), "confirm", UiParts.HiddenClass);
-            var dialog = UiParts.Add(cover, new VisualElement(), "confirm-dialog");
-            UiParts.Add(dialog, new Label("最初の状態に戻しますか？"), "confirm-title");
-            UiParts.Add(dialog, new Label("動かした家具、変えた色、\n置いた小物が、すべて元に戻ります。"), "confirm-text");
-            var answers = UiParts.Add(dialog, new VisualElement(), "decor-actions");
-            UiParts.AddButton(answers, "やめる", () => ShowConfirmation(false));
-            UiParts.AddButton(answers, "戻す", Confirm).AddToClassList("confirm-reset");
-            return cover;
-        }
-
-        private void ShowConfirmation(bool isShown) => confirmation.EnableInClassList(UiParts.HiddenClass, !isShown);
-
-        private void Confirm()
-        {
-            ShowConfirmation(false);
-            ResetRequested?.Invoke();
+            card.EnableInClassList(UiParts.HiddenClass, isInside || hasRequest);
+            WishArea.EnableInClassList(UiParts.HiddenClass, isInside || !hasRequest);
         }
     }
 }
