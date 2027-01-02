@@ -75,6 +75,19 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
+        public void 必ず要る種類は_部屋に無いとかなわない()
+        {
+            var kinds = new[] { Kind("bed"), Kind("sofa"), Kind("rug") };
+            var condition = new PaletteCondition(kinds, 1, Kind("rug"));
+            var twoBlue = Paint(Paint(Room, "bed", "blue"), "sofa", "blue");
+            var withRug = RequestSamples.WithAccessories(twoBlue, RequestSamples.NearCenter, "rug");
+
+            Assert.That(condition.IsMet(twoBlue), Is.False);
+            Assert.That(condition.IsMet(withRug), Is.False, "ラグはまだベージュ");
+            Assert.That(condition.IsMet(Paint(withRug, "rug", "blue")), Is.True);
+        }
+
+        [Test]
         public void 塗っていない家具は_雰囲気の色で確かめる()
         {
             var style = new RoomStyle("sea", "海", new Theme("sea", "海の部屋"), new[] { "bed", "sofa", "chair" }.ToDictionary(id => id, id => Blue));

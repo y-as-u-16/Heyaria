@@ -50,6 +50,30 @@ namespace Heyaria.Rules.Tests
             Assert.That(request.GrantedIn(Unpainted(FindGrantingAll(request)).WithStyle(style)), Has.No.Member(wish), "置き方をそろえたとき");
         }
 
+        [TestCaseSource(nameof(ColorWishes))]
+        public void 色を替えられるものすべてに目印が付く(KeyValuePair<string, string> wished)
+        {
+            var request = Load(wished.Key);
+            var unpainted = Unpainted(FindGrantingAll(request));
+            var painted = Painted(request, unpainted);
+            var wish = request.Wishes.Single(candidate => candidate.Id == wished.Value);
+            // 1 つだけ塗り残して希望が外れるものが、替えなければならないもの
+            var left = unpainted.Placements.Where(item => item.Color != null && !wish.IsGranted(painted.Paint(item.Id, item.Color.Id))).ToList();
+
+            Assert.That(wish.MarksIn(unpainted).Cells, Is.SupersetOf(left.SelectMany(item => item.Footprint.Cells())));
+            if (wished.Key == "aoi") Assert.That(left.Select(item => item.Furniture.Id), Is.SupersetOf(new[] { "bed", "sofa", "rug" }));
+        }
+
+        [Test]
+        public void アオイさんの色の希望はラグを敷くまでかなわない()
+        {
+            var request = Load("aoi");
+            var all = Painted(request, FindGrantingAll(request));
+            var withoutRug = new RoomLayout(all.Room, all.Placements.Where(item => item.Furniture.Id != "rug"));
+
+            Assert.That(request.GrantedIn(withoutRug).Select(wish => wish.Id), Has.No.Member("one-cloth"));
+        }
+
         [TestCase("haru", "mustard")]
         [TestCase("sota", "charcoal")]
         [TestCase("mio", "sage")]

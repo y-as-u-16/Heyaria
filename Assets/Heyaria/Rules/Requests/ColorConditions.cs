@@ -47,23 +47,27 @@ namespace Heyaria.Rules
         }
     }
 
-    /// <summary>決めた種類の家具に使っている色が、決めた数までか。</summary>
+    /// <summary>決めた種類の家具に使っている色が、決めた数までか。必ず要る種類を決めると、それが部屋に無い間は満たさない。</summary>
     public sealed class PaletteCondition : Condition
     {
         private readonly IReadOnlyList<Furniture> furniture;
         private readonly int atMost;
+        private readonly Furniture needed;
 
         /// <param name="furniture">色を数える種類。部屋に無い種類は数えない。</param>
         /// <param name="atMost">使ってよい色の数。</param>
-        public PaletteCondition(IEnumerable<Furniture> furniture, int atMost)
+        /// <param name="needed">必ず要る種類。無ければ null。</param>
+        public PaletteCondition(IEnumerable<Furniture> furniture, int atMost, Furniture needed = null)
         {
             this.furniture = furniture.ToList();
             this.atMost = atMost;
+            this.needed = needed;
         }
 
         public override bool IsMet(RoomLayout layout)
         {
-            return ItemsOf(layout, furniture).Where(item => item.Color != null).Select(item => item.Color.Id).Distinct().Count() <= atMost;
+            var hasNeeded = needed == null || ItemsOf(layout, new[] { needed }).Any();
+            return hasNeeded && ItemsOf(layout, furniture).Where(item => item.Color != null).Select(item => item.Color.Id).Distinct().Count() <= atMost;
         }
 
         public override HintMarks MarksIn(RoomLayout layout) => FloorUnder(ItemsOf(layout, furniture));

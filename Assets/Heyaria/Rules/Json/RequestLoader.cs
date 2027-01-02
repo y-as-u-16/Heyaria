@@ -166,8 +166,8 @@ namespace Heyaria.Rules
                         item.RejectUnknown("kind", "furniture");
                         return new MatchingCondition(ReadColorful(item, 2));
                     case "palette":
-                        item.RejectUnknown("kind", "furniture", "atMost");
-                        return new PaletteCondition(ReadColorful(item, 1), AtLeast(item, "atMost", 1));
+                        item.RejectUnknown("kind", "furniture", "atMost", "needs");
+                        return ReadPalette(item);
                     default:
                         throw item.Error("kind", "near、far、sees、hidden、open、faces、colored、matching、palette のどれかにしてください");
                 }
@@ -199,6 +199,17 @@ namespace Heyaria.Rules
                 if (ids.Distinct().Count() != ids.Count || ids.Count < fewest) throw item.Error("furniture", $"ちがう家具を {fewest} 種類以上書いてください");
 
                 return ids.Select(id => catalog.TryGet(id, out var furniture) && furniture.Colors.Count > 0 ? furniture : throw item.Error("furniture", $"色を選べる家具ではありません（今の値: {id}）")).ToList();
+            }
+
+            private PaletteCondition ReadPalette(JsonObjectReader item)
+            {
+                var kinds = ReadColorful(item, 1);
+                var atMost = AtLeast(item, "atMost", 1);
+                if (!item.Has("needs")) return new PaletteCondition(kinds, atMost);
+
+                var id = item.Text("needs");
+                var needed = kinds.FirstOrDefault(kind => kind.Id == id) ?? throw item.Error("needs", $"furniture に並べた家具から選んでください（今の値: {id}）");
+                return new PaletteCondition(kinds, atMost, needed);
             }
 
             private static int ReadCount(JsonObjectReader item) => item.Has("count") ? AtLeast(item, "count", 1) : 1;

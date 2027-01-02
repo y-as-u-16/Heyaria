@@ -154,6 +154,7 @@ namespace Heyaria.Rules.Tests
         [TestCase("{ \"kind\": \"matching\", \"furniture\": [\"sofa\", \"washer\"] }", "washer")]
         [TestCase("{ \"kind\": \"matching\", \"furniture\": [\"sofa\", \"piano\"] }", "piano")]
         [TestCase("{ \"kind\": \"palette\", \"furniture\": [\"sofa\"], \"atMost\": 0 }", "atMost")]
+        [TestCase("{ \"kind\": \"palette\", \"furniture\": [\"sofa\"], \"atMost\": 1, \"needs\": \"rug\" }", "needs")]
         public void 色の条件の書き間違いは場所が分かる(string condition, string expected)
         {
             var error = Assert.Throws<RoomDataException>(() => LoadWithCondition(condition));
