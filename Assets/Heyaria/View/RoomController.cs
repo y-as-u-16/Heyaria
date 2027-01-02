@@ -11,6 +11,9 @@ namespace Heyaria.View
     /// </summary>
     public sealed class RoomController : IGestureTarget
     {
+        /// <summary>足した小物が見えるかを、どの高さで確かめるか。</summary>
+        private const float SightHeightRatio = 0.6f;
+
         // 触れている家具が無いか、触れている間に別の指でボタンを押されたら null
         private FurnitureDrag drag;
         private RoomLayout layoutAtPress;
@@ -52,6 +55,9 @@ namespace Heyaria.View
         /// <summary>戻した操作をやり直せるか。動かしている途中は、やり直すと動かした分が消えるのでできない。</summary>
         public bool CanRedo => history.CanRedo && DraggedId == null;
 
+        /// <summary>画面に出している家具の形。見えている家具をつかむために使う。</summary>
+        public FurnitureSolids Solids { get; set; } = FurnitureSolids.Boxes;
+
         /// <summary>動かしている家具の配置 ID。動かしていなければ null。</summary>
         public string DraggedId { get; private set; }
 
@@ -67,7 +73,7 @@ namespace Heyaria.View
 
         public bool Press(Vector2 position)
         {
-            var item = FurnitureShape.FindHit(Layout.Placements, Camera.RayAt(position), out var point);
+            var item = new FurnitureStack(Layout, Solids).FindHit(Camera.RayAt(position), out var point);
             layoutAtPress = Layout;
             problemsAtPress = Problems;
             drag = item == null ? null : new FurnitureDrag(item, point, Layout.Room.Map);
@@ -157,13 +163,13 @@ namespace Heyaria.View
             Deselect();
         }
 
-        /// <summary>見ている場所の近くに小物を足す。</summary>
+        /// <summary>見ている場所の近くの、ほかの家具に隠れない所に小物を足す。</summary>
         /// <param name="accessory">足す小物。</param>
         /// <param name="limit">部屋に置ける数。</param>
         public AddOutcome AddAccessory(Furniture accessory, int limit)
         {
             LetGo();
-            var result = AccessoryRules.Add(Layout, accessory, BoardSpace.ToCell(Camera.Pivot), limit);
+            var result = AccessoryRules.Add(Layout, accessory, BoardSpace.ToCell(Camera.Pivot), limit, IsInSight);
             if (result.Outcome != AddOutcome.Added)
             {
                 AddRefused?.Invoke();
@@ -219,6 +225,18 @@ namespace Heyaria.View
 
             LetGo();
             Restore(history.Redone());
+        }
+
+        private bool IsInSight(RoomLayout layout, string placementId)
+        {
+            var item = layout.Get(placementId);
+            var height = Solids.HeightOf(item.Furniture);
+            var middle = BoardSpace.CenterOf(item.Footprint) + Vector3.up * (height * SightHeightRatio);
+            if (!Camera.Shows(middle)) return false;
+
+            // ランプの柱のように細い物は、線が真ん中を外れて後ろの家具に当たっても、隠れてはいない
+            var hit = new FurnitureStack(layout, Solids).FindHit(new Ray(Camera.Position, middle - Camera.Position), out var point);
+            return hit == null || hit.Id == placementId || Vector3.Distance(Camera.Position, point) > Vector3.Distance(Camera.Position, middle);
         }
 
         private static Bounds BoundsOf(Room room) => BoardSpace.BoundsOf(new CellRect(new GridPoint(0, 0), room.Map.Width, room.Map.Depth), 0f);

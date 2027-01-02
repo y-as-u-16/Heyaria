@@ -173,7 +173,7 @@ namespace Heyaria.View.Tests
             var shadow = root.GetComponentsInChildren<Transform>().First(part => part.name == "Shadow");
 
             view.ShowProblem(true);
-            for (var i = 0; i < 120; i++) view.Follow(item, true, 1f / 60f);
+            for (var i = 0; i < 120; i++) view.Follow(item, 0f, true, 1f / 60f);
 
             Assert.That(HexOf(body.sharedMaterials), Is.All.EqualTo(ColorUtility.ToHtmlStringRGB(BlockColors.Problem)));
             Assert.That(body.bounds.min.y, Is.GreaterThan(0.3f));
@@ -362,7 +362,7 @@ namespace Heyaria.View.Tests
         private FurnitureView CreateView(PlacedFurniture item, out Transform root)
         {
             root = CreateRoot();
-            return new FurnitureView(item, Color.gray, CreateBuilder(models), root);
+            return new FurnitureView(item, Color.gray, 0f, CreateBuilder(models), root);
         }
 
         private Transform CreateRoot()

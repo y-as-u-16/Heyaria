@@ -49,19 +49,28 @@ namespace Heyaria.Rules
         /// <param name="accessory">足す小物。</param>
         /// <param name="near">足したい場所。</param>
         /// <param name="limit">部屋に置ける数。お礼でもらう家具は、もらった数。</param>
+        /// <param name="isVisible">足したあとの配置で、その配置 ID の小物が見えるか。見える場所を先に選ぶ。省くと、どこでも見えることにする。</param>
         /// <inheritdoc cref="Add(RoomLayout, Furniture, GridPoint)"/>
-        public static AccessoryAddition Add(RoomLayout layout, Furniture accessory, GridPoint near, int limit)
+        public static AccessoryAddition Add(RoomLayout layout, Furniture accessory, GridPoint near, int limit, Func<RoomLayout, string, bool> isVisible = null)
         {
             RequireAccessory(accessory);
             if (CountOf(layout, accessory) >= limit) return new AccessoryAddition(AddOutcome.LimitReached, layout);
 
             var id = UnusedId(layout, accessory);
-            var added = Candidates(layout.Room.Map, id, accessory, near)
-                .Select(layout.Add)
-                .FirstOrDefault(candidate => !PlacementRules.HasOverlap(candidate, id) && !PlacementRules.FindBlockers(candidate, id).Contains(id));
-            return added == null
+            var candidates = Candidates(layout.Room.Map, id, accessory, near).Select(layout.Add).Where(candidate => !PlacementRules.HasOverlap(candidate, id));
+            RoomLayout hidden = null;
+            foreach (var candidate in candidates)
+            {
+                if (PlacementRules.FindBlockers(candidate, id).Contains(id)) continue;
+                if (isVisible == null || isVisible(candidate, id)) return new AccessoryAddition(AddOutcome.Added, candidate, id);
+
+                hidden ??= candidate;
+            }
+
+            // 隠れる場所しか無くても、足せないよりはよい
+            return hidden == null
                 ? new AccessoryAddition(AddOutcome.NoSpace, layout)
-                : new AccessoryAddition(AddOutcome.Added, added, id);
+                : new AccessoryAddition(AddOutcome.Added, hidden, id);
         }
 
         /// <exception cref="ArgumentException">その ID の小物を置いていない。</exception>

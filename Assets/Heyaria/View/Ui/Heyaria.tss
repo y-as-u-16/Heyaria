@@ -44,16 +44,52 @@
     flex-shrink: 1;
 }
 
-/* 部屋をなるべく隠さないように、右の端に寄せる */
+/* 部屋をなるべく隠さないように、ボタンは右の端に寄せ、残りに赤い所の理由を出す */
+.decor-foot {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-self: stretch;
+    align-items: center;
+    justify-content: flex-end;
+    margin: 4px 7px 0 10px;
+}
+
+.landscape .decor-foot {
+    align-self: auto;
+    margin: 0 11px 0 0;
+}
+
 .decor-steps {
     flex-direction: row;
     flex-shrink: 0;
-    align-self: flex-end;
-    margin: 4px 7px 0 0;
 }
 
-.landscape .decor-steps {
-    margin: 0 11px 0 0;
+.decor-trouble {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 48px;
+    margin: 0 4px 0 0;
+    padding: 7px 12px;
+    border-radius: 14px;
+    font-size: 12px;
+    -unity-text-align: middle-left;
+    white-space: normal;
+    color: rgb(125, 54, 36);
+    background-color: rgb(248, 228, 220);
+}
+
+.decor-trouble:active {
+    background-color: rgb(240, 208, 196);
+}
+
+.decor-trouble.away {
+    display: none;
+}
+
+.landscape .decor-trouble {
+    position: absolute;
+    bottom: 24px;
+    margin: 0;
 }
 
 .decor-step {

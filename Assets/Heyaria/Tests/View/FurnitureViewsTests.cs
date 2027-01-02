@@ -50,6 +50,41 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 足した小物はしばらく足元が光り自分で消える()
+        {
+            controller.AddAccessory(Plant, Plant.Limit);
+            for (var i = 0; i < 60; i++) views.Follow(controller, Frame);
+            Assert.That(GlowOf("plant-1"), Is.GreaterThan(0.9f), "1 秒たっても、どれを足したか分かる");
+
+            for (var i = 0; i < 60; i++) views.Follow(controller, Frame);
+            Assert.That(GlowOf("plant-1"), Is.LessThan(0.9f));
+        }
+
+        [Test]
+        public void 足した小物を選んでいる間は光り続ける()
+        {
+            controller.AddAccessory(Plant, Plant.Limit);
+            controller.Select("plant-1");
+
+            for (var i = 0; i < 180; i++) views.Follow(controller, Frame);
+
+            Assert.That(GlowOf("plant-1"), Is.GreaterThan(0.9f));
+        }
+
+        [Test]
+        public void 重なった家具は上に浮き離すと床に戻る()
+        {
+            controller = new RoomController(Layout(Place("a", Sofa, 2, 2), Place("b", Box, 3, 2)), Portrait);
+            for (var i = 0; i < 120; i++) views.Follow(controller, Frame);
+            Assert.That(root.Find("a").position.y, Is.EqualTo(0f).Within(0.01f));
+            Assert.That(root.Find("b").position.y, Is.EqualTo(FurnitureShape.HeightOf(Sofa)).Within(0.01f));
+
+            controller = new RoomController(controller.Layout.Move("b", new GridPoint(3, 4)), Portrait);
+            for (var i = 0; i < 120; i++) views.Follow(controller, Frame);
+            Assert.That(root.Find("b").position.y, Is.EqualTo(0f).Within(0.01f));
+        }
+
+        [Test]
         public void 選んだ小物をしまうと消えて同じ名前でまた足せる()
         {
             controller.AddAccessory(Plant, Plant.Limit);
@@ -90,6 +125,7 @@ namespace Heyaria.View.Tests
             views.Pose(controller.Layout);
             Assert.That(GlowOf("a"), Is.LessThan(0.9f));
             Assert.That(ColorOf("a"), Is.Not.EqualTo(red));
+            Assert.That(root.Find("b").position.y, Is.Zero, "つかむために浮かせた分は、写さない");
 
             views.Follow(controller, Frame);
             Assert.That(GlowOf("a"), Is.GreaterThan(0.9f));
@@ -105,6 +141,7 @@ namespace Heyaria.View.Tests
             views.Pose(controller.Layout);
 
             Assert.That(root.Find("plant-1").position.y, Is.EqualTo(0f).Within(0.001f));
+            Assert.That(GlowOf("plant-1"), Is.LessThan(0.9f), "足した合図の光は写さない");
         }
 
         [Test]

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Heyaria.Rules;
 using NUnit.Framework;
 using UnityEngine;
@@ -78,7 +79,7 @@ namespace Heyaria.View.Tests
         [Test]
         public void 回せない場所でタップすると配置を変えずに知らせる()
         {
-            var layout = Layout(new[] { "#######", "#.....#", "#######" }, new GridPoint(5, 1), Place("a", Sofa, 2, 1));
+            var layout = Layout(new[] { "#######", "#.....#", "#.....#", "#######" }, new GridPoint(5, 1), Place("a", Rug, 2, 1));
             Start(layout);
             var refused = new List<string>();
             controller.TurnRefused += refused.Add;
@@ -87,6 +88,46 @@ namespace Heyaria.View.Tests
 
             Assert.That(controller.Layout, Is.SameAs(layout));
             Assert.That(refused, Is.EqualTo(new[] { "a" }));
+        }
+
+        [Test]
+        public void 横向きにする広さが無ければ反対を向く()
+        {
+            Start(Layout(new[] { "#######", "#.....#", "#######" }, new GridPoint(5, 1), Place("a", Sofa, 2, 1)));
+
+            TapTwice("a");
+
+            Assert.That(controller.Layout.Get("a").Rotation, Is.EqualTo(Rotation.Deg180));
+            Assert.That(PositionOf("a"), Is.EqualTo(new GridPoint(2, 1)));
+        }
+
+        [Test]
+        public void 重なって隠れた小さい家具をつかんで取り出せる()
+        {
+            Start(Layout(Place("sofa", Sofa, 2, 2), Place("box", Box, 3, 2)));
+
+            Drag("box", 0, 2);
+
+            Assert.That(PositionOf("box").Y, Is.GreaterThan(2));
+            Assert.That(PositionOf("sofa"), Is.EqualTo(new GridPoint(2, 2)));
+            Assert.That(controller.Problems.IsEmpty, Is.True);
+        }
+
+        [Test]
+        public void 家具の形を渡すと見えている家具を選ぶ()
+        {
+            SampleRoom.Catalog.TryGet("sofa", out var sofa);
+            Start(Layout(Place("sofa", sofa, 1, 4, Rotation.Deg180), Place("back", Box, 3, 3)));
+            var real = new FurnitureSolids(SampleRoom.Looks[0].Furniture);
+            var point = Enumerable.Range(0, 30)
+                .Select(step => ToScreen(controller.Camera, BoardSpace.CenterOf(new CellRect(new GridPoint(3, 3), 1, 1)) + new Vector3(0f, step * 0.05f, -0.5f), Portrait))
+                .First(each => HitWith(FurnitureSolids.Boxes, each) == "sofa" && HitWith(real, each) == "back");
+
+            controller.Solids = real;
+            controller.Press(point);
+            controller.Tap();
+
+            Assert.That(controller.SelectedId, Is.EqualTo("back"), "箱とみなすと手前のソファに当たる所でも、背もたれの上から見えている箱を選ぶ");
         }
 
         [Test]
@@ -258,6 +299,8 @@ namespace Heyaria.View.Tests
             Read(new Finger(1, ScreenPointOf(id)));
             Read(new Finger(1, ScreenPointOf(id), FingerPhase.Lifted));
         }
+
+        private string HitWith(FurnitureSolids solids, Vector2 point) => new FurnitureStack(controller.Layout, solids).FindHit(controller.Camera.RayAt(point), out _)?.Id;
 
         private void TapTwice(string id)
         {

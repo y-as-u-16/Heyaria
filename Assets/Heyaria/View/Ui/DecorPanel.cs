@@ -14,6 +14,9 @@ namespace Heyaria.View
         /// <summary>横向きのときに、部屋を避ける幅。パネルの幅と余白の合計。</summary>
         public const float LandscapeWidth = 220f;
 
+        // 横向きで、左の希望の一覧と右のパネルの間に、理由を収める余白
+        private const float TroubleSideSpace = LandscapeWidth + 6f;
+
         // 横向きの 2 列で、どの機種でも収まるか、端が切れて続きがあると分かる数
         private const int MaxInTwoColumns = 6;
 
@@ -22,6 +25,8 @@ namespace Heyaria.View
 
         private readonly VisualElement root;
         private readonly VisualElement panel;
+        private readonly VisualElement foot;
+        private readonly Label trouble;
         private readonly StepButtons steps;
         private readonly PageScroll tray;
         private readonly VisualElement row;
@@ -35,6 +40,7 @@ namespace Heyaria.View
         private readonly Dictionary<string, VisualElement> swatchById = new Dictionary<string, VisualElement>();
         private IVisualElementScheduledItem hidingMessage;
         private Furniture shownFurniture;
+        private RoomTrouble shownTrouble;
 
         /// <param name="parent">画面いっぱいの部品。</param>
         /// <param name="accessories">小物の一覧。</param>
@@ -44,7 +50,10 @@ namespace Heyaria.View
             this.limitOf = limitOf;
             root = Add(parent, new VisualElement { pickingMode = PickingMode.Ignore }, "decor");
             message = Add(root, new Label { pickingMode = PickingMode.Ignore }, "decor-message", HiddenClass);
-            steps = Add(root, new StepButtons(), "decor-steps");
+            foot = Add(root, new VisualElement { pickingMode = PickingMode.Ignore }, "decor-foot");
+            trouble = Add(foot, new Label(), "decor-trouble", HiddenClass);
+            trouble.AddManipulator(new Clickable(() => TroublePressed?.Invoke()));
+            steps = Add(foot, new StepButtons(), "decor-steps");
             steps.UndoRequested += () => UndoRequested?.Invoke();
             steps.RedoRequested += () => RedoRequested?.Invoke();
             panel = Add(root, new VisualElement(), "decor-panel");
@@ -77,6 +86,9 @@ namespace Heyaria.View
 
         public event Action RedoRequested;
 
+        /// <summary>引き渡せない理由を押した。</summary>
+        public event Action TroublePressed;
+
         public void Show(RoomLayout layout, string selectedId)
         {
             foreach (var card in cards) card.Show(AccessoryRules.CountOf(layout, card.Accessory), limitOf(card.Accessory));
@@ -88,16 +100,33 @@ namespace Heyaria.View
 
         public void AllowSteps(bool canUndo, bool canRedo) => steps.Allow(canUndo, canRedo);
 
+        /// <summary>赤くなっている理由を出したままにする。直ったら消す。</summary>
+        /// <param name="current">先に直すとよい所。無ければ null。</param>
+        public void ShowTrouble(RoomTrouble current)
+        {
+            if (shownTrouble == current) return;
+
+            shownTrouble = current;
+            trouble.EnableInClassList(HiddenClass, current == null);
+            if (current != null) trouble.text = Prose(current.Text);
+        }
+
         /// <summary>パネルとボタンを隠すか出す。知らせは、隠している間も出る。</summary>
         public void SetShown(bool isShown)
         {
             panel.EnableInClassList(HiddenClass, !isShown);
-            steps.EnableInClassList(HiddenClass, !isShown);
+            foot.EnableInClassList(HiddenClass, !isShown);
+            trouble.EnableInClassList("away", !isShown);
         }
 
         /// <summary>上にシートを重ねたか。横向きではシートの上からボタンがはみ出すので、重ねている間は見えなくする。</summary>
         // visible で見せると、住む人の場面で親が隠しても残ってしまう
-        public void SetCovered(bool isCovered) => steps.style.visibility = isCovered ? Visibility.Hidden : new StyleEnum<Visibility>(StyleKeyword.Null);
+        public void SetCovered(bool isCovered)
+        {
+            var visibility = isCovered ? Visibility.Hidden : new StyleEnum<Visibility>(StyleKeyword.Null);
+            foot.style.visibility = visibility;
+            trouble.style.visibility = visibility;
+        }
 
         public void ShowMessage(string text)
         {
@@ -113,6 +142,10 @@ namespace Heyaria.View
         public void Arrange(Vector4 insets, bool isLandscape)
         {
             UiParts.Arrange(root, insets, isLandscape);
+            // 横向きのボタンの横は部屋の真ん中に重なるので、部屋の下に出す。先頭に入れて、知らせを上に重ねる
+            (isLandscape ? root : foot).Insert(0, trouble);
+            trouble.style.left = isLandscape ? insets.x + TroubleSideSpace : new StyleLength(StyleKeyword.Null);
+            trouble.style.right = isLandscape ? insets.z + TroubleSideSpace : new StyleLength(StyleKeyword.Null);
             tray.mode = isLandscape ? ScrollViewMode.Vertical : ScrollViewMode.Horizontal;
             tray.ToTop();
         }

@@ -66,11 +66,12 @@ namespace Heyaria.View
             if (IsReady) BecameReady?.Invoke();
         }
 
-        /// <summary>まだ引き渡せない理由。</summary>
-        public string WhatIsLeft(RoomLayout layout)
+        /// <summary>まだ引き渡せない理由。重なりは見てすぐ分かるので先に、通り道は、必ずの希望がそろってから伝える。</summary>
+        /// <param name="trouble">先に直すとよい所。無ければ null。</param>
+        public string WhatIsLeft(RoomTrouble trouble)
         {
-            var left = request.Wishes.FirstOrDefault(wish => wish.IsRequired && !wish.IsGranted(layout));
-            return left == null ? "赤くなっている所を直すと、引き渡せます" : $"「{request.TextOf(left)}」がかなうと、引き渡せます";
+            var left = request.Wishes.FirstOrDefault(wish => wish.IsRequired && !granted.Contains(wish));
+            return left == null || (trouble != null && trouble.IsOverlap) ? trouble?.Text : $"「{request.TextOf(left)}」がかなうと、引き渡せます";
         }
 
         /// <summary>床の目印を隠すか出す。</summary>

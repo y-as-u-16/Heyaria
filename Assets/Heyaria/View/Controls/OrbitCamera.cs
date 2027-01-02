@@ -97,6 +97,13 @@ namespace Heyaria.View
             return isHit;
         }
 
+        /// <summary>その点が、部屋を見せる範囲の中に映るか。手前の物に隠れているかは調べない。</summary>
+        public bool Shows(Vector3 point)
+        {
+            var local = Quaternion.Inverse(Rotation) * (point - Position);
+            return local.z > 0f && PhotoFraming.SlopesOf(area, screen, FieldOfView).Contains(new Vector2(local.x, local.y) / local.z);
+        }
+
         /// <summary>始めの向きで、部屋の 8 つの角がすべて見せる範囲に入る距離。小さい部屋でも <see cref="MinDistance"/> より近づかない。</summary>
         private float FitDistance(Rect slopes)
         {

@@ -13,18 +13,27 @@ namespace Heyaria.View
         private const float ShakeDegrees = 7f;
         private const float ShakeCount = 3f;
         private const float DropHeight = 2f;
+        private const float NoticeSeconds = 1.6f;
 
         private readonly Transform root;
         private readonly FurnitureBody body;
         private FurnitureColor shownColor;
         private Quaternion facing;
         private float shakeLeft;
+        private bool isSelected;
+        private bool isGlowing;
+        private float noticeLeft;
 
-        public FurnitureView(PlacedFurniture item, Color boxColor, FurnitureBuilder builder, Transform parent)
+        /// <param name="item">今の配置。</param>
+        /// <param name="boxColor">見た目も色も無い家具を、箱で描くときの色。</param>
+        /// <param name="baseHeight">家具の底の高さ。</param>
+        /// <param name="builder">見た目を作る所。</param>
+        /// <param name="parent">部屋。</param>
+        public FurnitureView(PlacedFurniture item, Color boxColor, float baseHeight, FurnitureBuilder builder, Transform parent)
         {
             root = new GameObject(item.Id).transform;
             root.SetParent(parent, false);
-            root.localPosition = BoardSpace.CenterOf(item.Footprint);
+            root.localPosition = BoardSpace.CenterOf(item.Footprint) + Vector3.up * baseHeight;
             facing = BoardSpace.ToWorld(item.Rotation);
             root.localRotation = facing;
             body = builder.Build(item.Furniture, boxColor, root);
@@ -33,27 +42,50 @@ namespace Heyaria.View
 
         public void ShowProblem(bool hasProblem) => body.ShowProblem(hasProblem);
 
-        public void ShowSelected(bool isSelected) => body.ShowSelected(isSelected);
+        public void ShowSelected(bool isShown)
+        {
+            isSelected = isShown;
+            Glow();
+        }
 
-        /// <summary>足した小物を、上から降りてくるように見せる。</summary>
-        public void DropIn() => root.localPosition += Vector3.up * DropHeight;
+        /// <summary>足した小物を、上から降りてくるように見せ、どれを足したか分かるように、しばらく足元を光らせる。</summary>
+        public void DropIn()
+        {
+            root.localPosition += Vector3.up * DropHeight;
+            noticeLeft = NoticeSeconds;
+        }
 
         /// <summary>回せなかったことを、小さく首を振って知らせる。</summary>
         public void Shake() => shakeLeft = ShakeSeconds;
 
-        public void Follow(PlacedFurniture item, bool isLifted, float deltaTime)
+        /// <param name="item">今の配置。</param>
+        /// <param name="baseHeight">家具の底の高さ。</param>
+        /// <param name="isLifted">動かしている途中か。</param>
+        /// <param name="deltaTime">前のフレームからの秒数。</param>
+        public void Follow(PlacedFurniture item, float baseHeight, bool isLifted, float deltaTime)
         {
             ShowColor(item.Color);
             var follow = 1f - Mathf.Exp(-FollowSpeed * deltaTime);
-            var wanted = BoardSpace.CenterOf(item.Footprint) + Vector3.up * (isLifted ? LiftHeight : 0f);
+            var wanted = BoardSpace.CenterOf(item.Footprint) + Vector3.up * (baseHeight + (isLifted ? LiftHeight : 0f));
             root.localPosition = Vector3.Lerp(root.localPosition, wanted, follow);
-            body.KeepShadowOnFloor(root.localPosition.y);
+            body.KeepShadowOnFloor(root.localPosition.y - baseHeight);
+            noticeLeft = Mathf.Max(0f, noticeLeft - deltaTime);
+            Glow();
             facing = Quaternion.Slerp(facing, BoardSpace.ToWorld(item.Rotation), follow);
             shakeLeft = Mathf.Max(0f, shakeLeft - deltaTime);
             root.localRotation = facing * Quaternion.Euler(0f, ShakeAngle(), 0f);
         }
 
         public void Dispose() => SceneObjects.Destroy(root.gameObject);
+
+        private void Glow()
+        {
+            var isWanted = isSelected || noticeLeft > 0f;
+            if (isGlowing == isWanted) return;
+
+            isGlowing = isWanted;
+            body.ShowSelected(isGlowing);
+        }
 
         private void ShowColor(FurnitureColor color)
         {

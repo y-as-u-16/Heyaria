@@ -69,6 +69,25 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
+        public void 見える場所があればそこを先に選ぶ()
+        {
+            var layout = Layout(Walled(5, 5));
+
+            var result = AccessoryRules.Add(layout, Plant, new GridPoint(3, 3), 3, (added, id) => added.Get(id).Position.X == 5);
+
+            Assert.That(result.Layout.Get(result.PlacementId).Position, Is.EqualTo(new GridPoint(5, 3)));
+        }
+
+        [Test]
+        public void どこに置いても見えなければ近い場所に置く()
+        {
+            var result = AccessoryRules.Add(Layout(Walled(5, 5)), Plant, new GridPoint(3, 3), 3, (added, id) => false);
+
+            Assert.That(result.Outcome, Is.EqualTo(AddOutcome.Added));
+            Assert.That(result.Layout.Get(result.PlacementId).Position, Is.EqualTo(new GridPoint(3, 3)));
+        }
+
+        [Test]
         public void 通り道をふさぐ場所には置かない()
         {
             var room = FromMap(new GridPoint(1, 1), new GridPoint(5, 1), 1, "#######", "#.....#", "###.###", "#######");

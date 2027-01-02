@@ -377,7 +377,8 @@
     flex-shrink: 0;
     width: 18px;
     height: 18px;
-    margin-right: 8px;
+    /* かなうと 1.2 倍になる。送る枠の端で切れないように、左を空ける */
+    margin: 0 5px 0 3px;
     border-radius: 9px;
     border-width: 2px;
     border-color: rgb(184, 174, 162);

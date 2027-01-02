@@ -10,6 +10,9 @@ namespace Heyaria.Rules
         /// <summary>回して当たるとき、置ける場所を探す範囲（縦と横のずれの合計のマス数）。</summary>
         private const int MaxTurnShift = 4;
 
+        /// <summary>回すときに試す、90 度の回数。270 度は 90 度と同じ広さが要るので、試しても変わらない。</summary>
+        private const int MaxTurns = 2;
+
         /// <summary>家具 1 つの重なりと、部屋の通り道を調べる。</summary>
         /// <exception cref="ArgumentException">その ID の家具を置いていない。</exception>
         public static PlacementReport Inspect(RoomLayout layout, string placementId)
@@ -34,25 +37,66 @@ namespace Heyaria.Rules
             return FindBlockedGoals(layout).SelectMany(goal => FindBlockers(layout.Room, obstacles, goal)).Distinct().ToList().AsReadOnly();
         }
 
+        /// <summary>先に直すとよい所。無ければ null。</summary>
+        /// <param name="layout">調べる配置。</param>
+        /// <param name="lastMovedId">最後に動かした家具。原因の家具を選ぶときに優先する。</param>
+        public static RoomTrouble FindTrouble(RoomLayout layout, string lastMovedId = null)
+        {
+            return RoomTrouble.FindFirst(layout, InspectAll(layout), FindBlockers(layout, lastMovedId), lastMovedId);
+        }
+
+        /// <summary>入口から歩いて行けない行き先と、そこにつながる床。</summary>
+        public static IReadOnlyList<GridPoint> FindCutOffFloor(RoomLayout layout)
+        {
+            var obstacles = new HashSet<GridPoint>(FindObstacles(layout).SelectMany(item => item.Footprint.Cells()));
+            var found = new HashSet<GridPoint>();
+            var queue = new Queue<GridPoint>(FindBlockedGoals(layout).SelectMany(goal => goal.Cells));
+            while (queue.Count > 0)
+            {
+                var cell = queue.Dequeue();
+                if (!layout.Room.Map.IsFloorAt(cell) || obstacles.Contains(cell) || !found.Add(cell)) continue;
+
+                queue.Enqueue(cell.Offset(1, 0));
+                queue.Enqueue(cell.Offset(-1, 0));
+                queue.Enqueue(cell.Offset(0, 1));
+                queue.Enqueue(cell.Offset(0, -1));
+            }
+
+            return found.ToList().AsReadOnly();
+        }
+
+        /// <summary>重なっている家具を除いた配置。重なりが無ければ、元の配置をそのまま返す。</summary>
+        public static RoomLayout WithoutOverlapping(RoomLayout layout)
+        {
+            var kept = layout.Placements.Where(item => !FindOverlaps(layout, item).Any()).ToList();
+            return kept.Count == layout.Placements.Count ? layout : new RoomLayout(layout.Room, kept, layout.Style);
+        }
+
         /// <summary>
-        /// 90 度回す。そのままでは重なるときは、近くの置ける場所へずらす。
-        /// 置ける場所が無ければ false を返し、<paramref name="turned"/> は元の配置になる。
+        /// 90 度回す。そのままでは重なるときは、近くの置ける場所へずらす。それでも置けなければ、反対向きを試す。
+        /// どちらの向きでも置けなければ false を返し、<paramref name="turned"/> は元の配置になる。
         /// </summary>
         /// <exception cref="ArgumentException">その ID の家具を置いていない。</exception>
         public static bool TryTurnNearby(RoomLayout layout, string placementId, TurnDirection direction, out RoomLayout turned)
         {
-            var turnedInPlace = layout.Turn(placementId, direction);
-            var position = turnedInPlace.Get(placementId).Position;
-            foreach (var candidate in NearestFirst(position).Select(cell => turnedInPlace.Move(placementId, cell)))
+            // 敷くものは、反対を向けても見た目が変わらず、回ったことに気づけない
+            var turns = layout.Get(placementId).Furniture.IsFlat ? 1 : MaxTurns;
+            var wanted = layout;
+            for (var i = 0; i < turns; i++)
             {
-                if (HasOverlap(candidate, placementId)) continue;
-
-                turned = candidate;
-                return true;
+                wanted = wanted.Turn(placementId, direction);
+                if (TryPlaceNearby(wanted, placementId, out turned)) return true;
             }
 
             turned = layout;
             return false;
+        }
+
+        private static bool TryPlaceNearby(RoomLayout layout, string placementId, out RoomLayout placed)
+        {
+            var position = layout.Get(placementId).Position;
+            placed = NearestFirst(position).Select(cell => layout.Move(placementId, cell)).FirstOrDefault(candidate => !HasOverlap(candidate, placementId));
+            return placed != null;
         }
 
         internal static bool HasOverlap(RoomLayout layout, string placementId) => FindOverlaps(layout, layout.Get(placementId)).Any();
