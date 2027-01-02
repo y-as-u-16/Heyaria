@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Heyaria.Rules;
 using UnityEngine;
@@ -25,11 +26,11 @@ namespace Heyaria.View
             letter = new LetterPage(parent);
             album = new AlbumPage(parent, entry => session.LoadPhoto(entry, ThumbnailWidth));
             story = new StoryPage(parent);
-            home.RequestPicked += request => letter.Show(request, session.Peek(request) != null);
+            home.RequestPicked += request => letter.Show(request, PreviousOf(request), session.Peek(request) != null);
             home.FreePicked += () => Open(null);
             home.AlbumPicked += ShowAlbum;
             letter.Started += Open;
-            album.EntryPicked += entry => story.Show(entry, session.LoadPhoto(entry, PhotoWidth), false, "", GiftArrival.None);
+            album.EntryPicked += entry => ShowStory(entry, false, "", GiftArrival.None);
             story.RequestsRequested += () => ShowHome(true);
         }
 
@@ -41,7 +42,7 @@ namespace Heyaria.View
         /// <param name="arrival">届いたお礼と、開いた依頼。無ければ null。</param>
         public void ShowHome(bool canClose, string notice = "", GiftArrival arrival = null)
         {
-            home.Show(session.Requests.Select(StatusOf), session.Album.Count, session.HasFreeRoom, canClose, notice, arrival ?? GiftArrival.None);
+            home.Show(ListedRequests().Select(StatusOf), session.Album.Count, session.HasFreeRoom, canClose, notice, arrival ?? GiftArrival.None);
         }
 
         public void ShowAlbum() => album.Show(session.Album);
@@ -49,7 +50,7 @@ namespace Heyaria.View
         /// <summary>引き渡した直後のセリフと、届いたお礼を見せる。</summary>
         public void ShowHandedOver(AlbumEntry entry, bool isKept, GiftArrival arrival)
         {
-            story.Show(entry, session.LoadPhoto(entry, PhotoWidth), true, isKept ? "" : "写真か記録を、端末に残せませんでした。空き容量を確かめて、もう一度引き渡してみてください。", arrival);
+            ShowStory(entry, true, isKept ? "" : "写真か記録を、端末に残せませんでした。空き容量を確かめて、もう一度引き渡してみてください。", arrival);
         }
 
         /// <param name="insets">切り欠きやホームバーを避ける余白。x は左、y は下、z は右、w は上。</param>
@@ -61,6 +62,21 @@ namespace Heyaria.View
             album.Arrange(insets, isLandscape);
             story.Arrange(insets, isLandscape);
         }
+
+        private void ShowStory(AlbumEntry entry, bool isJustNow, string notice, GiftArrival arrival)
+        {
+            var earlier = session.EarlierOf(entry);
+            story.Show(entry, session.LoadPhoto(entry, PhotoWidth), earlier == null ? null : session.LoadPhoto(earlier, PhotoWidth), isJustNow, notice, arrival);
+        }
+
+        /// <summary>届いたつづきの手紙を先に並べる。まだ届いていない手紙があることは、知らせない。</summary>
+        private IEnumerable<ResidentRequest> ListedRequests()
+        {
+            return session.Requests.Where(request => request.Continues == null || session.WaitingFor(request).Count == 0)
+                .OrderByDescending(request => request.Continues != null && !session.HasHandedOver(request));
+        }
+
+        private ResidentRequest PreviousOf(ResidentRequest request) => session.Requests.FirstOrDefault(other => other.Id == request.Continues?.RequestId);
 
         private RequestStatus StatusOf(ResidentRequest request)
         {

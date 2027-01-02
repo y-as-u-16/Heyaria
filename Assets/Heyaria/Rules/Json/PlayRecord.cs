@@ -52,15 +52,16 @@ namespace Heyaria.Rules
     {
         private const int Version = 1;
 
-        private PlayRecord(string requestId, IEnumerable<AlbumEntry> album, IEnumerable<string> receivedFrom)
+        private PlayRecord(string requestId, IEnumerable<AlbumEntry> album, IEnumerable<string> receivedFrom, IEnumerable<string> letters)
         {
             RequestId = requestId;
             Album = album.ToList().AsReadOnly();
             ReceivedFrom = receivedFrom.Distinct().ToList().AsReadOnly();
+            Letters = letters.Distinct().ToList().AsReadOnly();
         }
 
         /// <summary>自由に飾っていて、まだ何も引き渡していない。</summary>
-        public static PlayRecord Empty { get; } = new PlayRecord(null, Enumerable.Empty<AlbumEntry>(), Enumerable.Empty<string>());
+        public static PlayRecord Empty { get; } = new PlayRecord(null, Enumerable.Empty<AlbumEntry>(), Enumerable.Empty<string>(), Enumerable.Empty<string>());
 
         /// <summary>飾っている依頼の ID。自由に飾っていれば null。</summary>
         public string RequestId { get; }
@@ -71,15 +72,20 @@ namespace Heyaria.Rules
         /// <summary>お礼が届いたことを、もう知らせた依頼の ID。使える家具は、これでなく <see cref="Album"/> から決める。</summary>
         public IReadOnlyList<string> ReceivedFrom { get; }
 
-        public PlayRecord Playing(string requestId) => new PlayRecord(requestId, Album, ReceivedFrom);
+        /// <summary>届いたことを、もう知らせたつづきの依頼の ID。</summary>
+        public IReadOnlyList<string> Letters { get; }
 
-        public PlayRecord Receive(IEnumerable<string> requestIds) => new PlayRecord(RequestId, Album, ReceivedFrom.Concat(requestIds));
+        public PlayRecord Playing(string requestId) => new PlayRecord(requestId, Album, ReceivedFrom, Letters);
+
+        public PlayRecord Receive(IEnumerable<string> requestIds) => new PlayRecord(RequestId, Album, ReceivedFrom.Concat(requestIds), Letters);
+
+        public PlayRecord ReadLetters(IEnumerable<string> requestIds) => new PlayRecord(RequestId, Album, ReceivedFrom, Letters.Concat(requestIds));
 
         /// <summary>引き渡しを足す。写真を残せたら、同じ日の同じ依頼の、写真を残せなかった記録は消す（やり直しで二重に並ばないようにする）。</summary>
         public PlayRecord Add(AlbumEntry entry)
         {
             var kept = Album.Where(old => entry.Photo == null || old.Photo != null || old.RequestId != entry.RequestId || old.Date != entry.Date);
-            return new PlayRecord(RequestId, kept.Append(entry), ReceivedFrom);
+            return new PlayRecord(RequestId, kept.Append(entry), ReceivedFrom, Letters);
         }
 
         public bool HasHandedOver(string requestId) => Album.Any(entry => entry.RequestId == requestId);
@@ -89,6 +95,7 @@ namespace Heyaria.Rules
             var root = new JObject { ["version"] = Version, ["album"] = new JArray(Album.Select(ToJson)) };
             if (RequestId != null) root["request"] = RequestId;
             if (ReceivedFrom.Count > 0) root["received"] = new JArray(ReceivedFrom);
+            if (Letters.Count > 0) root["letters"] = new JArray(Letters);
             return root.ToString(Formatting.None);
         }
 
@@ -99,7 +106,7 @@ namespace Heyaria.Rules
             var version = root.Integer("version");
             if (version != Version) throw root.Error("version", $"読めるのは版 {Version} だけです（今の値: {version}）");
 
-            return new PlayRecord(root.OptionalText("request"), root.Objects("album").Select(Read).ToList(), root.OptionalRows("received"));
+            return new PlayRecord(root.OptionalText("request"), root.Objects("album").Select(Read).ToList(), root.OptionalRows("received"), root.OptionalRows("letters"));
         }
 
         private static JObject ToJson(AlbumEntry entry)

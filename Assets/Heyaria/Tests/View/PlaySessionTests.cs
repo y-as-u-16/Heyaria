@@ -16,6 +16,9 @@ namespace Heyaria.View.Tests
         private static readonly ResidentRequest Mio = SampleRoom.Requests[2];
         private static readonly ResidentRequest Aoi = SampleRoom.Requests[3];
         private static readonly ResidentRequest Gen = SampleRoom.Requests[4];
+        private static readonly ResidentRequest MioAgain = SampleRoom.Requests[5];
+        private static readonly ResidentRequest SotaAgain = SampleRoom.Requests[6];
+        private static readonly ResidentRequest HaruAgain = SampleRoom.Requests[7];
 
         private string folder;
 
@@ -283,6 +286,176 @@ namespace Heyaria.View.Tests
             Assert.That(restarted.WaitingFor(Gen), Is.Not.Empty);
             Assert.That(AccessoryRules.CountOf(restarted.Peek(Aoi), Desk), Is.EqualTo(1));
         }
+
+        [Test]
+        public void つづきの依頼は引き渡した部屋から始まり前の部屋を飾り直しても変わらない()
+        {
+            var session = Start(out var layout);
+            var handed = HandOverAll(session, layout);
+            var redone = session.SwitchTo(Haru, handed, out _).Move("bed-1", new GridPoint(2, 3));
+            Assert.That(session.Peek(HaruAgain), Is.Null, "まだ手を付けていない");
+
+            var again = session.SwitchTo(HaruAgain, redone, out _);
+
+            Assert.That(PositionsIn(again), Is.EqualTo(PositionsIn(handed)));
+            Assert.That(PositionsIn(session.StartOfCurrent), Is.EqualTo(PositionsIn(handed)));
+            Assert.That(session.Peek(Haru).Get("bed-1").Position, Is.EqualTo(new GridPoint(2, 3)), "前の部屋はそのまま");
+        }
+
+        [Test]
+        public void つづきを始めたあとで前の部屋を引き渡し直しても始まりの配置は変わらない()
+        {
+            var session = Start(out var layout);
+            var handed = HandOverAll(session, layout);
+            session.SwitchTo(HaruAgain, handed, out _);
+
+            session.SwitchTo(Haru, session.StartOfCurrent, out _);
+            session.HandOver(Initial, Today, Jpg(), out _);
+
+            var restarted = Start(out var current);
+            restarted.SwitchTo(HaruAgain, current, out _);
+            Assert.That(PositionsIn(restarted.StartOfCurrent), Is.EqualTo(PositionsIn(handed)));
+        }
+
+        [Test]
+        public void 始める前に引き渡し直せば新しい部屋から始まる()
+        {
+            var session = Start(out var layout);
+            HandOverAll(session, layout);
+            var moved = SampleRoom.ReadyForHaru.WithStyle(SampleRoom.Styles[1]);
+            HandOver(session, Haru, moved);
+
+            Assert.That(session.SwitchTo(HaruAgain, moved, out _).Style.Id, Is.EqualTo(SampleRoom.Styles[1].Id));
+        }
+
+        [Test]
+        public void つづきを引き渡しても前の部屋と写真と記録が残る()
+        {
+            var session = Start(out var layout);
+            var handed = HandOverAll(session, layout);
+            session.Keep(handed);
+            var before = session.Album.Single(entry => entry.RequestId == Haru.Id);
+            var again = session.SwitchTo(HaruAgain, handed, out _);
+
+            var after = session.HandOver(again, Today, Jpg(), out var isKept);
+
+            Assert.That(isKept, Is.True);
+            var restarted = Start(out _);
+            Assert.That(restarted.HasHandedOver(Haru) && restarted.HasHandedOver(HaruAgain), Is.True);
+            Assert.That(restarted.Album.Select(entry => entry.Photo), Is.SupersetOf(new[] { before.Photo, after.Photo }));
+            Assert.That(restarted.Album.Select(entry => entry.Photo), Is.Unique);
+            AssertPhoto(restarted, restarted.Album.Single(entry => entry.Photo == before.Photo));
+            Assert.That(restarted.Peek(Haru), Is.Not.Null);
+            Assert.That(session.EarlierOf(after), Is.SameAs(before));
+            Assert.That(session.EarlierOf(before), Is.Null);
+        }
+
+        [Test]
+        public void 残した所と変えた所でセリフが変わる()
+        {
+            var session = Start(out var layout);
+            var handed = HandOverAll(session, layout);
+            var again = session.SwitchTo(HaruAgain, handed, out _);
+
+            var entry = session.HandOver(again, Today, Jpg(), out _);
+
+            Assert.That(entry.Speech, Is.EqualTo(HaruAgain.SpeechFor(again, handed)));
+            Assert.That(entry.Speech, Is.Not.EqualTo(HaruAgain.SpeechFor(again)));
+        }
+
+        [Test]
+        public void つづきの手紙は条件がそろうと一度だけ届く()
+        {
+            var session = Start(out var layout);
+            foreach (var request in new[] { Haru, Sota, Mio }) HandOver(session, request, layout);
+
+            Assert.That(session.ReceiveGifts().Letters, Is.EqualTo(new[] { MioAgain }));
+            Assert.That(session.ReceiveGifts().IsEmpty, Is.True);
+            HandOver(session, Aoi, layout);
+            HandOver(session, Gen, layout);
+            Assert.That(session.ReceiveGifts().Letters, Is.EqualTo(new[] { SotaAgain, HaruAgain }));
+            Assert.That(Start(out _).ReceiveGifts().IsEmpty, Is.True, "開き直しても、もう知らせない");
+        }
+
+        [Test]
+        public void 五人とも引き渡しずみの前の版でも手紙が届き飾っていた部屋から始まる()
+        {
+            const string entry = "{\"request\":\"{0}\",\"name\":\"名前\",\"title\":\"題\",\"date\":\"2026/12/01\",\"wishes\":[],\"speech\":[\"ありがとう\"]}";
+            var ids = new[] { "haru", "sota", "mio", "aoi", "gen" };
+            var received = string.Join(",", ids.Select(id => $"\"{id}\""));
+            File.WriteAllText(Path.Combine(folder, "play.json"), $"{{\"version\":1,\"album\":[{string.Join(",", ids.Select(id => entry.Replace("{0}", id)))}],\"received\":[{received}]}}");
+            File.WriteAllText(Path.Combine(folder, "request-haru.json"), RoomSave.ToJson(Ready));
+
+            var session = Start(out var layout);
+            var arrival = session.ReceiveGifts();
+
+            Assert.That(session.IsRecordUnreadable, Is.False);
+            Assert.That(arrival.Letters, Is.EqualTo(new[] { MioAgain, SotaAgain, HaruAgain }));
+            Assert.That(arrival.Givers, Is.Empty);
+            Assert.That(PositionsIn(session.SwitchTo(HaruAgain, layout, out _)), Is.EqualTo(PositionsIn(Ready)));
+        }
+
+        [Test]
+        public void 引き渡した部屋の写しが壊れていたら飾っていた部屋から始まる()
+        {
+            var session = Start(out var layout);
+            var handed = HandOverAll(session, layout);
+            session.SwitchTo(Haru, handed, out _);
+            session.Keep(Ready.Move("bed-1", new GridPoint(2, 3)));
+            File.WriteAllText(Path.Combine(folder, "handed-haru.json"), "{ 壊れた");
+            LogAssert.Expect(LogType.Warning, new Regex("保存した部屋を読めませんでした"));
+
+            var again = session.SwitchTo(HaruAgain, session.Peek(Haru), out var isUnreadable);
+
+            Assert.That(isUnreadable, Is.False);
+            Assert.That(again.Get("bed-1").Position, Is.EqualTo(new GridPoint(2, 3)));
+        }
+
+        [Test]
+        public void 引き渡した部屋の写しを残せなければ分かる()
+        {
+            var session = Start(out var layout);
+            session.SwitchTo(Haru, layout, out _);
+            Directory.CreateDirectory(Path.Combine(folder, "handed-haru.json.new"));
+            LogAssert.Expect(LogType.Warning, new Regex("部屋を保存できませんでした"));
+
+            session.HandOver(Ready, Today, Jpg(), out var isKept);
+
+            Assert.That(isKept, Is.False);
+            Assert.That(session.HasHandedOver(Haru), Is.True);
+        }
+
+        [Test]
+        public void 飾りかけのつづきは続きから始まる()
+        {
+            var session = Start(out var layout);
+            var again = session.SwitchTo(HaruAgain, HandOverAll(session, layout), out _);
+            session.Keep(again.Move("bed-1", new GridPoint(2, 3)));
+
+            var restarted = Start(out var current);
+
+            Assert.That(restarted.Current, Is.SameAs(HaruAgain));
+            Assert.That(current.Get("bed-1").Position, Is.EqualTo(new GridPoint(2, 3)));
+            Assert.That(PositionsIn(restarted.StartOfCurrent), Is.EqualTo(PositionsIn(Ready)));
+        }
+
+        private static RoomLayout Ready => SampleRoom.ReadyForHaru.WithStyle(SampleRoom.Styles[0]);
+
+        /// <returns>引き渡した配置。</returns>
+        private static RoomLayout HandOverAll(PlaySession session, RoomLayout layout)
+        {
+            var current = layout;
+            foreach (var request in SampleRoom.Requests.Where(request => request.Continues == null))
+            {
+                session.SwitchTo(request, current, out _);
+                session.HandOver(Ready, Today, Jpg(), out _);
+                current = Ready;
+            }
+
+            return current;
+        }
+
+        private static string[] PositionsIn(RoomLayout layout) => layout.Placements.Select(placed => $"{placed.Id} {placed.Position.X},{placed.Position.Y} {placed.Rotation}").ToArray();
 
         private static Furniture Desk => Haru.Gift.Furniture;
 

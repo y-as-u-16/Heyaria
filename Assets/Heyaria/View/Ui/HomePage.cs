@@ -76,10 +76,11 @@ namespace Heyaria.View
         {
             var request = status.Request;
             var isOpen = status.WaitingFor.Count == 0;
-            var badge = status.IsHandedOver ? "引き渡しずみ" : status.Granted == null ? null : $"とちゅう {status.Granted} / {request.Wishes.Count}";
+            var badge = status.IsHandedOver ? "引き渡しずみ" : status.Granted != null ? $"とちゅう {status.Granted} / {request.Wishes.Count}" : request.Continues != null ? "つづきの手紙" : null;
             var card = AddCard(request.Id, request.Name, request.Title, badge, isOpen ? () => RequestPicked?.Invoke(request) : (Action)null);
             card.EnableInClassList("done", status.IsHandedOver);
             card.EnableInClassList("locked", !isOpen);
+            card.EnableInClassList("follow-up", request.Continues != null);
             if (request.Gift != null) AddLine(card, GiftTextOf(status));
             if (!isOpen) AddLine(card, $"{string.Join("と", status.WaitingFor.Select(other => other.Name))}に引き渡すと開きます").AddToClassList("home-lock");
         }

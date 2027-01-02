@@ -16,10 +16,10 @@ namespace Heyaria.View
         private const string FreeRoomName = "room.json";
 
         private readonly string folder;
-        private readonly RoomLayout initial;
         private readonly FurnitureCatalog catalog;
         private readonly IReadOnlyList<RoomStyle> styles;
         private readonly PlayKeeper keeper;
+        private readonly StartRooms starts;
         private readonly Dictionary<string, RoomKeeper> roomKeepers = new Dictionary<string, RoomKeeper>();
         private PlayRecord record;
 
@@ -31,11 +31,11 @@ namespace Heyaria.View
         public PlaySession(string folder, RoomLayout initial, FurnitureCatalog catalog, IReadOnlyList<RoomStyle> styles, IReadOnlyList<ResidentRequest> requests)
         {
             this.folder = folder;
-            this.initial = initial;
             this.catalog = catalog;
             this.styles = styles;
             Requests = requests;
             keeper = new PlayKeeper(folder);
+            starts = new StartRooms(folder, initial, catalog, styles);
             IsFirstTime = keeper.IsFirstTime;
             record = keeper.Load(out var isUnreadable);
             IsRecordUnreadable = isUnreadable;
@@ -49,6 +49,9 @@ namespace Heyaria.View
 
         /// <summary>飾っている依頼。自由に飾っていれば null。</summary>
         public ResidentRequest Current { get; private set; }
+
+        /// <summary>飾っている部屋の、始まりの配置。つづきの依頼なら、前に引き渡した部屋になる。</summary>
+        public RoomLayout StartOfCurrent => starts.Of(Current);
 
         /// <summary>始めたときに、どの部屋を飾るかをまだ選んだことが無かったか。</summary>
         public bool IsFirstTime { get; }
@@ -73,22 +76,23 @@ namespace Heyaria.View
             return isStarted ? Array.Empty<ResidentRequest>() : Progress.WaitingFor(request);
         }
 
-        /// <summary>まだ知らせていないお礼と、それで開いた依頼を受け取る。同じものは 2 度受け取らない。</summary>
+        /// <summary>まだ知らせていないお礼と、それで開いた依頼、届いたつづきの手紙を受け取る。同じものは 2 度受け取らない。</summary>
         public GiftArrival ReceiveGifts()
         {
             var givers = Requests.Where(request => HasHandedOver(request) && !record.ReceivedFrom.Contains(request.Id)).ToList();
-            if (givers.Count == 0) return GiftArrival.None;
+            var letters = Requests.Where(request => request.Continues != null && !HasHandedOver(request) && !record.Letters.Contains(request.Id) && Progress.WaitingFor(request).Count == 0).ToList();
+            if (givers.Count == 0 && letters.Count == 0) return GiftArrival.None;
 
             var before = new Progress(Requests, record.ReceivedFrom);
-            var opened = Requests.Where(request => before.WaitingFor(request).Count > 0 && Progress.WaitingFor(request).Count == 0 && !HasHandedOver(request)).ToList();
-            Save(record.Receive(givers.Select(giver => giver.Id)));
-            return new GiftArrival(givers.Where(giver => giver.Gift != null), opened);
+            var opened = Requests.Where(request => request.Continues == null && before.WaitingFor(request).Count > 0 && Progress.WaitingFor(request).Count == 0 && !HasHandedOver(request)).ToList();
+            Save(record.Receive(givers.Select(giver => giver.Id)).ReadLetters(letters.Select(letter => letter.Id)));
+            return new GiftArrival(givers.Where(giver => giver.Gift != null), opened, letters);
         }
 
         /// <summary>今の部屋の、保存してある配置を読む。無ければ最初の配置になる。</summary>
         public RoomLayout OpenCurrent(out bool isUnreadable)
         {
-            return KeeperOf(Current).Load(initial, catalog, styles, out isUnreadable);
+            return KeeperOf(Current).Load(StartOfCurrent, catalog, styles, out isUnreadable);
         }
 
         /// <summary>今の部屋を保存してから、別の部屋に移る。</summary>
@@ -100,8 +104,11 @@ namespace Heyaria.View
             Keep(layout);
             KeeperOf(Current).Retry();
             var isSame = next == Current;
+            // 手を付けたあとは、前の部屋を引き渡し直しても始まりを変えない
+            var isSettled = isSame || next == null || KeeperOf(next).HasRoom || starts.Settle(next);
             Current = next;
             Save(record.Playing(next?.Id));
+            if (!isSettled) SaveFailed?.Invoke();
             if (!isSame) return OpenCurrent(out isUnreadable);
 
             // 保存に失敗していても、飾った部屋を古いファイルで戻さない
@@ -117,7 +124,7 @@ namespace Heyaria.View
         {
             // 今の部屋を読み直すと、まだ保存していない変更との差が分からなくなる
             var room = request == Current ? new RoomKeeper(PathOf(request)) : KeeperOf(request);
-            return room.HasRoom ? room.Load(initial, catalog, styles, out _) : null;
+            return room.HasRoom ? room.Load(starts.Of(request), catalog, styles, out _) : null;
         }
 
         /// <summary>自由に飾る部屋に、手を付けたことがあるか。</summary>
@@ -131,10 +138,18 @@ namespace Heyaria.View
         public AlbumEntry HandOver(RoomLayout layout, string date, byte[] jpg, out bool isKept)
         {
             var photo = keeper.SavePhoto(Current.Id, jpg);
-            var entry = new AlbumEntry(Current.Id, Current.Name, Current.Title, date, photo, Current.GrantedIn(layout).Select(wish => wish.Text), Current.SpeechFor(layout));
+            var entry = new AlbumEntry(Current.Id, Current.Name, Current.Title, date, photo, Current.GrantedIn(layout).Select(wish => wish.Text), Current.SpeechFor(layout, StartOfCurrent));
             record = record.Add(entry);
-            isKept = keeper.Save(record) && photo != null;
+            var isRoomKept = starts.KeepHandedOver(Current, layout);
+            isKept = keeper.Save(record) && photo != null && isRoomKept;
             return entry;
+        }
+
+        /// <summary>つづきの依頼の記録なら、その前に引き渡した同じ人の部屋の記録。無ければ null。</summary>
+        public AlbumEntry EarlierOf(AlbumEntry entry)
+        {
+            var previousId = Requests.FirstOrDefault(request => request.Id == entry.RequestId)?.Continues?.RequestId;
+            return Album.TakeWhile(other => other != entry).LastOrDefault(other => other.RequestId == previousId && other.Photo != null);
         }
 
         /// <returns>写真。使い終わったら捨てる。無ければ null。</returns>
@@ -158,6 +173,6 @@ namespace Heyaria.View
             return keeper;
         }
 
-        private string PathOf(ResidentRequest request) => Path.Combine(folder, request == null ? FreeRoomName : $"request-{request.Id}.json");
+        private string PathOf(ResidentRequest request) => request == null ? Path.Combine(folder, FreeRoomName) : StartRooms.RequestPath(folder, request.Id);
     }
 }

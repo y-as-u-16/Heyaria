@@ -205,7 +205,7 @@ namespace Heyaria.View.Tests
             stage.Resize(phone.Size);
             pages.Arrange(phone.Insets, phone.Size.x > phone.Size.y);
             var entry = HandOver();
-            var arrival = new GiftArrival(SampleRoom.Requests, SampleRoom.Requests);
+            var arrival = new GiftArrival(SampleRoom.Requests.Where(request => request.Gift != null), SampleRoom.Requests, SampleRoom.Requests);
             pages.ShowHome(true, "お知らせ", arrival);
             yield return UiStage.WaitForLayout();
             AssertFits("home", phone);
@@ -230,6 +230,91 @@ namespace Heyaria.View.Tests
             Assert.That(picture.xMax, Is.LessThanOrEqualTo(phone.Size.x - phone.Insets.z));
             Assert.That(picture.height, Is.LessThan(phone.Size.y * 0.7f), "続きがあると分かるように、下のセリフを見せる");
         }
+
+        [UnityTest]
+        public IEnumerator つづきの手紙は届いてから先頭に並び希望を新しいものと前からのものに分ける()
+        {
+            pages.ShowHome(true);
+            Assert.That(stage.Root.Q("home").Q(MioAgain.Id), Is.Null, "届くまで知らせない");
+
+            foreach (var request in SampleRoom.Requests.Take(3)) HandOver(request);
+            pages.ShowHome(true, "", session.ReceiveGifts());
+            yield return UiStage.WaitForLayout();
+            Assert.That(stage.ShownTexts(), Does.Contain("ミオさんから、つづきの手紙が届きました"));
+            Assert.That(CardNames().First(), Is.EqualTo(MioAgain.Id));
+            Assert.That(TextsOf(MioAgain.Id), Does.Contain("つづきの手紙"));
+
+            yield return ClickCard(MioAgain.Id);
+            yield return UiStage.WaitForLayout();
+            var texts = stage.ShownTexts().ToList();
+            var fresh = texts.IndexOf("新しい希望");
+            var known = texts.IndexOf("前からの希望");
+            Assert.That(fresh, Is.GreaterThan(0).And.LessThan(known));
+            var before = SampleRoom.Requests[2].Wishes.Select(wish => wish.Id).ToList();
+            foreach (var wish in MioAgain.Wishes)
+            {
+                var at = texts.FindIndex(text => text.Contains(wish.Text));
+                Assert.That(at > known, Is.EqualTo(before.Contains(wish.Id)), wish.Text);
+            }
+
+            stage.Click("この部屋を飾る");
+            Assert.That(picked, Is.EqualTo(new[] { MioAgain }));
+
+            HandOver(MioAgain);
+            pages.ShowHome(true);
+            Assert.That(CardNames().First(), Is.EqualTo("haru"), "引き渡したら、元の並びに戻る");
+        }
+
+        [UnityTest]
+        public IEnumerator つづきを引き渡すと前の部屋と見比べられどの画面にも収まる([ValueSource(typeof(UiStage), nameof(UiStage.Phones))] (Vector2Int Size, Vector4 Insets) phone)
+        {
+            stage.Resize(phone.Size);
+            pages.Arrange(phone.Insets, phone.Size.x > phone.Size.y);
+            foreach (var request in SampleRoom.Requests.Take(5)) HandOver(request);
+            pages.ShowHome(true, "", session.ReceiveGifts());
+            foreach (var request in SampleRoom.Requests.Skip(5))
+            {
+                yield return UiStage.WaitForLayout();
+                yield return ClickCard(request.Id);
+                yield return UiStage.WaitForLayout();
+                AssertFits("letter", phone);
+                UiStage.Click(CloseOf("letter"));
+            }
+
+            pages.ShowHandedOver(HandOver(MioAgain), true, session.ReceiveGifts());
+            yield return UiStage.WaitForLayout();
+            AssertFits("story", phone);
+            Assert.That(stage.ShownTexts(), Does.Contain("前の部屋").And.Contain("今の部屋"));
+            var pictures = stage.Root.Q("story").Query(className: "story-photo").ToList();
+            Assert.That(pictures.Count, Is.EqualTo(2));
+            foreach (var picture in pictures)
+            {
+                AssertHasPicture(picture);
+                var bound = picture.worldBound;
+                Assert.That(bound.width / bound.height, Is.EqualTo((float)PhotoCard.Size.x / PhotoCard.Size.y).Within(0.01f), "写真の端が切れる");
+                Assert.That(bound.xMin, Is.GreaterThanOrEqualTo(phone.Insets.x));
+                Assert.That(bound.xMax, Is.LessThanOrEqualTo(phone.Size.x - phone.Insets.z));
+            }
+
+            Assert.That(pictures[0].worldBound.Overlaps(pictures[1].worldBound), Is.False);
+        }
+
+        [Test]
+        public void 前の部屋の写真が消えていたら今の部屋だけを見せる()
+        {
+            var before = HandOver(SampleRoom.Requests[2]);
+            File.Delete(Path.Combine(folder, "album", before.Photo));
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("写真を読めませんでした"));
+
+            pages.ShowHandedOver(HandOver(MioAgain), true, session.ReceiveGifts());
+
+            Assert.That(stage.Root.Q("story").Query(className: "story-photo").ToList().Count, Is.EqualTo(1));
+            Assert.That(stage.ShownTexts(), Does.Not.Contain("前の部屋"));
+        }
+
+        private static ResidentRequest MioAgain => SampleRoom.Requests[5];
+
+        private string[] CardNames() => stage.Root.Q("home").Query(className: "home-card").ToList().Select(card => card.name).ToArray();
 
         private static void AssertHasPicture(VisualElement element) => Assert.That(element.style.backgroundImage.value.texture, Is.Not.Null);
 

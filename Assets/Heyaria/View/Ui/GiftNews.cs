@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace Heyaria.View
 {
-    /// <summary>お礼が届いたことと、新しく開いた依頼の知らせ。</summary>
+    /// <summary>お礼が届いたことと、新しく開いた依頼、つづきの手紙の知らせ。</summary>
     internal static class GiftNews
     {
         /// <summary>届いたものが無ければ、何も足さない。</summary>
@@ -23,6 +23,11 @@ namespace Heyaria.View
 
             if (arrival.Givers.Count > 0) UiParts.AddProse(news, "どの部屋でも、小物の一覧から置けます。", "news-text");
             if (arrival.Opened.Count > 0) UiParts.AddProse(news, $"新しい依頼が開きました: {string.Join("、", arrival.Opened.Select(request => request.Name))}", "news-title");
+            foreach (var letter in arrival.Letters)
+            {
+                UiParts.AddProse(news, $"{letter.Name}から、つづきの手紙が届きました", "news-title");
+                UiParts.AddProse(news, $"「{letter.Title}」を、前に引き渡した部屋から作ります。", "news-text");
+            }
         }
     }
 }

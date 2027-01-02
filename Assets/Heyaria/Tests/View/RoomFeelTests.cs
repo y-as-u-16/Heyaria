@@ -223,6 +223,14 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void つづきの手紙だけが届いたときも音が鳴る()
+        {
+            feel.ReceiveGifts(new GiftArrival(new ResidentRequest[0], new ResidentRequest[0], new[] { SampleRoom.Requests[5] }));
+
+            Assert.That(played.Sounds, Is.EqualTo(new[] { SoundKind.Opened }));
+        }
+
+        [Test]
         public void 効果音と振動は別々に切れる()
         {
             settings.Set(Feel.Sound, false);

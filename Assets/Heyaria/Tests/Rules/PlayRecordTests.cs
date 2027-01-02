@@ -74,9 +74,28 @@ namespace Heyaria.Rules.Tests
             Assert.That(record.ReceivedFrom, Is.Empty);
         }
 
+        [Test]
+        public void 知らせたつづきの手紙が保存して戻り重ねて残さない()
+        {
+            var record = PlayRecord.FromJson(PlayRecord.Empty.ReadLetters(new[] { "mio-2" }).Receive(new[] { "haru" }).Playing("sota").Add(Entry).ToJson());
+
+            Assert.That(record.Letters, Is.EqualTo(new[] { "mio-2" }));
+            Assert.That(record.ReadLetters(new[] { "mio-2", "haru-2" }).Letters, Is.EqualTo(new[] { "mio-2", "haru-2" }));
+        }
+
+        [Test]
+        public void つづきの手紙が無かった前の版の記録はまだ知らせていないことになる()
+        {
+            var record = PlayRecord.FromJson("{\"version\":1,\"album\":[],\"received\":[\"haru\"]}");
+
+            Assert.That(record.ReceivedFrom, Is.EqualTo(new[] { "haru" }));
+            Assert.That(record.Letters, Is.Empty);
+        }
+
         [TestCase("")]
         [TestCase("{")]
         [TestCase("{\"version\":1,\"album\":[],\"received\":3}")]
+        [TestCase("{\"version\":1,\"album\":[],\"letters\":3}")]
         [TestCase("{\"album\":[]}")]
         [TestCase("{\"version\":2,\"album\":[]}")]
         [TestCase("{\"version\":1}")]

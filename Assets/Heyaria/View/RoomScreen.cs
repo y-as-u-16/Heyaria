@@ -225,7 +225,7 @@ namespace Heyaria.View
             menu.AlbumRequested += () => pages.ShowAlbum();
             menu.StylesRequested += ChooseStyle;
             menu.ShareRequested += () => StartCoroutine(Share());
-            menu.ResetRequested += () => controller.Reset(initialLayout);
+            menu.ResetRequested += () => controller.Reset(session.StartOfCurrent);
         }
 
         /// <summary>初めてなら、だれの部屋を飾るかを選んでもらう。2 回目からは続きの部屋で始める。まだ知らせていないお礼があれば、先に知らせる。</summary>
