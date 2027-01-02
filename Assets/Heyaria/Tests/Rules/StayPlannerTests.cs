@@ -154,6 +154,20 @@ namespace Heyaria.Rules.Tests
             Assert.That(people[0].Stays.Last().Kind, Is.Not.EqualTo(StayKind.Look), "ながめるだけで終わらず、くつろぐか体を動かす");
         }
 
+        [TestCase("haru", StayKind.Sit, "sofa")]
+        [TestCase("sota", StayKind.Sleep, "bed")]
+        [TestCase("mio", StayKind.Yoga, null)]
+        [TestCase("kaho-riku", StayKind.Sleep, "bed")]
+        [TestCase("tome-mao", StayKind.Sit, "sofa")]
+        public void すべてかなえるとその人らしい過ごし方が見られる(string id, StayKind kind, string furniture)
+        {
+            var request = RequestSamples.Load(id);
+
+            var person = StayPlanner.Plan(request, RequestSamples.FindGrantingAll(request))[0];
+
+            Assert.That(person.Stays.Select(stay => (stay.Kind, stay.Item?.Furniture.Id)), Does.Contain((kind, furniture)));
+        }
+
         [Test]
         public void クッションは踏まずによける()
         {

@@ -57,6 +57,23 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 戻すとやり直すで印も合う()
+        {
+            var controller = new RoomController(SampleRoom.ReadyForHaru, new Vector2(1000f, 2000f));
+            controller.Reset(SampleRoom.Layout);
+            guide.Follow(controller.Layout, false, false);
+            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false, false }));
+
+            controller.Undo();
+            guide.Follow(controller.Layout, false, false);
+            Assert.That(Ticks(), Is.EqualTo(new[] { true, true, false, false }));
+
+            controller.Redo();
+            guide.Follow(controller.Layout, false, false);
+            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false, false }));
+        }
+
+        [Test]
         public void 必ずの希望がそろうと指を離したときに一度だけ知らせる()
         {
             var ready = SampleRoom.ReadyForHaru;
