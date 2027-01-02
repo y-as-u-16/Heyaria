@@ -15,6 +15,11 @@ namespace Heyaria.Rules
         // 保存するファイルの名前に使う
         private static readonly Regex IdPattern = new Regex(@"\A[a-z0-9-]+\z");
 
+        private static readonly IReadOnlyDictionary<string, StayKind> StayKinds = new Dictionary<string, StayKind>
+        {
+            ["look"] = StayKind.Look, ["sit"] = StayKind.Sit, ["sleep"] = StayKind.Sleep, ["yoga"] = StayKind.Yoga, ["dance"] = StayKind.Dance,
+        };
+
         /// <param name="json">依頼 1 つの JSON。</param>
         /// <param name="room">依頼で飾る部屋。</param>
         /// <param name="catalog">家具の一覧。</param>
@@ -59,7 +64,7 @@ namespace Heyaria.Rules
 
             public ResidentRequest Read(JsonObjectReader root)
             {
-                root.RejectUnknown("id", "name", "title", "letter", "wishes", "greeting", "greetingForAll", "remarks", "closing", "gift", "opensAfter", "continues", "room", "residents");
+                root.RejectUnknown("id", "name", "title", "letter", "wishes", "greeting", "greetingForAll", "remarks", "closing", "gift", "opensAfter", "continues", "room", "residents", "stays");
                 var id = root.Text("id");
                 if (!IdPattern.IsMatch(id)) throw root.Error("id", "小文字の英数字と - だけで書いてください");
 
@@ -74,14 +79,27 @@ namespace Heyaria.Rules
                 var gift = root.Has("gift") ? ReadGift(root.Object("gift")) : null;
                 var opensAfter = root.OptionalRows("opensAfter");
                 var residents = root.OptionalObjects("residents").Select(ReadResident).ToList();
+                var stays = root.OptionalObjects("stays").Select(ReadStay).ToList();
                 var continues = root.Has("continues") ? ReadFollowUp(root.Object("continues")) : null;
-                return root.Build(() => new ResidentRequest(id, name, title, letter, wishes, greeting, greetingForAll, remarks, closing, gift, opensAfter, continues, room, residents));
+                return root.Build(() => new ResidentRequest(id, name, title, letter, wishes, greeting, greetingForAll, remarks, closing, gift, opensAfter, continues, room, residents, stays));
             }
 
             private static Resident ReadResident(JsonObjectReader item)
             {
                 item.RejectUnknown("name", "happyGreeting");
                 return new Resident(item.Text("name"), item.Text("happyGreeting"));
+            }
+
+            private StayWish ReadStay(JsonObjectReader item)
+            {
+                item.RejectUnknown("do", "at", "wish", "who");
+                var name = item.Text("do");
+                if (!StayKinds.TryGetValue(name, out var kind)) throw item.Error("do", $"{string.Join("、", StayKinds.Keys)} のどれかにしてください");
+
+                var needsFurniture = kind == StayKind.Sit || kind == StayKind.Sleep;
+                if (needsFurniture != item.Has("at") && kind != StayKind.Look) throw item.Error("at", needsFurniture ? "座るか眠る家具の ID を書いてください" : "空いた床で過ごすので、書かないでください");
+
+                return new StayWish(kind, item.Has("at") ? ReadFurniture(item, "at") : null, item.OptionalText("wish"), item.OptionalText("who"));
             }
 
             private Gift ReadGift(JsonObjectReader item)
@@ -109,10 +127,10 @@ namespace Heyaria.Rules
                 return item.Build(() => new Memory(furniture, state == "kept", words));
             }
 
-            private Furniture ReadFurniture(JsonObjectReader item)
+            private Furniture ReadFurniture(JsonObjectReader item, string field = "furniture")
             {
-                var id = item.Text("furniture");
-                return catalog.TryGet(id, out var furniture) ? furniture : throw item.Error("furniture", $"知らない家具 ID \"{id}\" です");
+                var id = item.Text(field);
+                return catalog.TryGet(id, out var furniture) ? furniture : throw item.Error(field, $"知らない家具 ID \"{id}\" です");
             }
 
             private Wish ReadWish(JsonObjectReader item)

@@ -71,6 +71,12 @@
       ]
     }
   ],
+  "stays": [
+    { "who": "カホ", "do": "sleep", "at": "bed", "wish": "morning-sun" },
+    { "who": "リク", "do": "look", "at": "desk" },
+    { "who": "リク", "do": "sit", "at": "sofa" },
+    { "who": "リク", "do": "sit", "at": "chair", "wish": "night-desk" }
+  ],
   "greeting": "カホ「おじゃまします……あ、もう自分の家か。」リク「ただいま、でいいんだよ。」",
   "greetingForAll": "カホ「見て、わたしの朝がある！」リク「ぼくの夜もある。……両方ある部屋なんて、無理だと思ってた。」",
   "remarks": [

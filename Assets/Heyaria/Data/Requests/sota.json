@@ -47,6 +47,10 @@
       ]
     }
   ],
+  "stays": [
+    { "do": "look", "at": "fridge", "wish": "quick-meal" },
+    { "do": "sleep", "at": "bed" }
+  ],
   "greeting": "おじゃまします……って、ぼくの部屋か。いいですね。",
   "greetingForAll": "おじゃまします……。ああ、頼んだことが全部かなってる。",
   "remarks": [

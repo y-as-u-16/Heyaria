@@ -67,6 +67,8 @@ namespace Heyaria.View
         private RoomBar bar;
         private RoomMenu menu;
         private PlayPages pages;
+        private SceneCover cover;
+        private ResidentScene residents;
         private RequestGuide guide;
         private bool isHandingOver;
         private LicensePage licenses;
@@ -108,6 +110,8 @@ namespace Heyaria.View
         private void Update()
         {
             if (screenSize != CurrentScreenSize || safeArea != Screen.safeArea) TryResize();
+            // 住む人の場面は WatchResidents が動かす
+            if (residents != null) return;
 
             TouchInput.ReadInto(fingers);
             uiTouches.RemoveUiTouches(fingers);
@@ -120,6 +124,7 @@ namespace Heyaria.View
 
         private void OnDestroy()
         {
+            residents?.Dispose();
             guide?.Dispose();
             furniture?.Dispose();
             builder?.Dispose();
@@ -251,6 +256,8 @@ namespace Heyaria.View
             pages = new PlayPages(document.rootVisualElement, session);
             pages.RequestPicked += request => OpenRoom(request, session.FreeRoom);
             pages.FreeRoomPicked += room => OpenRoom(null, room);
+            cover = new SceneCover(document.rootVisualElement);
+            cover.Skipped += () => residents?.Skip();
             BuildLicenses();
             ShowRequest();
             Welcome();
@@ -346,13 +353,51 @@ namespace Heyaria.View
             }
             finally
             {
-                isHandingOver = false;
+                // 場面の途中でアプリを閉じても残るように、先に記録する
                 var entry = session.HandOver(layout, DateTime.Now.ToString(DateFormat, CultureInfo.InvariantCulture), jpg, out var isKept);
-                var arrival = session.ReceiveGifts();
-                pages.ShowHandedOver(entry, isKept, arrival);
-                feel.HandOver(arrival);
-                // お礼をもらうと、部屋が同じでも小物の一覧が変わる
-                shownLayout = null;
+                StartCoroutine(WatchResidents(request, layout, () => ShowHandedOver(entry, isKept)));
+            }
+        }
+
+        private void ShowHandedOver(AlbumEntry entry, bool isKept)
+        {
+            isHandingOver = false;
+            var arrival = session.ReceiveGifts();
+            pages.ShowHandedOver(entry, isKept, arrival);
+            feel.HandOver(arrival);
+            // お礼をもらうと、部屋が同じでも小物の一覧が変わる
+            shownLayout = null;
+        }
+
+        /// <summary>住む人が入ってきて過ごす所を見せる。途中で失敗しても、感想の画面には必ず進む。</summary>
+        private IEnumerator WatchResidents(ResidentRequest request, RoomLayout layout, Action showResult)
+        {
+            try
+            {
+                residents = new ResidentScene(request, layout, look => new ResidentBody(look, blockMaterial, cube, shadowMaterial, transform));
+                cover.SetShown(!residents.IsOver);
+                guide.SetFloorShown(false);
+                shell.Show(RoomProblems.None);
+                shownProblems = null;
+                furniture.Pose(layout);
+                var sceneCamera = new SceneCamera(controller.Camera, controller.WholeRoom(CurrentScreenSize));
+                while (!residents.IsOver)
+                {
+                    residents.Follow(Time.deltaTime);
+                    sceneCamera.Follow(residents.Focus, Time.deltaTime);
+                    viewCamera.transform.SetPositionAndRotation(sceneCamera.Position, sceneCamera.Rotation);
+                    shell.Follow(sceneCamera.Rotation, Time.deltaTime);
+                    yield return null;
+                }
+            }
+            finally
+            {
+                residents?.Dispose();
+                residents = null;
+                cover.SetShown(false);
+                guide.SetFloorShown(true);
+                gestures.WaitForRelease();
+                showResult();
             }
         }
 
@@ -502,6 +547,7 @@ namespace Heyaria.View
             bar.Arrange(insets, isLandscape);
             menu.Arrange(insets, isLandscape);
             pages.Arrange(insets, isLandscape);
+            cover.Arrange(insets, isLandscape);
             licenses.Arrange(insets, isLandscape);
         }
 

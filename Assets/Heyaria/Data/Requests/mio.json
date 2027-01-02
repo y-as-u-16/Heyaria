@@ -51,14 +51,18 @@
     {
       "id": "pair-color",
       "text": "ソファとクッションが、同じ色",
-      "hint": "クッションは、小物の一覧から足せます。ソファかクッションを選んで、色の丸を押すと色が変わります。クッションがいくつかあるときは、1 つ合えばかないます。",
+      "hint": "クッションは、小物の一覧から足せます。まわりの床に色が付いたソファかクッションを選んで、色の丸を押すと色が変わります。クッションがいくつかあるときは、1 つ合えばかないます。",
       "conditions": [{ "kind": "matching", "furniture": ["sofa", "cushion"] }],
       "thanks": [
-        { "when": [{ "kind": "matching", "furniture": ["sofa", "cushion", "rug"] }], "say": "ソファとクッションとラグまで、おそろいの色！ ここだけカフェみたいじゃない？" },
+        { "when": [{ "kind": "matching", "furniture": ["sofa", "cushion", "rug"] }], "say": "ソファとクッションとラグまで、おそろいの色！ おうちがカフェみたいじゃない？" },
         { "when": [{ "kind": "matching", "furniture": ["sofa", "cushion", "bed"] }], "say": "ソファもクッションもベッドも同じ色だ！ 色がそろうと、部屋が広く見えるよね。" },
         { "say": "ソファとクッションがおそろい！ こういうの、自分だとできないんだよね。" }
       ]
     }
+  ],
+  "stays": [
+    { "do": "sit", "at": "sofa", "wish": "tea" },
+    { "do": "yoga", "wish": "yoga" }
   ],
   "greeting": "きたよー！ わ、いい感じ！",
   "greetingForAll": "うそ、よくばり全部かなってる！ 天才！？",

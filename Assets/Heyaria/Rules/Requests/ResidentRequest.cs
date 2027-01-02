@@ -41,9 +41,10 @@ namespace Heyaria.Rules
         /// <param name="continues">前に引き渡した部屋から始まるなら、そのつながり。最初の配置から始まるなら null。</param>
         /// <param name="room">飾る部屋。</param>
         /// <param name="residents">2 人以上で暮らすなら、その人たち。1 人なら空。</param>
+        /// <param name="stays">引き渡したあとに見せたい過ごし方。先に書いたものから見せる。</param>
         public ResidentRequest(string id, string name, string title, string letter, IEnumerable<Wish> wishes,
             string greeting, string greetingForAll, SpeechLines remarks, string closing, Gift gift = null, IEnumerable<string> opensAfter = null, FollowUp continues = null,
-            Room room = null, IEnumerable<Resident> residents = null)
+            Room room = null, IEnumerable<Resident> residents = null, IEnumerable<StayWish> stays = null)
         {
             Id = id;
             Name = name;
@@ -63,7 +64,9 @@ namespace Heyaria.Rules
             Continues = continues;
             Room = room;
             Residents = (residents ?? Enumerable.Empty<Resident>()).ToList().AsReadOnly();
+            Stays = (stays ?? Enumerable.Empty<StayWish>()).ToList().AsReadOnly();
             RequireEveryoneWishes();
+            RequireKnownStays();
         }
 
         public string Id { get; }
@@ -90,6 +93,9 @@ namespace Heyaria.Rules
 
         /// <summary>いっしょに暮らす人たち。1 人で暮らすなら空。</summary>
         public IReadOnlyList<Resident> Residents { get; }
+
+        /// <summary>引き渡したあとに見せたい過ごし方。</summary>
+        public IReadOnlyList<StayWish> Stays { get; }
 
         /// <summary>だれの希望か。1 人で暮らす依頼なら null。</summary>
         public string OwnerOf(Wish wish) => wish.From ?? (Residents.Count > 0 ? Everyone : null);
@@ -137,6 +143,13 @@ namespace Heyaria.Rules
 
             var happy = Residents.Where(resident => IsHappy(resident, granted)).ToList();
             return happy.Count == 1 ? happy[0].HappyGreeting : greeting;
+        }
+
+        private void RequireKnownStays()
+        {
+            var lost = Stays.FirstOrDefault(stay => stay.WishId != null && Wishes.All(wish => wish.Id != stay.WishId));
+            if (lost != null) throw new RoomDataException($"知らない希望の ID \"{lost.WishId}\" です", "stays");
+            if (Stays.Any(stay => stay.Who == null ? Residents.Count > 0 : Residents.All(resident => resident.Name != stay.Who))) throw new RoomDataException("who は、residents の名前にしてください。1 人の依頼では書かないでください", "stays");
         }
 
         private void RequireEveryoneWishes()

@@ -64,6 +64,11 @@
       ]
     }
   ],
+  "stays": [
+    { "do": "look", "at": "shelf", "wish": "recipes" },
+    { "do": "look", "at": "fridge", "wish": "quick-meal" },
+    { "do": "sleep", "at": "bed" }
+  ],
   "greeting": "おじゃまします。……ああ、朝の部屋だ。",
   "greetingForAll": "おじゃまします。……今度も、頼んだことが全部かなってる。",
   "remarks": [

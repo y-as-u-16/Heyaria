@@ -449,3 +449,31 @@
 .switch-state {
     -unity-font-style: bold;
 }
+
+/* 住む人の場面。visibility は子で見せ直せるので、部品ごとの出し入れを変えずに隠せる */
+.watching > * {
+    visibility: hidden;
+}
+
+.watching > .scene-cover {
+    visibility: visible;
+}
+
+.scene-cover {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.scene-skip {
+    margin-bottom: 28px;
+    padding: 8px 18px;
+    border-radius: 18px;
+    font-size: 13px;
+    color: rgb(59, 55, 51);
+    background-color: rgba(252, 250, 247, 0.85);
+}

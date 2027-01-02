@@ -1,0 +1,164 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using static Heyaria.Rules.Tests.TestRooms;
+
+namespace Heyaria.Rules.Tests
+{
+    /// <summary>引き渡した部屋で、住む人がどこを歩いて、どこで過ごすか。</summary>
+    public class StayPlannerTests
+    {
+        private static readonly Furniture Chair = new Furniture("chair", "いす", 1, 1);
+        private static readonly Room Open = Walled(9, 9);
+
+        [Test]
+        public void ソファには前から歩いて行き正面を向いて座る()
+        {
+            var stay = Single(Layout(Open, Place("s", Sofa, 4, 5)), new StayWish(StayKind.Sit, Sofa));
+
+            Assert.That(stay.Kind, Is.EqualTo(StayKind.Sit));
+            Assert.That((stay.X, stay.Y), Is.EqualTo((5.5, 5.5)), "はしのひじ掛けではなく、真ん中に座る");
+            Assert.That((stay.FaceX, stay.FaceY), Is.EqualTo((0.0, 1.0)));
+            Assert.That(stay.Route.Last(), Is.EqualTo(new GridPoint(5, 6)));
+            Assert.That(stay.Item.Id, Is.EqualTo("s"));
+        }
+
+        [Test]
+        public void 前がふさがったソファには座らず窓へ行く()
+        {
+            var stay = Single(Layout(Open, Place("s", Sofa, 4, 5), Place("a", Bed, 3, 6)), new StayWish(StayKind.Sit, Sofa));
+
+            Assert.That(stay.Kind, Is.EqualTo(StayKind.Look));
+            Assert.That(stay.Route.Last(), Is.EqualTo(new GridPoint(9, 9)));
+        }
+
+        [TestCase(Rotation.Deg0, 1, 0)]
+        [TestCase(Rotation.Deg90, 0, 1)]
+        [TestCase(Rotation.Deg180, -1, 0)]
+        [TestCase(Rotation.Deg270, 0, -1)]
+        public void ベッドでは頭を枕に向けて眠る(Rotation rotation, int faceX, int faceY)
+        {
+            var stay = Single(Layout(Open, Place("b", Bed, 3, 3, rotation)), new StayWish(StayKind.Sleep, Bed));
+
+            Assert.That(stay.Kind, Is.EqualTo(StayKind.Sleep));
+            Assert.That((stay.FaceX, stay.FaceY), Is.EqualTo(((double)faceX, (double)faceY)));
+        }
+
+        [Test]
+        public void 机に寄せたいすには横から座る()
+        {
+            var stay = Single(Layout(Open, Place("c", Chair, 5, 5), Place("d", Sofa, 4, 6)), new StayWish(StayKind.Sit, Chair));
+
+            Assert.That((stay.X, stay.Y), Is.EqualTo((5.5, 5.5)));
+            Assert.That(stay.Route.Last(), Is.Not.EqualTo(new GridPoint(5, 6)));
+        }
+
+        [Test]
+        public void 体を動かすのはまわりが空いた床の真ん中()
+        {
+            var layout = Layout(Open, Place("b", Bed, 3, 1));
+
+            var stay = Single(layout, new StayWish(StayKind.Yoga, null));
+
+            Assert.That(stay.Kind, Is.EqualTo(StayKind.Yoga));
+            Assert.That(new CellRect(stay.Route.Last().Offset(-2, -2), 5, 5).Cells().All(new Strolling(layout).CanStandAt), Is.True);
+        }
+
+        [Test]
+        public void どこにも行けなければ玄関に立ち玄関に立てなければだれも来ない()
+        {
+            var shut = Layout(Open, Place("a", Box, 2, 1), Place("b", Box, 1, 2), Place("s", Sofa, 4, 5));
+            var stay = Single(shut, new StayWish(StayKind.Sit, Sofa));
+            Assert.That(stay.Route, Is.EqualTo(new[] { new GridPoint(1, 1) }));
+            Assert.That(stay.Kind, Is.EqualTo(StayKind.Look));
+
+            Assert.That(StayPlanner.Plan(Request(new StayWish(StayKind.Sit, Sofa)), Layout(Open, Place("a", Box, 1, 1))), Is.Empty);
+        }
+
+        [Test]
+        public void かなっていない希望の場所では過ごさない()
+        {
+            var layout = Layout(Open, Place("s", Sofa, 4, 5));
+
+            Assert.That(Single(layout, new StayWish(StayKind.Sit, Sofa, "near")).Kind, Is.EqualTo(StayKind.Look));
+            Assert.That(Single(layout.Move("s", new GridPoint(6, 7)), new StayWish(StayKind.Sit, Sofa, "near")).Kind, Is.EqualTo(StayKind.Sit));
+        }
+
+        private static IEnumerable<object[]> Handed()
+        {
+            return RequestSamples.All.Select(id => new object[] { id });
+        }
+
+        [TestCaseSource(nameof(Handed))]
+        public void アプリのどの依頼でもどの引き渡し方でも突き抜けずに過ごせる(string id)
+        {
+            var request = RequestSamples.Load(id);
+            foreach (var layout in RequestSamples.ReadyLayouts(request))
+            {
+                var strolling = new Strolling(layout);
+                var people = StayPlanner.Plan(request, layout);
+
+                Assert.That(people.Select(person => person.Who), Is.EqualTo(request.Residents.Count == 0 ? new string[] { null } : request.Residents.Select(resident => resident.Name)));
+                foreach (var person in people)
+                {
+                    var here = layout.Room.Entrance;
+                    foreach (var stay in person.Stays)
+                    {
+                        Assert.That(stay.Route.First(), Is.EqualTo(here), "前にいた所から歩き出す");
+                        Assert.That(stay.Route.All(strolling.CanStandAt), Is.True, "家具や壁を通らない");
+                        Assert.That(stay.Route.Zip(stay.Route.Skip(1), (a, b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y)), Is.All.EqualTo(1), "1 マスずつ進む");
+                        here = stay.Route.Last();
+                    }
+                }
+
+                if (people.Count < 2) continue;
+
+                var (first, second) = (people[0].Stays.Last(), people[1].Stays.Last());
+                Assert.That(Math.Max(Math.Abs(first.X - second.X), Math.Abs(first.Y - second.Y)), Is.GreaterThanOrEqualTo(1), "2 人が重ならない");
+                Assert.That(second.Route, Has.None.EqualTo(new GridPoint((int)first.X, (int)first.Y)), "先に着いた人を通り抜けない");
+            }
+        }
+
+        [TestCaseSource(nameof(Handed))]
+        public void すべてかなえた部屋では希望に合った過ごし方をする(string id)
+        {
+            var request = RequestSamples.Load(id);
+
+            var people = StayPlanner.Plan(request, RequestSamples.FindGrantingAll(request));
+
+            // 2 人の希望をすべてかなえると家具がこみ合い、あとの 1 人は座れないことがある
+            Assert.That(people[0].Stays.Last().Kind, Is.Not.EqualTo(StayKind.Look), "ながめるだけで終わらず、くつろぐか体を動かす");
+        }
+
+        [Test]
+        public void クッションは踏まずによける()
+        {
+            var cushion = new Furniture("cushion", "クッション", 1, 1, isWalkable: true);
+            var layout = Layout(Open, Place("b", Bed, 3, 3), Place("c", cushion, 2, 1), Place("d", cushion, 3, 2));
+
+            var stay = Single(layout, new StayWish(StayKind.Sleep, Bed));
+
+            Assert.That(stay.Kind, Is.EqualTo(StayKind.Sleep));
+            Assert.That(stay.Route, Has.None.EqualTo(new GridPoint(2, 1)).And.None.EqualTo(new GridPoint(3, 2)));
+        }
+
+        [Test]
+        public void 壁に向いたいすには座らない()
+        {
+            var stay = Single(Layout(Open, Place("c", Chair, 5, 1, Rotation.Deg180)), new StayWish(StayKind.Sit, Chair));
+
+            Assert.That(stay.Kind, Is.EqualTo(StayKind.Look));
+        }
+
+        private static Stay Single(RoomLayout layout, StayWish wish) => StayPlanner.Plan(Request(wish), layout).Single().Stays.Single();
+
+        private static ResidentRequest Request(StayWish stay)
+        {
+            var near = new Wish("near", "近い", "近づける", true, new[] { new NearCondition(Rules.Place.Of(Sofa), Rules.Place.AnyWindow, 1) }, Lines());
+            return new ResidentRequest("test", "テスト", "題", "手紙", new[] { near }, "どうも", "ぜんぶ", Lines(), "では", stays: new[] { stay });
+        }
+
+        private static SpeechLines Lines() => new SpeechLines(new[] { ((IReadOnlyList<Condition>)new Condition[0], "近い") });
+    }
+}

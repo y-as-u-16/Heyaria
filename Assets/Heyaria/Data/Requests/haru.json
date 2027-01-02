@@ -51,6 +51,10 @@
       ]
     }
   ],
+  "stays": [
+    { "do": "look", "at": "plant", "wish": "plants" },
+    { "do": "sit", "at": "sofa", "wish": "view" }
+  ],
   "greeting": "わあ、ここがわたしの部屋ですね。",
   "greetingForAll": "すごい。お願いしたことが、ぜんぶ入っています！",
   "remarks": [

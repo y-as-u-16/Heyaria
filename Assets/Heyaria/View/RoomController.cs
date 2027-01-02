@@ -60,6 +60,9 @@ namespace Heyaria.View
 
         /// <param name="screen">画面の大きさ。</param>
         /// <param name="area">画面のうち、部屋を見せる範囲。左下が (0, 0)。</param>
+        /// <summary>部屋全体が画面いっぱいに収まる、始めの向きのカメラ。</summary>
+        public OrbitCamera WholeRoom(Vector2 screen) => new OrbitCamera(BoundsOf(Layout.Room), screen);
+
         public void Resize(Vector2 screen, Rect area) => Camera = Camera.Resized(screen, area);
 
         public bool Press(Vector2 position)

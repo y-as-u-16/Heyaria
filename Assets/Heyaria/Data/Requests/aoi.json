@@ -54,10 +54,14 @@
       "hint": "布は、ベッド・ソファ・いす・ラグ・クッションです。まわりの床に色が付いたものを選んで、色の丸を押し、ぜんぶを同じ色にそろえましょう。ラグのほかは、部屋に無ければ数えません。",
       "conditions": [{ "kind": "palette", "furniture": ["bed", "sofa", "chair", "rug", "cushion"], "atMost": 1, "needs": "rug" }],
       "thanks": [
-        { "when": [{ "kind": "matching", "furniture": ["bed", "sofa", "chair", "rug"] }], "say": "いすまで同じ色です。目に入る言葉が少ない字幕みたいで、とても落ち着きます。" },
+        { "when": [{ "kind": "matching", "furniture": ["bed", "sofa", "chair", "rug", "cushion"] }], "say": "クッションまで同じ色です。目に入る言葉が少ない字幕みたいで、とても落ち着きます。" },
         { "say": "布の色が 1 つだけ。よけいなものが目に入らないので、言葉に集中できます。" }
       ]
     }
+  ],
+  "stays": [
+    { "do": "look" },
+    { "do": "sit", "at": "chair", "wish": "focus" }
   ],
   "greeting": "失礼します。……なるほど、こう分けたんですね。",
   "greetingForAll": "失礼します。……すごい。頼んだことが、ひとつも抜けていません。",

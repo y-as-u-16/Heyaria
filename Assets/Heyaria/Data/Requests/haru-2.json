@@ -61,6 +61,10 @@
       ]
     }
   ],
+  "stays": [
+    { "do": "sit", "at": "sofa", "wish": "view" },
+    { "do": "sit", "at": "chair", "wish": "students" }
+  ],
   "greeting": "わあ、わたしの部屋が教室になりましたね。",
   "greetingForAll": "すごい。わたしの部屋が、ちゃんと教室になっています！",
   "closing": "ありがとう。あの子たちの最初の 1 枚が描けたら、見に来てくださいね。"

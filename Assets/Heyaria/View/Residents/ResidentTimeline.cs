@@ -1,0 +1,162 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Heyaria.Rules;
+using UnityEngine;
+
+namespace Heyaria.View
+{
+    /// <summary>ある瞬間の、住む人の場所と向きと体の形。</summary>
+    internal readonly struct ResidentMoment
+    {
+        public ResidentMoment(Vector3 position, Quaternion rotation, ResidentPose pose)
+        {
+            Position = position;
+            Rotation = rotation;
+            Pose = pose;
+        }
+
+        public Vector3 Position { get; }
+
+        public Quaternion Rotation { get; }
+
+        public ResidentPose Pose { get; }
+
+        public static ResidentMoment Lerp(ResidentMoment from, ResidentMoment to, float t)
+        {
+            var eased = Mathf.SmoothStep(0f, 1f, t);
+            var position = Vector3.Lerp(from.Position, to.Position, eased);
+            // ベッドの横を突き抜けないように、上がるときは先に上がり、下りるときはあとから下りる
+            var rise = to.Position.y > from.Position.y ? Mathf.Clamp01(eased * 2.5f) : Mathf.Clamp01(eased * 2.5f - 1.5f);
+            position.y = Mathf.Lerp(from.Position.y, to.Position.y, rise);
+            return new ResidentMoment(position, Quaternion.Slerp(from.Rotation, to.Rotation, eased), ResidentPose.Lerp(from.Pose, to.Pose, eased));
+        }
+    }
+
+    /// <summary>住む人 1 人の時間割。歩いて、向きを変えて、座るなどして過ごすことを繰り返す。</summary>
+    internal sealed class ResidentTimeline
+    {
+        private const float TurnSeconds = 0.4f;
+        private const float SettleSeconds = 0.9f;
+        private const float EarlierStaySeconds = 2.6f;
+        // 歩き始めと歩き終わりで、足の振りを大きくしたり小さくしたりする長さ
+        private const float StrideCells = 0.6f;
+
+        // 3 つの雰囲気のソファといすの座面は、どれもほぼこの高さ
+        private const float SeatHeight = 0.86f;
+        private const float HipAboveSeat = 0.17f;
+        private const float MattressHeight = 1.02f;
+        private const float BackThickness = 0.2f;
+        // 足が座面の前へ出るように、ソファは浅く座る。いすは小さいので、背もたれの近くに座る
+        private const float SofaForward = 0.4f;
+        private const float ChairForward = -0.08f;
+        private const float PillowToEdge = 0.78f;
+        private const float HeadHeight = 3.62f;
+
+        private readonly List<(float Start, Func<float, ResidentMoment> Show)> parts = new List<(float, Func<float, ResidentMoment>)>();
+        private readonly IReadOnlyList<(Stay Stay, ResidentPath Path)> visits;
+        private readonly float scale;
+
+        /// <param name="person">過ごす場所の並び。</param>
+        /// <param name="strolling">立てるマス。</param>
+        /// <param name="scale">体の中の長さ 1 が、何マスか。</param>
+        public ResidentTimeline(ResidentStay person, Strolling strolling, float scale)
+        {
+            this.scale = scale;
+            visits = person.Stays.Select(stay => (stay, new ResidentPath(stay.Route, cell => strolling.CanStandAt(cell) && !person.Avoided.Contains(cell)))).ToList();
+            WalkLength = visits.Sum(visit => visit.Path.Length);
+            StillSeconds = visits.Count * (TurnSeconds + SettleSeconds) + (visits.Count - 1) * (EarlierStaySeconds + SettleSeconds);
+        }
+
+        /// <summary>歩く長さの合計。単位はマス。</summary>
+        public float WalkLength { get; }
+
+        /// <summary>最後の場所に落ち着くまでの、歩いていない秒数。</summary>
+        public float StillSeconds { get; }
+
+        /// <param name="start">部屋に入る時刻。</param>
+        /// <param name="speed">1 秒に歩くマス。</param>
+        /// <returns>最後の場所に落ち着く時刻。</returns>
+        public float Plan(float start, float speed)
+        {
+            parts.Clear();
+            var time = start;
+            for (var i = 0; i < visits.Count; i++)
+            {
+                var (stay, path) = visits[i];
+                time = AddWalk(time, path, speed);
+                var arrived = WalkingAt(path, path.Length);
+                var facing = new ResidentMoment(arrived.Position, stay.Kind == StayKind.Sleep ? arrived.Rotation : Facing(stay), arrived.Pose);
+                time = AddChange(time, TurnSeconds, arrived, _ => facing);
+                time = AddChange(time, SettleSeconds, facing, later => Resting(stay, later));
+                parts.Add((time, later => Resting(stay, later)));
+                if (i == visits.Count - 1) break;
+
+                time += EarlierStaySeconds;
+                var leaving = Resting(stay, EarlierStaySeconds);
+                var next = WalkingAt(visits[i + 1].Path, 0f);
+                time = AddChange(time, SettleSeconds, leaving, _ => next);
+            }
+
+            return time;
+        }
+
+        /// <param name="time">場面が始まってからの秒数。落ち着いたあとは、いつまでも過ごし続ける。</param>
+        public ResidentMoment At(float time)
+        {
+            var (start, show) = parts.LastOrDefault(part => part.Start <= time);
+            return show == null ? parts[0].Show(0f) : show(time - start);
+        }
+
+        private float AddWalk(float start, ResidentPath path, float speed)
+        {
+            if (path.Length <= 0f) return start;
+
+            parts.Add((start, time => WalkingAt(path, Mathf.Min(time * speed, path.Length))));
+            return start + path.Length / speed;
+        }
+
+        private float AddChange(float start, float seconds, ResidentMoment from, Func<float, ResidentMoment> to)
+        {
+            parts.Add((start, time => ResidentMoment.Lerp(from, to(0f), Mathf.Clamp01(time / seconds))));
+            return start + seconds;
+        }
+
+        private static ResidentMoment WalkingAt(ResidentPath path, float distance)
+        {
+            var strength = Mathf.Clamp01(Mathf.Min(distance, path.Length - distance) / StrideCells);
+            var spot = path.At(distance);
+            var heading = path.HeadingAt(distance);
+            // 歩かないときは、玄関から部屋の奥を向く
+            if (heading.sqrMagnitude < 0.0001f) heading = Vector2.down;
+            return new ResidentMoment(ToWorld(spot.x, spot.y), Upright(heading.x, heading.y), ResidentMotion.Walking(distance, strength));
+        }
+
+        private ResidentMoment Resting(Stay stay, float time)
+        {
+            var face = new Vector2((float)stay.FaceX, (float)stay.FaceY);
+            var spot = new Vector2((float)stay.X, (float)stay.Y);
+            var pose = ResidentMotion.Staying(stay.Kind, time, SeatHeight / scale + HipAboveSeat);
+            switch (stay.Kind)
+            {
+                case StayKind.Sit:
+                    spot += face * (stay.Item.Furniture.Width == 1 ? ChairForward : SofaForward);
+                    return new ResidentMoment(ToWorld(spot.x, spot.y), Facing(stay), pose);
+                case StayKind.Sleep:
+                    // 頭が枕の真ん中に来るように、足の位置を決める
+                    spot += face * (HeadHeight * scale - (stay.Item.Furniture.Width / 2f - PillowToEdge));
+                    var toHead = -ToWorld(face.x, face.y);
+                    return new ResidentMoment(ToWorld(spot.x, spot.y) + Vector3.up * (MattressHeight + BackThickness), Quaternion.LookRotation(Vector3.down, toHead), pose);
+                default:
+                    return new ResidentMoment(ToWorld(spot.x, spot.y), Facing(stay), pose);
+            }
+        }
+
+        private static Quaternion Facing(Stay stay) => Upright((float)stay.FaceX, (float)stay.FaceY);
+
+        // 体の正面は Z の負の向きなので、進む向きの反対を Z に合わせる
+        private static Quaternion Upright(float x, float y) => Quaternion.LookRotation(-ToWorld(x, y), Vector3.up);
+
+        private static Vector3 ToWorld(float x, float y) => new Vector3(x, 0f, -y);
+    }
+}
