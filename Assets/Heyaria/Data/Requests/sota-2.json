@@ -65,8 +65,8 @@
     }
   ],
   "stays": [
-    { "do": "look", "at": "shelf", "wish": "recipes" },
     { "do": "look", "at": "fridge", "wish": "quick-meal" },
+    { "do": "look", "at": "shelf", "wish": "recipes" },
     { "do": "sleep", "at": "bed" }
   ],
   "greeting": "おじゃまします。……ああ、朝の部屋だ。",

@@ -353,8 +353,11 @@ namespace Heyaria.View
             }
             finally
             {
+                // 記録に失敗しても、もう一度引き渡せるように、いったん戻す
+                isHandingOver = false;
                 // 場面の途中でアプリを閉じても残るように、先に記録する
                 var entry = session.HandOver(layout, DateTime.Now.ToString(DateFormat, CultureInfo.InvariantCulture), jpg, out var isKept);
+                isHandingOver = true;
                 StartCoroutine(WatchResidents(request, layout, () => ShowHandedOver(entry, isKept)));
             }
         }
@@ -380,11 +383,11 @@ namespace Heyaria.View
                 shell.Show(RoomProblems.None);
                 shownProblems = null;
                 furniture.Pose(layout);
-                var sceneCamera = new SceneCamera(controller.Camera, controller.WholeRoom(CurrentScreenSize));
+                var sceneCamera = new SceneCamera(controller.Camera);
                 while (!residents.IsOver)
                 {
                     residents.Follow(Time.deltaTime);
-                    sceneCamera.Follow(residents.Focus, Time.deltaTime);
+                    sceneCamera.Follow(residents.Focus, controller.WholeRoom(CurrentScreenSize), Time.deltaTime);
                     viewCamera.transform.SetPositionAndRotation(sceneCamera.Position, sceneCamera.Rotation);
                     shell.Follow(sceneCamera.Rotation, Time.deltaTime);
                     yield return null;

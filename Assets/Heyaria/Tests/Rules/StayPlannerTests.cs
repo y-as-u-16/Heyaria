@@ -143,6 +143,44 @@ namespace Heyaria.Rules.Tests
             Assert.That(stay.Route, Has.None.EqualTo(new GridPoint(2, 1)).And.None.EqualTo(new GridPoint(3, 2)));
         }
 
+        [TestCase(Rotation.Deg0)]
+        [TestCase(Rotation.Deg90)]
+        [TestCase(Rotation.Deg180)]
+        [TestCase(Rotation.Deg270)]
+        public void どの向きのソファでも先に座った人の足をよけて歩く(Rotation rotation)
+        {
+            var layout = Layout(Open, Place("s", Sofa, 4, 4, rotation), Place("b", Bed, 1, 7));
+            var request = PairOf(new StayWish(StayKind.Sit, Sofa, who: "ア"), new StayWish(StayKind.Look, Bed, who: "イ"));
+
+            var people = StayPlanner.Plan(request, layout);
+
+            var sitting = people[0].Stays.Last();
+            Assert.That(sitting.Kind, Is.EqualTo(StayKind.Sit));
+            Assert.That(people[1].Avoided, Does.Contain(sitting.Route.Last()), "足を出すマス");
+            Assert.That(people[1].Stays.SelectMany(stay => stay.Route), Has.None.EqualTo(sitting.Route.Last()));
+        }
+
+        [Test]
+        public void 先の人が玄関から動けなければあとの人は入らない()
+        {
+            var shut = Layout(Open, Place("a", Box, 2, 1), Place("b", Box, 1, 2));
+
+            var people = StayPlanner.Plan(PairOf(new StayWish(StayKind.Yoga, null, who: "ア"), new StayWish(StayKind.Yoga, null, who: "イ")), shut);
+
+            Assert.That(people.Select(person => person.Who), Is.EqualTo(new[] { "ア" }));
+        }
+
+        [Test]
+        public void ふたりの依頼ではそれぞれ自分の過ごし方をする()
+        {
+            var request = RequestSamples.Load("kaho-riku");
+
+            var people = StayPlanner.Plan(request, RequestSamples.FindGrantingAll(request));
+
+            Assert.That(people[0].Stays.Single().Kind, Is.EqualTo(StayKind.Sleep), "カホ");
+            Assert.That(people[1].Stays.Single().Kind, Is.Not.EqualTo(StayKind.Sleep), "リク");
+        }
+
         [Test]
         public void 壁に向いたいすには座らない()
         {
@@ -153,10 +191,15 @@ namespace Heyaria.Rules.Tests
 
         private static Stay Single(RoomLayout layout, StayWish wish) => StayPlanner.Plan(Request(wish), layout).Single().Stays.Single();
 
-        private static ResidentRequest Request(StayWish stay)
+        private static ResidentRequest Request(StayWish stay) => RequestOf(new[] { stay });
+
+        private static ResidentRequest PairOf(params StayWish[] stays) => RequestOf(stays, new Resident("ア", "どうも"), new Resident("イ", "どうも"));
+
+        private static ResidentRequest RequestOf(StayWish[] stays, params Resident[] residents)
         {
-            var near = new Wish("near", "近い", "近づける", true, new[] { new NearCondition(Rules.Place.Of(Sofa), Rules.Place.AnyWindow, 1) }, Lines());
-            return new ResidentRequest("test", "テスト", "題", "手紙", new[] { near }, "どうも", "ぜんぶ", Lines(), "では", stays: new[] { stay });
+            var wishes = residents.Select(resident => resident.Name).DefaultIfEmpty()
+                .Select(from => new Wish($"near{from}", "近い", "近づける", true, new[] { new NearCondition(Rules.Place.Of(Sofa), Rules.Place.AnyWindow, 1) }, Lines(), from));
+            return new ResidentRequest("test", "テスト", "題", "手紙", wishes, "どうも", "ぜんぶ", Lines(), "では", residents: residents, stays: stays);
         }
 
         private static SpeechLines Lines() => new SpeechLines(new[] { ((IReadOnlyList<Condition>)new Condition[0], "近い") });

@@ -96,7 +96,8 @@ namespace Heyaria.View
         }
 
         /// <summary>上にシートを重ねたか。横向きではシートの上からボタンがはみ出すので、重ねている間は見えなくする。</summary>
-        public void SetCovered(bool isCovered) => steps.visible = !isCovered;
+        // visible で見せると、住む人の場面で親が隠しても残ってしまう
+        public void SetCovered(bool isCovered) => steps.style.visibility = isCovered ? Visibility.Hidden : new StyleEnum<Visibility>(StyleKeyword.Null);
 
         public void ShowMessage(string text)
         {

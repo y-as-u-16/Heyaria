@@ -39,6 +39,7 @@ namespace Heyaria.View.Tests
         {
             var layout = request.Room == SampleRoom.LayoutB.Room ? SampleRoom.LayoutB : SampleRoom.Layout;
             var strolling = new Strolling(layout);
+            var seats = StayPlanner.Plan(request, layout).SelectMany(person => person.Stays).Where(stay => stay.Item != null).Select(stay => stay.Item.Footprint).ToList();
             using var scene = Create(request, layout);
 
             Assert.That(scene.Seconds, Is.InRange(ResidentScene.ShortestSeconds, ResidentScene.LongestSeconds + 0.01f));
@@ -48,8 +49,7 @@ namespace Heyaria.View.Tests
                 foreach (var spot in scene.Spots)
                 {
                     var cell = BoardSpace.ToCell(spot);
-                    var onSeat = layout.Placements.Any(item => item.Footprint.Contains(cell) && item.Furniture.IsSoft);
-                    Assert.That(strolling.CanStandAt(cell) || onSeat, Is.True, $"{time} 秒に {cell} にいる");
+                    Assert.That(strolling.CanStandAt(cell) || seats.Any(seat => seat.Contains(cell)), Is.True, $"{time} 秒に {cell} にいる");
                 }
 
                 scene.Follow(Frame);

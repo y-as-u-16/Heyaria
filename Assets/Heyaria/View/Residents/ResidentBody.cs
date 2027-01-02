@@ -87,7 +87,7 @@ namespace Heyaria.View
             rightLeg.Bend(pose.RightLeg, 1f, -1f);
             // 寝ている間は、ベッドの上なので床に影を落とさない
             var isUpright = (rotation * Vector3.up).y > 0.9f;
-            shadow.gameObject.SetActive(isUpright);
+            shadow.gameObject.SetActive(isUpright && size > 0f);
             shadow.localPosition = new Vector3(position.x, ShadowHeight, position.z);
         }
 

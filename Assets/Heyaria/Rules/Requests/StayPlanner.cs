@@ -35,16 +35,25 @@ namespace Heyaria.Rules
 
         /// <param name="request">引き渡した依頼。</param>
         /// <param name="layout">引き渡した配置。</param>
-        /// <returns>住む人の分。2 人なら、2 人目は 1 人目が落ち着いてから入る。玄関に立てなければ空。</returns>
+        /// <returns>住む人の分。2 人なら、2 人目は 1 人目が使う所をよける。玄関に立てない人は除く。</returns>
         public static IReadOnlyList<ResidentStay> Plan(ResidentRequest request, RoomLayout layout)
         {
             var granted = new HashSet<string>(request.GrantedIn(layout).Select(wish => wish.Id));
             var wishes = request.Stays.Where(stay => stay.WishId == null || granted.Contains(stay.WishId)).ToList();
             var people = request.Residents.Count == 0 ? new string[] { null } : request.Residents.Select(resident => resident.Name).ToArray();
             var planner = new StayPlanner(layout);
-            return planner.strolling.CanStandAt(layout.Room.Entrance)
-                ? people.Select(who => planner.PlanFor(who, wishes.Where(stay => stay.Who == who).ToList(), people.Length == 1 ? MaxStays : MaxStaysTogether)).ToList().AsReadOnly()
-                : (IReadOnlyList<ResidentStay>)Array.Empty<ResidentStay>();
+            var plans = new List<ResidentStay>();
+            if (!planner.strolling.CanStandAt(layout.Room.Entrance)) return plans.AsReadOnly();
+
+            foreach (var who in people)
+            {
+                // 先の人が玄関から動けなければ、あとの人は入る所が無い
+                if (plans.Any(plan => CellsOf(plan.Stays.Last()).Contains(layout.Room.Entrance))) break;
+
+                plans.Add(planner.PlanFor(who, wishes.Where(stay => stay.Who == who).ToList(), people.Length == 1 ? MaxStays : MaxStaysTogether));
+            }
+
+            return plans.AsReadOnly();
         }
 
         private ResidentStay PlanFor(string who, IReadOnlyList<StayWish> wishes, int most)
@@ -52,38 +61,36 @@ namespace Heyaria.Rules
             var avoided = new HashSet<GridPoint>(taken);
             var stays = new List<Stay>();
             var here = layout.Room.Entrance;
-            // 行ける所どうしは必ずつながっているので、できるかどうかは玄関から確かめれば足りる
             var possible = wishes.Where(wish => TryPlan(wish, layout.Room.Entrance) != null).ToList();
             foreach (var wish in possible.Skip(possible.Count - most))
             {
+                // 玄関にクッションがあると、玄関からは行けても、ここからは戻って通れないことがある
                 var stay = TryPlan(wish, here);
+                if (stay == null) continue;
+
                 stays.Add(stay);
                 here = stay.Route.Last();
             }
 
             if (stays.Count == 0) stays.Add(LookAtWindow(here) ?? new Stay(StayKind.Look, new[] { here }, here.X + 0.5, here.Y + 0.5, 0, 1));
-            Take(stays.Last());
+            taken.UnionWith(CellsOf(stays.Last()));
             return new ResidentStay(who, stays, avoided);
         }
 
-        private void Take(Stay stay)
+        /// <summary>過ごしている人の体が入るマス。</summary>
+        private static IEnumerable<GridPoint> CellsOf(Stay stay)
         {
             var center = new GridPoint((int)Math.Floor(stay.X), (int)Math.Floor(stay.Y));
             switch (stay.Kind)
             {
-                case StayKind.Sleep:
-                    taken.UnionWith(stay.Item.Footprint.Cells());
-                    break;
+                case StayKind.Sleep: return stay.Item.Footprint.Cells();
+                case StayKind.Look: return new[] { center };
                 case StayKind.Sit:
-                    // 足は、座った所の前のマスに出る
-                    taken.UnionWith(new[] { center, center.Offset((int)stay.FaceX, (int)stay.FaceY) });
-                    break;
-                case StayKind.Look:
-                    taken.Add(center);
-                    break;
-                default:
-                    taken.UnionWith(new CellRect(center.Offset(-ExerciseSize / 2, -ExerciseSize / 2), ExerciseSize, ExerciseSize).Cells());
-                    break;
+                    // 足は、座った列の前のマスに出る
+                    var isSideways = stay.Item.Rotation.IsSideways();
+                    var row = stay.Item.Footprint.Cells().Where(cell => isSideways ? cell.Y == center.Y : cell.X == center.X).ToList();
+                    return row.Concat(row.Select(cell => cell.Offset((int)stay.FaceX, (int)stay.FaceY))).Distinct();
+                default: return new CellRect(center.Offset(-ExerciseSize / 2, -ExerciseSize / 2), ExerciseSize, ExerciseSize).Cells();
             }
         }
 

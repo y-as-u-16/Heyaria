@@ -11,15 +11,12 @@ namespace Heyaria.View
         private const float FollowSpeed = 1.2f;
         private const float MoveSpeed = 2.2f;
 
-        private readonly OrbitCamera whole;
         private Vector3 focus;
 
         /// <param name="now">今のカメラ。ここから動き始める。</param>
-        /// <param name="whole">部屋全体が収まるカメラ。</param>
-        public SceneCamera(OrbitCamera now, OrbitCamera whole)
+        public SceneCamera(OrbitCamera now)
         {
-            this.whole = whole;
-            focus = whole.Pivot;
+            focus = now.Pivot;
             Position = now.Position;
             Rotation = now.Rotation;
         }
@@ -29,8 +26,9 @@ namespace Heyaria.View
         public Quaternion Rotation { get; private set; }
 
         /// <param name="spot">住む人がいる所。</param>
+        /// <param name="whole">部屋全体が収まるカメラ。画面を回すと変わる。</param>
         /// <param name="deltaTime">前のフレームからの秒数。</param>
-        public void Follow(Vector3 spot, float deltaTime)
+        public void Follow(Vector3 spot, OrbitCamera whole, float deltaTime)
         {
             var wanted = Vector3.Lerp(whole.Pivot, new Vector3(spot.x, 0f, spot.z), FollowRatio);
             focus = Vector3.Lerp(focus, wanted, 1f - Mathf.Exp(-FollowSpeed * deltaTime));

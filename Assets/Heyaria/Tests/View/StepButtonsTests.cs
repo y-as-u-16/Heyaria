@@ -121,6 +121,18 @@ namespace Heyaria.View.Tests
             Assert.That(stage.Root.panel.Pick(center), Is.SameAs(stage.Root.Q("undo")));
         }
 
+        [UnityTest]
+        public IEnumerator 親を隠すとボタンも隠れる()
+        {
+            panel.Show(SampleRoom.Layout, null);
+            panel.SetCovered(false);
+
+            stage.Root.style.visibility = Visibility.Hidden;
+            yield return UiStage.WaitForLayout();
+
+            Assert.That(stage.Root.Q("undo").resolvedStyle.visibility, Is.EqualTo(Visibility.Hidden));
+        }
+
         private VisualElement ArrowOf(string button) => stage.Root.Q(button).Q(className: "decor-step-arrow");
 
         private IEnumerator PressBoth()
