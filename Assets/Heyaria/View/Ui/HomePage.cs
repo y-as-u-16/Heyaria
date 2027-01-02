@@ -44,24 +44,25 @@ namespace Heyaria.View
 
         public event Action<ResidentRequest> RequestPicked;
 
-        public event Action FreePicked;
+        /// <summary>自由に飾るほうを選んだ。引数は間取り。</summary>
+        public event Action<Room> FreePicked;
 
         public event Action AlbumPicked;
 
         /// <param name="statuses">依頼の一覧。</param>
         /// <param name="albumCount">アルバムの枚数。</param>
-        /// <param name="hasFreeRoom">自由に飾る部屋に、手を付けたことがあるか。</param>
+        /// <param name="freeRooms">自由に飾れる間取りと、手を付けたことがあるか。</param>
         /// <param name="canClose">選ばずに閉じられるか。</param>
         /// <param name="notice">先に知らせる困りごと。無ければ空。</param>
         /// <param name="arrival">届いたお礼と、開いた依頼。</param>
-        public void Show(IEnumerable<RequestStatus> statuses, int albumCount, bool hasFreeRoom, bool canClose, string notice, GiftArrival arrival)
+        public void Show(IEnumerable<RequestStatus> statuses, int albumCount, IEnumerable<(Room Room, bool IsStarted)> freeRooms, bool canClose, string notice, GiftArrival arrival)
         {
             page.Body.Clear();
             if (notice.Length > 0) UiParts.AddProse(page.Body, notice, "page-notice");
             GiftNews.AddTo(page.Body, arrival);
             UiParts.AddProse(page.Body, "住む人の希望をかなえて、部屋を引き渡しましょう。時間の制限はありません。", "page-text");
             foreach (var status in statuses) AddRequest(status);
-            AddCard("free", "自由に飾る", "依頼なしで、好きなように飾る", hasFreeRoom ? "つづきから" : null, () => FreePicked?.Invoke()).AddToClassList("home-free");
+            foreach (var (room, isStarted) in freeRooms) AddFree(room, isStarted);
             if (albumCount > 0) UiParts.AddButton(page.Body, $"アルバム（{albumCount}）", () => AlbumPicked?.Invoke()).AddToClassList("page-button");
             page.Show("だれの部屋をつくる？", canClose);
         }
@@ -83,6 +84,11 @@ namespace Heyaria.View
             card.EnableInClassList("follow-up", request.Continues != null);
             if (request.Gift != null) AddLine(card, GiftTextOf(status));
             if (!isOpen) AddLine(card, $"{string.Join("と", status.WaitingFor.Select(other => other.Name))}に引き渡すと開きます").AddToClassList("home-lock");
+        }
+
+        private void AddFree(Room room, bool isStarted)
+        {
+            AddCard($"free-{room.Id}", $"自由に飾る　{room.Name}", "依頼なしで、好きなように飾る", isStarted ? "つづきから" : null, () => FreePicked?.Invoke(room)).AddToClassList("home-free");
         }
 
         private static string GiftTextOf(RequestStatus status)

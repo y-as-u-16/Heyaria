@@ -28,6 +28,7 @@ namespace Heyaria.View
 
         [SerializeField] private TextAsset furnitureData;
         [SerializeField] private TextAsset roomData;
+        [SerializeField] private TextAsset[] otherRoomData = Array.Empty<TextAsset>();
         [SerializeField] private TextAsset[] styleData = Array.Empty<TextAsset>();
         [SerializeField] private RoomLook[] looks = Array.Empty<RoomLook>();
         [SerializeField] private TextAsset licenseData;
@@ -47,14 +48,15 @@ namespace Heyaria.View
         private RoomFeel feel;
         private RoomController controller;
         private PlaySession session;
-        private RoomLayout initialLayout;
         private bool isSaveUnreadable;
         private GestureReader gestures;
+        private RoomScenery scenery;
         private EyeLevelMode eyeLevel;
         private UiTouchFilter uiTouches;
         private BlockFactory blocks;
         private FurnitureBuilder builder;
         private IRoomShell shell;
+        private GameObject plainShell;
         private FurnitureViews furniture;
         private FurnitureCatalog catalog;
         private IReadOnlyList<RoomStyle> styles;
@@ -79,7 +81,7 @@ namespace Heyaria.View
         private void Awake()
         {
             Application.targetFrameRate = FramesPerSecond;
-            if (!RoomLoading.TryLoad(TextOf(furnitureData), TextOf(roomData), out catalog, out initialLayout, out var error)
+            if (!RoomLoading.TryLoad(TextOf(furnitureData), TextOf(roomData), out catalog, out var firstRoom, out var error)
                 || !TryLoadStyles(out error))
             {
                 Debug.LogError($"部屋を読み込めませんでした: {error}", this);
@@ -89,7 +91,8 @@ namespace Heyaria.View
                 return;
             }
 
-            session = new PlaySession(Application.persistentDataPath, initialLayout.WithStyle(styles[0]), catalog, styles, LoadRequests());
+            var initials = LoadOtherRooms().Prepend(firstRoom).Select(layout => layout.WithStyle(styles[0])).ToList();
+            session = new PlaySession(Application.persistentDataPath, initials, catalog, styles, LoadRequests(initials.Select(layout => layout.Room).ToList()));
             Build(session.OpenCurrent(out isSaveUnreadable));
         }
 
@@ -118,6 +121,7 @@ namespace Heyaria.View
             guide?.Dispose();
             furniture?.Dispose();
             builder?.Dispose();
+            scenery?.Dispose();
             blocks?.Dispose();
         }
 
@@ -132,38 +136,66 @@ namespace Heyaria.View
             return true;
         }
 
-        private IReadOnlyList<ResidentRequest> LoadRequests()
+        private IReadOnlyList<RoomLayout> LoadOtherRooms()
         {
-            var requests = RoomLoading.LoadRequests(requestData.Select(TextOf), initialLayout.Room, catalog, out var error);
+            var layouts = RoomLoading.LoadRooms(otherRoomData.Select(TextOf), catalog, out var error);
+            if (error.Length > 0) Debug.LogError($"使えない間取りがあります: {error}", this);
+            return layouts;
+        }
+
+        private IReadOnlyList<ResidentRequest> LoadRequests(IReadOnlyList<Room> rooms)
+        {
+            var requests = RoomLoading.LoadRequests(requestData.Select(TextOf), rooms, catalog, out var error);
             if (error.Length > 0) Debug.LogError($"使えない依頼があります: {error}", this);
             return requests;
         }
 
-        private RoomLook LookOf(RoomStyle style) => RoomLook.Find(looks, style);
+        private RoomLook LookOf(RoomStyle style) => scenery.LookOf(style);
+
+        private static float TapSlop => (Screen.dpi > 0f ? Screen.dpi : FallbackDpi) * TapSlopInches;
 
         private void Build(RoomLayout layout)
         {
             controller = new RoomController(layout, CurrentScreenSize);
-            var tapSlop = (Screen.dpi > 0f ? Screen.dpi : FallbackDpi) * TapSlopInches;
-            gestures = new GestureReader(controller, tapSlop);
-            eyeLevel = new EyeLevelMode(viewCamera, furnitureLight, bakedRoom, eyeLevelRoom, tapSlop);
+            gestures = new GestureReader(controller, TapSlop);
             uiTouches = new UiTouchFilter(IsOverPanel);
             blocks = new BlockFactory(cube, blockMaterial);
-            Dress(layout.Style);
-            shell = CreateShell(layout.Room);
-            // 起動した瞬間に、手前の壁が沈む動きを見せない
-            shell.Follow(controller.Camera.Rotation, float.PositiveInfinity);
-            furniture = new FurnitureViews(layout, builder, transform);
-            controller.TurnRefused += furniture.Shake;
+            scenery = new RoomScenery(bakedRoom, eyeLevelRoom, looks, transform);
+            SetUpRoom(layout);
+            controller.TurnRefused += id => furniture.Shake(id);
             feel = new RoomFeel(SoundPlayer.Create(gameObject, sounds, feelSettings), new DeviceHaptics(), feelSettings);
             viewCamera.fieldOfView = OrbitCamera.FieldOfView;
         }
+
+        private void SetUpRoom(RoomLayout layout)
+        {
+            shell = CreateShell(layout.Room);
+            eyeLevel = new EyeLevelMode(viewCamera, furnitureLight, scenery.Above, scenery.EyeLevel, TapSlop);
+            Dress(layout.Style);
+            // 出した瞬間に、手前の壁が沈む動きを見せない
+            shell.Follow(controller.Camera.Rotation, float.PositiveInfinity);
+            furniture = new FurnitureViews(layout, builder, transform);
+            shownProblems = null;
+        }
+
+        /// <summary>別の間取りに入れ替える。同じ ID の家具が前の間取りから滑ってこないように、家具も作り直す。</summary>
+        private void ChangeRoom(RoomLayout layout)
+        {
+            var oldBuilder = builder;
+            furniture.Dispose();
+            SetUpRoom(layout);
+            oldBuilder.Dispose();
+            OfferStyles();
+            ShowStyle();
+        }
+
+        private void OfferStyles() => picker.Offer(styles.Select(style => (style, LookOf(style).Thumbnail)));
 
         /// <summary>床と壁と光を雰囲気に合わせ、これから作る家具の見た目を決める。</summary>
         private void Dress(RoomStyle style)
         {
             var look = LookOf(style);
-            if (bakedRoom != null) bakedRoom.Wear(look);
+            if (scenery.Above != null) scenery.Above.Wear(look);
             look.LightUp(furnitureLight, viewCamera);
             builder = new FurnitureBuilder(look.Furniture, blocks, cube, shadowMaterial);
             shownStyle = style;
@@ -196,7 +228,8 @@ namespace Heyaria.View
             panel.CloseRequested += controller.Deselect;
             panel.UndoRequested += controller.Undo;
             panel.RedoRequested += controller.Redo;
-            picker = new StylePicker(document.rootVisualElement, styles.Select(style => (style, LookOf(style).Thumbnail)));
+            picker = new StylePicker(document.rootVisualElement);
+            OfferStyles();
             picker.Picked += controller.ChangeStyle;
             bar = new RoomBar(document.rootVisualElement);
             bar.ThemePressed += ChooseStyle;
@@ -214,7 +247,8 @@ namespace Heyaria.View
             BuildMenu();
             feel.Listen(controller, guide, menu);
             pages = new PlayPages(document.rootVisualElement, session);
-            pages.RoomPicked += OpenRoom;
+            pages.RequestPicked += request => OpenRoom(request, session.FreeRoom);
+            pages.FreeRoomPicked += room => OpenRoom(null, room);
             BuildLicenses();
             ShowRequest();
             Welcome();
@@ -262,13 +296,16 @@ namespace Heyaria.View
         }
 
         /// <param name="request">飾る依頼。自由に飾るなら null。</param>
-        private void OpenRoom(ResidentRequest request)
+        /// <param name="freeRoom">自由に飾るときの間取り。</param>
+        private void OpenRoom(ResidentRequest request, Room freeRoom)
         {
             controller.Rest();
-            var isSameRoom = request == session.Current;
-            var layout = session.SwitchTo(request, controller.Layout, out var isUnreadable);
+            var isSamePlace = session.IsAt(request, freeRoom);
+            var before = controller.Layout.Room;
+            var layout = session.SwitchTo(request, freeRoom, controller.Layout, out var isUnreadable);
             // 同じ部屋に戻っただけなら、それまでの操作を続けて戻せるようにする
-            if (!isSameRoom) controller.Open(layout);
+            if (!isSamePlace) controller.Open(layout);
+            if (layout.Room != before) ChangeRoom(layout);
             ShowRequest();
             if (isUnreadable) Tell(SaveUnreadableNotice);
         }
@@ -435,10 +472,13 @@ namespace Heyaria.View
         /// <summary>焼き込んだ部屋が今の間取りと違えば使わない。窓や壁が、ルールとずれて見えるのを防ぐ。</summary>
         private IRoomShell CreateShell(Room room)
         {
-            if (bakedRoom != null && bakedRoom.TryUse(room)) return bakedRoom;
+            if (plainShell != null) Destroy(plainShell);
+            if (scenery.TryUse(room)) return scenery.Above;
 
             Debug.LogWarning($"部屋 {room.Id} は光を焼き込んでいないため、単色の床と壁で表示します", this);
-            return new RoomShell(room, blocks, transform);
+            plainShell = new GameObject("Plain Room");
+            plainShell.transform.SetParent(transform, false);
+            return new RoomShell(room, blocks, plainShell.transform);
         }
 
         /// <summary>UI Toolkit の準備ができるまでは何もせず、次のフレームでやり直す。</summary>

@@ -15,6 +15,7 @@ namespace Heyaria.View
         private readonly VisualElement root;
         private readonly VisualElement list;
         private readonly Label title;
+        private readonly Label moods;
         private readonly VisualElement rowArea;
         private readonly VisualElement hint;
         private readonly VisualElement hintHeader;
@@ -29,6 +30,7 @@ namespace Heyaria.View
             root = UiParts.Add(parent, new VisualElement(), "wishes", UiParts.HiddenClass);
             list = UiParts.Add(root, new VisualElement());
             title = UiParts.Add(list, new Label(), "wishes-title");
+            moods = UiParts.Add(list, new Label(), "wishes-moods", UiParts.HiddenClass);
             rowArea = UiParts.Add(list, new VisualElement());
             hint = UiParts.Add(root, new VisualElement(), UiParts.HiddenClass);
             hintHeader = UiParts.Add(hint, new VisualElement(), "wish");
@@ -47,10 +49,11 @@ namespace Heyaria.View
             request = newRequest;
             CloseHint();
             root.EnableInClassList(UiParts.HiddenClass, request == null);
+            moods.EnableInClassList(UiParts.HiddenClass, request == null || request.Residents.Count == 0);
             rowArea.Clear();
             rows = request == null
                 ? Array.Empty<WishRow>()
-                : (IReadOnlyList<WishRow>)request.Wishes.Select(wish => UiParts.Add(rowArea, new WishRow(wish, () => OpenHint(wish)))).ToList();
+                : (IReadOnlyList<WishRow>)request.Wishes.Select(wish => UiParts.Add(rowArea, new WishRow(wish, request.OwnerOf(wish), () => OpenHint(wish)))).ToList();
         }
 
         /// <summary>かなった印を付けたり外したりする。</summary>
@@ -59,6 +62,7 @@ namespace Heyaria.View
             if (request == null) return;
 
             title.text = $"{request.Name}の希望　{granted.Count} / {rows.Count}";
+            moods.text = string.Join("　", request.Residents.Select(resident => $"{resident.Name}: {(request.IsHappy(resident, granted) ? "うれしい" : "もう少し")}"));
             foreach (var row in rows) row.IsGranted = granted.Contains(row.Wish);
             ShowHintTick();
         }
@@ -85,7 +89,7 @@ namespace Heyaria.View
             hint.EnableInClassList(UiParts.HiddenClass, wish == null);
             if (wish == null) return;
 
-            hintTitle.text = wish.Text;
+            hintTitle.text = request.TextOf(wish);
             hintText.text = UiParts.Prose(wish.Hint);
             ShowHintTick();
         }

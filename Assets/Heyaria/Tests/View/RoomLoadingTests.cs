@@ -87,7 +87,7 @@ namespace Heyaria.View.Tests
         [Test]
         public void 読めない依頼は飛ばして残りで遊べる()
         {
-            var requests = RoomLoading.LoadRequests(new[] { null, ReadData("Requests/sota.json"), "{ 壊れた JSON" }, SampleRoom.Layout.Room, SampleRoom.Catalog, out var error);
+            var requests = RoomLoading.LoadRequests(new[] { null, ReadData("Requests/sota.json"), "{ 壊れた JSON" }, new[] { SampleRoom.Layout.Room }, SampleRoom.Catalog, out var error);
 
             Assert.That(requests.Select(request => request.Id), Is.EqualTo(new[] { "sota" }));
             Assert.That(error.Split('\n'), Has.Length.EqualTo(2));

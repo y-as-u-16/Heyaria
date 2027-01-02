@@ -19,9 +19,8 @@ namespace Heyaria.View
 
         public RoomController(RoomLayout layout, Vector2 screen)
         {
-            var map = layout.Room.Map;
             StartFrom(layout);
-            Camera = new OrbitCamera(BoardSpace.BoundsOf(new CellRect(new GridPoint(0, 0), map.Width, map.Depth), 0f), screen);
+            Camera = new OrbitCamera(BoundsOf(layout.Room), screen);
         }
 
         /// <summary>回せる場所が近くに無く、家具を回さなかった。引数は配置 ID。</summary>
@@ -187,10 +186,11 @@ namespace Heyaria.View
             Apply(initial.WithStyle(Layout.Style), null);
         }
 
-        /// <summary>別の部屋の配置に入れ替える。視点は変えない。前の部屋でした操作は、もう戻せない。</summary>
+        /// <summary>別の部屋の配置に入れ替える。間取りが同じなら、視点は変えない。前の部屋でした操作は、もう戻せない。</summary>
         public void Open(RoomLayout layout)
         {
             Rest();
+            if (layout.Room != Layout.Room) Camera = Camera.Facing(BoundsOf(layout.Room));
             StartFrom(layout);
         }
 
@@ -217,6 +217,8 @@ namespace Heyaria.View
             LetGo();
             Restore(history.Redone());
         }
+
+        private static Bounds BoundsOf(Room room) => BoardSpace.BoundsOf(new CellRect(new GridPoint(0, 0), room.Map.Width, room.Map.Depth), 0f);
 
         private void Turn(string placementId)
         {

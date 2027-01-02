@@ -43,7 +43,7 @@ namespace Heyaria.View.Tests
             Assert.That(session.IsFirstTime, Is.True);
             Assert.That(session.IsRecordUnreadable, Is.False);
             Assert.That(session.Current, Is.Null);
-            Assert.That(session.HasFreeRoom, Is.False);
+            Assert.That(session.HasFreeRoom(session.Rooms[0]), Is.False);
             Assert.That(session.Peek(Haru), Is.Null);
 
             session.SwitchTo(null, layout, out _);
@@ -61,7 +61,7 @@ namespace Heyaria.View.Tests
             var session = Start(out var layout);
 
             Assert.That(session.IsFirstTime, Is.True, "新しく増えた依頼を知らせる");
-            Assert.That(session.HasFreeRoom, Is.True);
+            Assert.That(session.HasFreeRoom(session.Rooms[0]), Is.True);
             Assert.That(layout.Get("bed-1").Position, Is.EqualTo(new GridPoint(1, 2)));
         }
 
@@ -83,6 +83,70 @@ namespace Heyaria.View.Tests
             Assert.That(layout.Get("bed-1").Position, Is.EqualTo(new GridPoint(10, 8)));
             Assert.That(restarted.Peek(Haru).Get("bed-1").Position, Is.EqualTo(new GridPoint(2, 3)));
             Assert.That(restarted.SwitchTo(null, layout, out _).Get("bed-1").Position, Is.EqualTo(new GridPoint(1, 2)));
+        }
+
+        [Test]
+        public void 前の版のデータは最初の間取りとしてそのまま開く()
+        {
+            var old = new RoomKeeper(Path.Combine(folder, "room.json"));
+            old.Keep(old.Load(Initial, SampleRoom.Catalog, SampleRoom.Styles, out _).Move("bed-1", new GridPoint(1, 2)));
+            var haru = new RoomKeeper(Path.Combine(folder, "request-haru.json"));
+            haru.Keep(haru.Load(Initial, SampleRoom.Catalog, SampleRoom.Styles, out _).Move("bed-1", new GridPoint(2, 3)));
+            File.WriteAllText(Path.Combine(folder, "play.json"), "{\"version\":1,\"album\":[]}");
+
+            var session = Start(out var layout);
+
+            Assert.That(session.IsRecordUnreadable, Is.False);
+            Assert.That(layout.Room.Id, Is.EqualTo("1ldk-a"));
+            Assert.That(layout.Get("bed-1").Position, Is.EqualTo(new GridPoint(1, 2)));
+            Assert.That(session.SwitchTo(Haru, layout, out _).Get("bed-1").Position, Is.EqualTo(new GridPoint(2, 3)));
+        }
+
+        [Test]
+        public void 自由に飾る間取りを替えても互いに上書きせず続きから始まる()
+        {
+            var session = Start(out var first);
+            first = first.Move("bed-1", new GridPoint(1, 2));
+            var other = session.Rooms[1];
+
+            var second = session.SwitchTo(null, other, first, out _);
+            Assert.That(second.Room, Is.SameAs(other));
+            Assert.That(session.StartOfCurrent.Room, Is.SameAs(other));
+            Assert.That(session.HasFreeRoom(other), Is.False, "開いただけでは、手を付けたことにしない");
+            var moved = second.Move("sofa-1", second.Get("sofa-1").Position.Offset(0, 1));
+            session.Keep(moved);
+
+            var restarted = Start(out var layout);
+            Assert.That(restarted.FreeRoom.Id, Is.EqualTo("1ldk-b"));
+            Assert.That(layout.Get("sofa-1").Position, Is.EqualTo(moved.Get("sofa-1").Position));
+            Assert.That(restarted.HasFreeRoom(restarted.Rooms[1]), Is.True);
+            Assert.That(restarted.SwitchTo(null, restarted.Rooms[0], layout, out _).Get("bed-1").Position, Is.EqualTo(new GridPoint(1, 2)));
+            Assert.That(Start(out _).FreeRoom.Id, Is.EqualTo("1ldk-a"));
+        }
+
+        [Test]
+        public void 依頼を飾っても自由に飾る間取りは変わらない()
+        {
+            var session = Start(out var layout);
+            layout = session.SwitchTo(null, session.Rooms[1], layout, out _);
+
+            var haru = session.SwitchTo(Haru, layout, out _);
+
+            Assert.That(haru.Room.Id, Is.EqualTo("1ldk-a"));
+            Assert.That(session.IsAt(null, session.Rooms[1]), Is.False);
+            Assert.That(session.IsAt(Haru, session.Rooms[0]), Is.True);
+            Assert.That(Start(out _).FreeRoom.Id, Is.EqualTo("1ldk-b"));
+        }
+
+        [Test]
+        public void 無くなった間取りの記録なら最初の間取りで始める()
+        {
+            File.WriteAllText(Path.Combine(folder, "play.json"), "{\"version\":1,\"album\":[],\"freeRoom\":\"gone\"}");
+
+            var session = Start(out var layout);
+
+            Assert.That(session.IsRecordUnreadable, Is.False);
+            Assert.That(layout.Room.Id, Is.EqualTo("1ldk-a"));
         }
 
         [Test]
@@ -509,9 +573,11 @@ namespace Heyaria.View.Tests
             Object.DestroyImmediate(photo);
         }
 
+        private static readonly RoomLayout InitialB = SampleRoom.LayoutB.WithStyle(SampleRoom.Styles[0]);
+
         private PlaySession Start(out RoomLayout layout)
         {
-            var session = new PlaySession(folder, Initial, SampleRoom.Catalog, SampleRoom.Styles, SampleRoom.Requests);
+            var session = new PlaySession(folder, new[] { Initial, InitialB }, SampleRoom.Catalog, SampleRoom.Styles, SampleRoom.Requests);
             layout = session.OpenCurrent(out _);
             return session;
         }

@@ -25,7 +25,7 @@ namespace Heyaria.View
             page.Body.Clear();
             UiParts.Add(page.Body, new Label(request.Title), "page-lead");
             UiParts.AddProse(page.Body, request.Letter, "page-speech");
-            if (previous == null) AddWishes(request.Wishes);
+            if (previous == null) AddWishes(request, request.Wishes);
             else AddWishesSince(previous, request);
             UiParts.AddProse(page.Body, "「必ず」の希望がかなうと、引き渡せます。迷ったら、飾っている間に希望をタップすると、ヒントが見られます。", "page-text");
             var start = UiParts.AddButton(page.Body, isStarted ? "つづきから飾る" : "この部屋を飾る", () => Started?.Invoke(request));
@@ -45,14 +45,14 @@ namespace Heyaria.View
             UiParts.AddProse(page.Body, "前に引き渡した部屋から始まります。前の部屋も写真も、そのまま残ります。", "page-text");
             var known = request.Wishes.Where(wish => previous.Wishes.Any(old => old.Id == wish.Id)).ToList();
             UiParts.Add(page.Body, new Label("新しい希望"), "page-lead");
-            AddWishes(request.Wishes.Except(known));
+            AddWishes(request, request.Wishes.Except(known));
             UiParts.Add(page.Body, new Label("前からの希望"), "page-lead");
-            AddWishes(known);
+            AddWishes(request, known);
         }
 
-        private void AddWishes(IEnumerable<Wish> wishes)
+        private void AddWishes(ResidentRequest request, IEnumerable<Wish> wishes)
         {
-            foreach (var wish in wishes) UiParts.Add(page.Body, new WishRow(wish));
+            foreach (var wish in wishes) UiParts.Add(page.Body, new WishRow(wish, request.OwnerOf(wish)));
         }
     }
 }

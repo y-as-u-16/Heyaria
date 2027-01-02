@@ -57,6 +57,22 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 別の間取りを開くと視点はその部屋の中央から始め直す()
+        {
+            controller.Orbit(new Vector2(200f, 50f));
+            var turned = controller.Camera.Rotation;
+            controller.Open(initial.Move("a", new GridPoint(3, 3)));
+            Assert.That(controller.Camera.Rotation, Is.EqualTo(turned), "間取りが同じなら、向きを変えない");
+
+            controller.Open(SampleRoom.LayoutB);
+
+            var map = SampleRoom.LayoutB.Room.Map;
+            Assert.That(controller.Camera.Pivot, Is.EqualTo(new Vector3(map.Width / 2f, 0f, -map.Depth / 2f)));
+            Assert.That(controller.Camera.Rotation, Is.EqualTo(new RoomController(SampleRoom.LayoutB, Portrait).Camera.Rotation));
+            Assert.That(controller.CanUndo, Is.False);
+        }
+
+        [Test]
         public void 最初に戻したあとでも前の飾りに戻せる()
         {
             Selected("a").PaintSelected("black");

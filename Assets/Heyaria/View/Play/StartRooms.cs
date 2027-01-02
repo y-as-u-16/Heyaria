@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Heyaria.Rules;
 
 namespace Heyaria.View
@@ -11,18 +12,18 @@ namespace Heyaria.View
     internal sealed class StartRooms
     {
         private readonly string folder;
-        private readonly RoomLayout initial;
+        private readonly IReadOnlyList<RoomLayout> initials;
         private readonly FurnitureCatalog catalog;
         private readonly IReadOnlyList<RoomStyle> styles;
 
         /// <param name="folder">保存する場所。</param>
-        /// <param name="initial">部屋の最初の配置。</param>
+        /// <param name="initials">間取りごとの最初の配置。</param>
         /// <param name="catalog">家具の一覧。</param>
         /// <param name="styles">雰囲気の一覧。</param>
-        public StartRooms(string folder, RoomLayout initial, FurnitureCatalog catalog, IReadOnlyList<RoomStyle> styles)
+        public StartRooms(string folder, IReadOnlyList<RoomLayout> initials, FurnitureCatalog catalog, IReadOnlyList<RoomStyle> styles)
         {
             this.folder = folder;
-            this.initial = initial;
+            this.initials = initials;
             this.catalog = catalog;
             this.styles = styles;
         }
@@ -33,31 +34,35 @@ namespace Heyaria.View
 
         /// <summary>つづきの依頼の始まりを、今の前の部屋に決める。飾り始める前に呼ぶ。</summary>
         /// <returns>残せたか。</returns>
-        public bool Settle(ResidentRequest request) => request.Continues == null || Write(StartPath(request.Id), PreviousOf(request.Continues));
+        public bool Settle(ResidentRequest request) => request.Continues == null || Write(StartPath(request.Id), PreviousOf(request));
 
         /// <summary>始まりを決めてあるか。つづきの依頼でなければ、いつも決まっている。</summary>
         public bool IsSettled(ResidentRequest request) => request.Continues == null || File.Exists(StartPath(request.Id));
 
-        /// <param name="request">依頼。自由に飾るなら null。</param>
+        /// <summary>依頼の始まりの配置。</summary>
         public RoomLayout Of(ResidentRequest request)
         {
-            if (request?.Continues == null) return initial;
+            if (request.Continues == null) return InitialOf(request.Room);
 
-            return TryRead(StartPath(request.Id)) ?? PreviousOf(request.Continues);
+            return TryRead(StartPath(request.Id), request.Room) ?? PreviousOf(request);
         }
 
-        private RoomLayout PreviousOf(FollowUp continues)
+        /// <summary>間取りの最初の配置。</summary>
+        public RoomLayout InitialOf(Room room) => initials.First(initial => initial.Room.Id == room.Id);
+
+        private RoomLayout PreviousOf(ResidentRequest request)
         {
+            var previousId = request.Continues.RequestId;
             // 写しを残していなかった前の版で引き渡した部屋は、飾っていた続きから始める
-            return TryRead(HandedOverPath(continues.RequestId)) ?? TryRead(RequestPath(folder, continues.RequestId)) ?? initial;
+            return TryRead(HandedOverPath(previousId), request.Room) ?? TryRead(RequestPath(folder, previousId), request.Room) ?? InitialOf(request.Room);
         }
 
-        private RoomLayout TryRead(string path)
+        private RoomLayout TryRead(string path, Room room)
         {
             var keeper = new RoomKeeper(path);
             if (!keeper.HasRoom) return null;
 
-            var layout = keeper.Load(initial, catalog, styles, out var isUnreadable);
+            var layout = keeper.Load(InitialOf(room), catalog, styles, out var isUnreadable);
             return isUnreadable ? null : layout;
         }
 

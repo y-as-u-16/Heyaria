@@ -19,6 +19,7 @@ namespace Heyaria.View.Tests
         private PlaySession session;
         private PlayPages pages;
         private List<ResidentRequest> picked;
+        private List<Room> pickedRooms;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -27,11 +28,13 @@ namespace Heyaria.View.Tests
             DeleteFolder();
             Directory.CreateDirectory(folder);
             stage = new UiStage();
-            session = new PlaySession(folder, SampleRoom.Layout.WithStyle(SampleRoom.Styles[0]), SampleRoom.Catalog, SampleRoom.Styles, SampleRoom.Requests);
+            session = new PlaySession(folder, new[] { SampleRoom.Layout.WithStyle(SampleRoom.Styles[0]), SampleRoom.LayoutB.WithStyle(SampleRoom.Styles[0]) }, SampleRoom.Catalog, SampleRoom.Styles, SampleRoom.Requests);
             session.SwitchTo(Haru, session.OpenCurrent(out _), out _);
             pages = new PlayPages(stage.Root, session);
             picked = new List<ResidentRequest>();
-            pages.RoomPicked += picked.Add;
+            pages.RequestPicked += picked.Add;
+            pickedRooms = new List<Room>();
+            pages.FreeRoomPicked += pickedRooms.Add;
             yield return UiStage.WaitForLayout();
         }
 
@@ -68,20 +71,21 @@ namespace Heyaria.View.Tests
 
             UiStage.Click(CloseOf("letter"));
 
-            Assert.That(stage.ShownTexts(), Does.Contain("自由に飾る").And.Not.Contain(Haru.Letter));
+            Assert.That(stage.ShownTexts(), Does.Contain("自由に飾る　1LDK A").And.Not.Contain(Haru.Letter));
             Assert.That(picked, Is.Empty);
         }
 
         [UnityTest]
-        public IEnumerator 自由に飾るを選ぶと依頼なしで始まる()
+        public IEnumerator 自由に飾る間取りを選ぶと依頼なしで始まる([Values("1ldk-a", "1ldk-b")] string roomId)
         {
             pages.ShowHome(false);
             yield return UiStage.WaitForLayout();
             Assert.That(CloseOf("home").resolvedStyle.visibility, Is.EqualTo(Visibility.Hidden), "初めてなら、選ぶまで閉じられない");
 
-            yield return ClickCard("free");
+            yield return ClickCard($"free-{roomId}");
 
-            Assert.That(picked, Is.EqualTo(new ResidentRequest[] { null }));
+            Assert.That(picked, Is.Empty);
+            Assert.That(pickedRooms.Select(room => room.Id), Is.EqualTo(new[] { roomId }));
             Assert.That(stage.ShownTexts(), Is.Empty);
         }
 
@@ -114,7 +118,7 @@ namespace Heyaria.View.Tests
             body.ScrollTo(body.Query<Label>(className: "decor-button").ToList().First());
             yield return UiStage.WaitForLayout();
             stage.Click("ほかの依頼を見る");
-            Assert.That(stage.ShownTexts(), Does.Contain("自由に飾る").And.Not.Contain(entry.Speech[0]));
+            Assert.That(stage.ShownTexts(), Does.Contain("自由に飾る　1LDK A").And.Not.Contain(entry.Speech[0]));
 
             pages.ShowHandedOver(entry, false, session.ReceiveGifts());
             Assert.That(stage.ShownTexts().Any(text => text.Contains("残せませんでした")), Is.True);

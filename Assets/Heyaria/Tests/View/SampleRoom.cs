@@ -17,7 +17,7 @@ namespace Heyaria.View.Tests
         public static IReadOnlyList<RoomStyle> Styles { get; } = new[] { "nordic", "hotel", "classic" }
             .Select(id => RoomDataLoader.LoadStyle(TextAt($"Assets/Heyaria/Data/Styles/{id}.json"), Catalog)).ToList();
 
-        /// <summary>上から見るときの、作ってあるすべての見た目。</summary>
+        /// <summary>シーンに置いた間取りを上から見るときの、雰囲気ごとの見た目。</summary>
         public static IReadOnlyList<RoomLook> Looks
         {
             get
@@ -27,16 +27,18 @@ namespace Heyaria.View.Tests
             }
         }
 
-        private static IReadOnlyList<RoomLook> AllLooks => AssetDatabase.FindAssets("t:RoomLook").Select(AssetDatabase.GUIDToAssetPath)
+        private static IReadOnlyList<RoomLook> AllLooks => AssetDatabase.FindAssets("t:RoomLook", new[] { "Assets/Heyaria/Look/Rooms/1ldk-a" }).Select(AssetDatabase.GUIDToAssetPath)
             .Select(AssetDatabase.LoadAssetAtPath<RoomLook>).ToList();
 
-        public static RoomLayout Layout
+        public static RoomLayout Layout => Load("1ldk-a");
+
+        /// <summary>2 つ目の間取りの、最初の配置。</summary>
+        public static RoomLayout LayoutB => Load("1ldk-b");
+
+        private static RoomLayout Load(string roomId)
         {
-            get
-            {
-                var isLoaded = RoomLoading.TryLoad(TextAt(FurniturePath), TextAt("Assets/Heyaria/Data/Rooms/1ldk-a.json"), out _, out var layout, out var error);
-                return isLoaded ? layout : throw new System.InvalidOperationException(error);
-            }
+            var isLoaded = RoomLoading.TryLoad(TextAt(FurniturePath), TextAt($"Assets/Heyaria/Data/Rooms/{roomId}.json"), out _, out var layout, out var error);
+            return isLoaded ? layout : throw new System.InvalidOperationException(error);
         }
 
         /// <summary>ハルさん、ソウタさん、ミオさん、アオイさん、ゲンさんと、つづきの手紙のミオさん、ソウタさん、ハルさんの順。</summary>

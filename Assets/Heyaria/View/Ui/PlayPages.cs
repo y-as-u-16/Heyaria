@@ -27,22 +27,25 @@ namespace Heyaria.View
             album = new AlbumPage(parent, entry => session.LoadPhoto(entry, ThumbnailWidth));
             story = new StoryPage(parent);
             home.RequestPicked += request => letter.Show(request, session.PreviousOf(request), session.Peek(request) != null);
-            home.FreePicked += () => Open(null);
+            home.FreePicked += room => Open(() => FreeRoomPicked?.Invoke(room));
             home.AlbumPicked += ShowAlbum;
-            letter.Started += Open;
+            letter.Started += request => Open(() => RequestPicked?.Invoke(request));
             album.EntryPicked += entry => ShowStory(entry, false, "", GiftArrival.None);
             story.RequestsRequested += () => ShowHome(true);
         }
 
-        /// <summary>飾る部屋を選んだ。引数は依頼で、自由に飾るなら null。</summary>
-        public event Action<ResidentRequest> RoomPicked;
+        /// <summary>依頼の部屋を飾り始める。</summary>
+        public event Action<ResidentRequest> RequestPicked;
+
+        /// <summary>自由に飾り始める。引数は間取り。</summary>
+        public event Action<Room> FreeRoomPicked;
 
         /// <param name="canClose">選ばずに閉じられるか。</param>
         /// <param name="notice">先に知らせる困りごと。無ければ空。</param>
         /// <param name="arrival">届いたお礼と、開いた依頼。無ければ null。</param>
         public void ShowHome(bool canClose, string notice = "", GiftArrival arrival = null)
         {
-            home.Show(ListedRequests().Select(StatusOf), session.Album.Count, session.HasFreeRoom, canClose, notice, arrival ?? GiftArrival.None);
+            home.Show(ListedRequests().Select(StatusOf), session.Album.Count, session.Rooms.Select(room => (room, session.HasFreeRoom(room))), canClose, notice, arrival ?? GiftArrival.None);
         }
 
         public void ShowAlbum() => album.Show(session.Album);
@@ -83,11 +86,11 @@ namespace Heyaria.View
                 session.WaitingFor(request), request.Gift != null && session.LimitOf(request.Gift.Furniture) > 0);
         }
 
-        private void Open(ResidentRequest request)
+        private void Open(Action start)
         {
             letter.Hide();
             home.Hide();
-            RoomPicked?.Invoke(request);
+            start();
         }
     }
 }
