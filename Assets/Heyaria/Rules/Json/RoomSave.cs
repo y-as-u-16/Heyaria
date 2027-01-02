@@ -30,7 +30,7 @@ namespace Heyaria.Rules
         /// <param name="json">保存した JSON。</param>
         /// <param name="initial">部屋の最初の配置。</param>
         /// <param name="catalog">今の家具の一覧。</param>
-        /// <param name="styles">今の雰囲気の一覧。保存した雰囲気が無ければ、<paramref name="initial"/> の雰囲気にする。</param>
+        /// <param name="styles">今の雰囲気の一覧。保存した雰囲気が無ければ、先頭の雰囲気にする。</param>
         /// <exception cref="RoomDataException">壊れているか、読めない版か、別の部屋のデータ。</exception>
         public static RoomLayout FromJson(string json, RoomLayout initial, FurnitureCatalog catalog, IEnumerable<RoomStyle> styles)
         {
@@ -40,7 +40,8 @@ namespace Heyaria.Rules
             if (root.Text("room") != initial.Room.Id) throw root.Error("room", $"部屋 \"{initial.Room.Id}\" のデータではありません");
             // 雰囲気を選べるようになる前のデータは、色を選んだかを区別せずに書いていた
             var styleId = root.OptionalText("style");
-            var style = styles.FirstOrDefault(item => item.Id == styleId) ?? initial.Style;
+            // 依頼の始まりの雰囲気にはしない。前から飾っていた部屋の見た目が、急に変わるため
+            var style = styles.FirstOrDefault(item => item.Id == styleId) ?? styles.FirstOrDefault() ?? initial.Style;
 
             var saved = root.Objects("placements").Select(item => Read(item, catalog, isColorAlwaysWritten: styleId == null)).Where(item => item != null).ToList();
             var withinLimit = new HashSet<PlacedFurniture>(saved.Where(item => item.Furniture.IsAccessory && IsInside(item, initial.Room.Map))

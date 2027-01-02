@@ -71,6 +71,7 @@ namespace Heyaria.View
         private ResidentScene residents;
         private RequestGuide guide;
         private HintFloor cutOffFloor;
+        private ConfirmDialog invitation;
         private bool isHandingOver;
         private LicensePage licenses;
         private PhotoSharing sharing;
@@ -244,7 +245,7 @@ namespace Heyaria.View
             OfferStyles();
             picker.Picked += controller.ChangeStyle;
             bar = new RoomBar(document.rootVisualElement);
-            bar.ThemePressed += ChooseStyle;
+            bar.StylePressed += ChooseStyle;
             bar.ShareRequested += () => StartCoroutine(Share());
             bar.HandOverRequested += TryHandOver;
             bar.MenuRequested += OpenMenu;
@@ -257,6 +258,8 @@ namespace Heyaria.View
             guide = new RequestGuide(bar.WishArea, cube, shadowMaterial, transform);
             guide.BecameReady += () => Tell("必ずの希望がそろいました。「引き渡す」を押せます");
             BuildMenu();
+            invitation = new ConfirmDialog(document.rootVisualElement, "もう少し飾る", "引き渡す", "confirm-go");
+            invitation.Accepted += () => StartCoroutine(HandOver());
             feel.Listen(controller, guide, menu);
             pages = new PlayPages(document.rootVisualElement, session);
             pages.RequestPicked += request => OpenRoom(request, session.FreeRoom);
@@ -335,8 +338,21 @@ namespace Heyaria.View
 
         private void TryHandOver()
         {
-            if (guide.IsReady) StartCoroutine(HandOver());
-            else Tell(guide.WhatIsLeft(controller.Problems.Trouble));
+            if (!guide.IsReady)
+            {
+                Tell(guide.WhatIsLeft(controller.Problems.Trouble));
+                return;
+            }
+
+            var words = guide.TakeInvitation();
+            if (words == null)
+            {
+                StartCoroutine(HandOver());
+                return;
+            }
+
+            controller.Rest();
+            invitation.Show($"{session.Current.Name}から、ひとこと", UiParts.Prose(words));
         }
 
         private IEnumerator HandOver()

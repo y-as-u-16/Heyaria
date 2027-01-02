@@ -2,7 +2,8 @@
   "id": "mio",
   "name": "ミオさん",
   "title": "友だちとヨガをする部屋",
-  "letter": "ミオです！ 家でヨガを教えています。広い床がほしいけど、終わったあとに友だちとお茶をする場所もほしい。よくばりかな？",
+  "style": "nordic",
+  "letter": "ミオです！ 家でヨガを教えています。広い床がほしいけど、終わったあとに友だちとお茶をする場所もほしい。みんなが帰りたくなくなっちゃう部屋がいいな。よくばりかな？",
   "wishes": [
     {
       "id": "yoga",
@@ -58,6 +59,22 @@
         { "when": [{ "kind": "matching", "furniture": ["sofa", "cushion", "bed"] }], "say": "ソファもクッションもベッドも同じ色だ！ 色がそろうと、部屋が広く見えるよね。" },
         { "say": "ソファとクッションがおそろい！ こういうの、自分だとできないんだよね。" }
       ]
+    },
+    {
+      "id": "mood",
+      "text": "友だちが、帰りたくなくなる感じに",
+      "hint": "決まった答えはありません。クッション・ラグ・植物・ランプや、いつもとちがう雰囲気が、おもてなしになります。2 つほど取り入れてみましょう。",
+      "conditions": [{ "kind": "any", "atLeast": 2, "of": [{ "kind": "has", "what": "cushion" }, { "kind": "has", "what": "rug" }, { "kind": "has", "what": "plant" }, { "kind": "has", "what": "lamp" }, { "kind": "style", "style": "hotel" }, { "kind": "style", "style": "classic" }] }],
+      "mood": {
+        "invite": "すっごくいい！ ねえねえ、友だちがびっくりするような小物、もうちょっと置いてみない？",
+        "unmet": "飾りの残りは、友だちと相談して決めるね。いっしょに買いに行くのも楽しみ！"
+      },
+      "thanks": [
+        { "when": [{ "kind": "has", "what": "cushion", "count": 2 }], "say": "クッションがいっぱい！ みんなで取り合いになるやつだ。" },
+        { "when": [{ "kind": "has", "what": "plant" }, { "kind": "has", "what": "rug" }], "say": "植物にラグまで！ 床に座って、公園のピクニックごっこができるね。" },
+        { "when": [{ "kind": "has", "what": "lamp" }], "say": "ランプをつけたら、夜のお茶会が始まっちゃうなあ。" },
+        { "say": "これは、みんな帰らないよ。お茶、多めに買っておかなきゃ！" }
+      ]
     }
   ],
   "stays": [
@@ -67,6 +84,8 @@
   "greeting": "きたよー！ わ、いい感じ！",
   "greetingForAll": "うそ、よくばり全部かなってる！ 天才！？",
   "remarks": [
+    { "when": [{ "kind": "style", "style": "hotel" }], "say": "ホテルみたい！ うちに泊まりたいって子、ぜったい出てくるよ。" },
+    { "when": [{ "kind": "style", "style": "classic" }], "say": "お姫さまのおうちみたい！ ヨガのポーズも、なんだか優雅になりそう。" },
     { "when": [{ "kind": "colored", "color": "mustard", "count": 4 }], "say": "マスタード色がいっぱいで、いるだけで元気が出るよ！" },
     { "when": [{ "kind": "colored", "color": "sage", "count": 4 }], "say": "セージ色がたくさん。森の中でヨガをしてる気分になれそう。" },
     { "when": [{ "kind": "near", "what": "cushion", "to": "table", "within": 1, "count": 2 }], "say": "テーブルのまわりにクッションがあるから、友だちが何人来ても座れるね。" },

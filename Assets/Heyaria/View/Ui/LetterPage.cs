@@ -20,7 +20,8 @@ namespace Heyaria.View
         /// <param name="request">依頼。</param>
         /// <param name="previous">つづきの依頼なら、前の依頼。最初の配置から始まるなら null。</param>
         /// <param name="isStarted">途中まで飾ってあるか。</param>
-        public void Show(ResidentRequest request, ResidentRequest previous, bool isStarted)
+        /// <param name="startStyle">始まりの雰囲気。</param>
+        public void Show(ResidentRequest request, ResidentRequest previous, bool isStarted, RoomStyle startStyle)
         {
             page.Body.Clear();
             UiParts.Add(page.Body, new Label(request.Title), "page-lead");
@@ -28,6 +29,8 @@ namespace Heyaria.View
             if (previous == null) AddWishes(request, request.Wishes);
             else AddWishesSince(previous, request);
             UiParts.AddProse(page.Body, "「必ず」の希望がかなうと、引き渡せます。迷ったら、飾っている間に希望をタップすると、ヒントが見られます。", "page-text");
+            if (request.Mood != null) UiParts.AddProse(page.Body, "「おまかせ」は、決まった答えがありません。好きなように飾ってください。", "page-text");
+            if (!isStarted && startStyle != null) UiParts.AddProse(page.Body, $"部屋は「{startStyle.Name}」で始まります。飾っている間に「雰囲気」を押すと、いつでも変えられます。", "page-text");
             var start = UiParts.AddButton(page.Body, isStarted ? "つづきから飾る" : "この部屋を飾る", () => Started?.Invoke(request));
             start.AddToClassList("page-button");
             start.AddToClassList("page-main");

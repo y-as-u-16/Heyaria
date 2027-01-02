@@ -23,7 +23,8 @@ namespace Heyaria.Rules.Tests
             ""remarks"": [
                 { ""when"": [{ ""kind"": ""sees"", ""from"": ""entrance"", ""to"": ""box"" }], ""say"": ""箱が見える"" },
                 { ""when"": [{ ""kind"": ""far"", ""what"": ""box"", ""from"": ""entrance"", ""atLeast"": 2 }], ""say"": ""箱が遠い"" },
-                { ""when"": [{ ""kind"": ""hidden"", ""from"": ""box"", ""to"": ""entrance"" }], ""say"": ""入口に背を向けている"" }],
+                { ""when"": [{ ""kind"": ""hidden"", ""from"": ""box"", ""to"": ""entrance"" }], ""say"": ""入口に背を向けている"" },
+                { ""when"": [{ ""kind"": ""far"", ""what"": ""box"", ""from"": ""entrance"", ""atLeast"": 2 }], ""say"": ""4 つ目は言わない"" }],
             ""closing"": ""では"" }";
 
         private const string GiftJson = "\"gift\": { \"furniture\": \"plant\", \"say\": \"どうぞ\" }, ";
@@ -77,11 +78,11 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
-        public void かなえた希望と置き方でセリフが変わり気づいたことは2つまで言う()
+        public void かなえた希望と置き方でセリフが変わり気づいたことは3つまで言う()
         {
             var request = RequestLoader.Load(Json, Room, Catalog);
 
-            Assert.That(request.SpeechFor(Layout(Room, Place("a", Box, 5, 4))), Is.EqualTo(new[] { "ぜんぶ", "すぐとなり", "広い", "箱が見える", "箱が遠い", "では" }));
+            Assert.That(request.SpeechFor(Layout(Room, Place("a", Box, 5, 4))), Is.EqualTo(new[] { "ぜんぶ", "すぐとなり", "広い", "箱が見える", "箱が遠い", "入口に背を向けている", "では" }));
             Assert.That(request.SpeechFor(Layout(Room, Place("a", Box, 3, 3))), Is.EqualTo(new[] { "どうも", "近い", "箱が見える", "入口に背を向けている", "では" }));
         }
 

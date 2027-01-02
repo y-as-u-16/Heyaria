@@ -32,6 +32,8 @@ namespace Heyaria.Rules
     /// <summary>ヒントで目印を付ける床。</summary>
     public sealed class HintMarks
     {
+        internal static readonly HintMarks None = new HintMarks(new GridPoint[0]);
+
         internal HintMarks(IEnumerable<GridPoint> cells, bool isToAvoid = false)
         {
             Cells = cells.ToList().AsReadOnly();

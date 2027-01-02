@@ -42,13 +42,19 @@ namespace Heyaria.View
         /// <summary>依頼の始まりの配置。</summary>
         public RoomLayout Of(ResidentRequest request)
         {
-            if (request.Continues == null) return InitialOf(request.Room);
+            if (request.Continues == null) return Styled(InitialOf(request.Room), request.StyleId);
 
             return TryRead(StartPath(request.Id), request.Room) ?? PreviousOf(request);
         }
 
         /// <summary>間取りの最初の配置。</summary>
         public RoomLayout InitialOf(Room room) => initials.First(initial => initial.Room.Id == room.Id);
+
+        private RoomLayout Styled(RoomLayout layout, string styleId)
+        {
+            var style = styles.FirstOrDefault(candidate => candidate.Id == styleId);
+            return style == null ? layout : layout.WithStyle(style);
+        }
 
         private RoomLayout PreviousOf(ResidentRequest request)
         {

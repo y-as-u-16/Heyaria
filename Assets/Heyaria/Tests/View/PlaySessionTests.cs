@@ -88,6 +88,38 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 依頼は似合う雰囲気で始まる()
+        {
+            var session = Start(out var layout);
+
+            foreach (var request in SampleRoom.Requests.Where(request => request.Continues == null))
+            {
+                layout = session.SwitchTo(request, layout, out _);
+
+                Assert.That(layout.Style.Id, Is.EqualTo(request.StyleId), request.Id);
+                Assert.That(session.StartStyleOf(request).Id, Is.EqualTo(request.StyleId));
+            }
+
+            Assert.That(session.SwitchTo(null, layout, out _).Style, Is.SameAs(SampleRoom.Styles[0]), "自由に飾る部屋は変えない");
+        }
+
+        [TestCase("nordic", "nordic")]
+        [TestCase("classic", "classic")]
+        [TestCase(null, "nordic")]
+        public void 飾りかけの部屋の雰囲気は始まりの雰囲気に変わらない(string saved, string expected)
+        {
+            var text = RoomSave.ToJson(Initial.Move("bed-1", new GridPoint(2, 3)).WithStyle(SampleRoom.Styles[0]));
+            text = saved == null ? text.Replace(",\"style\":\"nordic\"", "") : saved == "classic" ? text.Replace("nordic", saved) : text;
+            Assert.That(text.Contains("style"), Is.EqualTo(saved != null));
+            File.WriteAllText(Path.Combine(folder, "request-sota.json"), text);
+
+            var session = Start(out var layout);
+
+            Assert.That(Sota.StyleId, Is.EqualTo("hotel"));
+            Assert.That(session.SwitchTo(Sota, layout, out _).Style.Id, Is.EqualTo(expected));
+        }
+
+        [Test]
         public void 前の版のデータは最初の間取りとしてそのまま開く()
         {
             var old = new RoomKeeper(Path.Combine(folder, "room.json"));
