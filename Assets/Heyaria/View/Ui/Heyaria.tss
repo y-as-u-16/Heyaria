@@ -41,6 +41,46 @@
 .landscape .decor-panel {
     width: 204px;
     max-height: 94%;
+    flex-shrink: 1;
+}
+
+/* 部屋をなるべく隠さないように、右の端に寄せる */
+.decor-steps {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-self: flex-end;
+    margin: 4px 7px 0 0;
+}
+
+.landscape .decor-steps {
+    margin: 0 11px 0 0;
+}
+
+.decor-step {
+    width: 48px;
+    height: 48px;
+    align-items: center;
+    justify-content: center;
+    margin: 0 3px;
+    border-radius: 14px;
+    background-color: rgba(255, 255, 255, 0.95);
+}
+
+.decor-step:active:enabled {
+    background-color: rgb(222, 214, 203);
+}
+
+.decor-step:disabled {
+    opacity: 1;
+}
+
+.decor-step-arrow {
+    width: 24px;
+    height: 24px;
+}
+
+.decor-step:disabled .decor-step-arrow {
+    opacity: 0.25;
 }
 
 .decor-message {

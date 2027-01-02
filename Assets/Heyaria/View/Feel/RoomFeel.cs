@@ -47,6 +47,11 @@ namespace Heyaria.View
             controller.Turned += item => Play(SoundKind.Turn, PitchOf(item.Furniture));
             controller.TurnRefused += _ => Refuse();
             controller.AddRefused += Refuse;
+            controller.Restored += () =>
+            {
+                Play(SoundKind.Turn);
+                Play(HapticKind.Place);
+            };
         }
 
         internal void GrantWish()

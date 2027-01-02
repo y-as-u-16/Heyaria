@@ -81,6 +81,21 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 戻したときとやり直したときに音と振動を出す()
+        {
+            Start(Layout(Place("a", Box, 2, 2)));
+            Drag("a", 1);
+            played.Clear();
+
+            controller.Undo();
+            controller.Redo();
+            controller.Redo();
+
+            Assert.That(played.Sounds, Is.EqualTo(new[] { SoundKind.Turn, SoundKind.Turn }));
+            Assert.That(played.Taps, Is.EqualTo(new[] { HapticKind.Place, HapticKind.Place }));
+        }
+
+        [Test]
         public void 途中で打ち切られたり別のボタンで手が離れたりしたら置く音を鳴らさない()
         {
             Start(Layout(Place("a", Box, 2, 2)));

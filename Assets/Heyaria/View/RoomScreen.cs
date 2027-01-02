@@ -24,7 +24,7 @@ namespace Heyaria.View
 
         // 縦向きの依頼では、上の希望の一覧と下のパネルの間に部屋を収める
         private const float PortraitTopHeight = 210f;
-        private const float PortraitBottomHeight = 130f;
+        private const float PortraitBottomHeight = 160f;
 
         [SerializeField] private TextAsset furnitureData;
         [SerializeField] private TextAsset roomData;
@@ -194,6 +194,8 @@ namespace Heyaria.View
             panel.TurnRequested += controller.TurnSelected;
             panel.PutAwayRequested += controller.PutAwaySelected;
             panel.CloseRequested += controller.Deselect;
+            panel.UndoRequested += controller.Undo;
+            panel.RedoRequested += controller.Redo;
             picker = new StylePicker(document.rootVisualElement, styles.Select(style => (style, LookOf(style).Thumbnail)));
             picker.Picked += controller.ChangeStyle;
             bar = new RoomBar(document.rootVisualElement);
@@ -263,8 +265,10 @@ namespace Heyaria.View
         private void OpenRoom(ResidentRequest request)
         {
             controller.Rest();
+            var isSameRoom = request == session.Current;
             var layout = session.SwitchTo(request, controller.Layout, out var isUnreadable);
-            controller.Open(layout);
+            // 同じ部屋に戻っただけなら、それまでの操作を続けて戻せるようにする
+            if (!isSameRoom) controller.Open(layout);
             ShowRequest();
             if (isUnreadable) Tell(SaveUnreadableNotice);
         }
@@ -514,6 +518,7 @@ namespace Heyaria.View
                 }
             }
 
+            panel.AllowSteps(controller.CanUndo, controller.CanRedo);
             guide.Follow(controller.Layout, controller.DraggedId != null, !controller.Problems.IsEmpty);
             bar.ShowReady(guide.IsReady);
 

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Heyaria.Rules;
 using UnityEngine;
 
@@ -14,12 +15,12 @@ namespace Heyaria.View
         private FurnitureDrag drag;
         private RoomLayout layoutAtPress;
         private RoomProblems problemsAtPress;
+        private LayoutHistory history;
 
         public RoomController(RoomLayout layout, Vector2 screen)
         {
             var map = layout.Room.Map;
-            Layout = layout;
-            Problems = new RoomProblems(layout);
+            StartFrom(layout);
             Camera = new OrbitCamera(BoardSpace.BoundsOf(new CellRect(new GridPoint(0, 0), map.Width, map.Depth), 0f), screen);
         }
 
@@ -37,11 +38,18 @@ namespace Heyaria.View
         /// <summary>上限か、場所が無くて、小物を足せなかった。</summary>
         public event Action AddRefused;
 
+        /// <summary>ひとつ戻したか、やり直した。</summary>
+        public event Action Restored;
+
         public RoomLayout Layout { get; private set; }
 
         public RoomProblems Problems { get; private set; }
 
         public OrbitCamera Camera { get; private set; }
+
+        public bool CanUndo => history.CanUndo || DraggedId != null;
+
+        public bool CanRedo => history.CanRedo;
 
         /// <summary>動かしている家具の配置 ID。動かしていなければ null。</summary>
         public string DraggedId { get; private set; }
@@ -83,13 +91,13 @@ namespace Heyaria.View
 
             var before = drag.Position;
             drag.MoveTo(point);
-            if (!drag.Position.Equals(before)) Apply(Layout.Move(drag.Id, drag.Position), drag.Id);
+            if (!drag.Position.Equals(before)) Show(Layout.Move(drag.Id, drag.Position), drag.Id);
         }
 
         public void Drop()
         {
             var dropped = DraggedId;
-            DraggedId = null;
+            FinishDrag();
             if (dropped != null) PutDown?.Invoke(Layout.Get(dropped));
         }
 
@@ -123,7 +131,7 @@ namespace Heyaria.View
             if (SelectedId == null) return;
 
             LetGo();
-            Layout = Layout.Paint(SelectedId, colorId);
+            Recolor(Layout.Paint(SelectedId, colorId));
         }
 
         /// <summary>雰囲気を変える。家具の配置も、選んでいる家具も、視点も変えない。</summary>
@@ -132,7 +140,7 @@ namespace Heyaria.View
             if (Layout.Style == style) return;
 
             LetGo();
-            Layout = Layout.WithStyle(style);
+            Recolor(Layout.WithStyle(style));
         }
 
         /// <summary>選んでいる小物をしまう。</summary>
@@ -177,11 +185,25 @@ namespace Heyaria.View
             Apply(initial.WithStyle(Layout.Style), null);
         }
 
-        /// <summary>別の部屋の配置に入れ替える。視点は変えない。</summary>
+        /// <summary>別の部屋の配置に入れ替える。視点は変えない。前の部屋でした操作は、もう戻せない。</summary>
         public void Open(RoomLayout layout)
         {
             Rest();
-            Apply(layout, null);
+            StartFrom(layout);
+        }
+
+        /// <summary>ひとつ戻す。動かしている途中なら、動かす前に戻す。</summary>
+        public void Undo()
+        {
+            LetGo();
+            if (history.CanUndo) Restore(history.Undone());
+        }
+
+        /// <summary>戻した操作を、ひとつやり直す。</summary>
+        public void Redo()
+        {
+            LetGo();
+            if (history.CanRedo) Restore(history.Redone());
         }
 
         private void Turn(string placementId)
@@ -201,10 +223,44 @@ namespace Heyaria.View
         private void LetGo()
         {
             drag = null;
+            FinishDrag();
+        }
+
+        /// <summary>動かし始めてから放すまでを、1 つの操作として残す。</summary>
+        private void FinishDrag()
+        {
+            if (DraggedId != null) history = history.Changed(Layout, DraggedId);
             DraggedId = null;
         }
 
+        private void StartFrom(RoomLayout layout)
+        {
+            history = new LayoutHistory(layout);
+            Show(layout, null);
+        }
+
+        private void Restore(LayoutHistory restored)
+        {
+            history = restored;
+            Show(history.Current.Layout, history.Current.MovedId);
+            if (Layout.Placements.All(item => item.Id != SelectedId)) Deselect();
+            Restored?.Invoke();
+        }
+
         private void Apply(RoomLayout layout, string movedId)
+        {
+            history = history.Changed(layout, movedId);
+            Show(layout, movedId);
+        }
+
+        /// <summary>色だけを変える。置き方は同じなので、赤い表示は変わらない。</summary>
+        private void Recolor(RoomLayout layout)
+        {
+            history = history.Changed(layout, history.Current.MovedId);
+            Layout = layout;
+        }
+
+        private void Show(RoomLayout layout, string movedId)
         {
             Layout = layout;
             Problems = new RoomProblems(layout, movedId);
