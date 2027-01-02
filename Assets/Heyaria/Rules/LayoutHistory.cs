@@ -25,10 +25,13 @@ namespace Heyaria.Rules
             Current = current;
         }
 
+        /// <summary>今の配置。</summary>
         public LayoutStep Current { get; }
 
+        /// <summary>戻せる分が残っているか。</summary>
         public bool CanUndo => past.Count > 0;
 
+        /// <summary>戻した分が残っていて、やり直せるか。</summary>
         public bool CanRedo => future.Count > 0;
 
         /// <summary>1 つ変えたあとの履歴。やり直せる分は消える。見た目が同じなら、戻す回数には数えない。</summary>
@@ -72,6 +75,7 @@ namespace Heyaria.Rules
             MovedId = movedId;
         }
 
+        /// <summary>そのときの配置。</summary>
         public RoomLayout Layout { get; }
 
         /// <summary>最後に動かした家具の配置 ID。通り道をふさいだ家具を選ぶのに使う。無ければ null。</summary>

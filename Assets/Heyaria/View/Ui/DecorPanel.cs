@@ -95,6 +95,9 @@ namespace Heyaria.View
             steps.EnableInClassList(HiddenClass, !isShown);
         }
 
+        /// <summary>上にシートを重ねたか。横向きではシートの上からボタンがはみ出すので、重ねている間は見えなくする。</summary>
+        public void SetCovered(bool isCovered) => steps.visible = !isCovered;
+
         public void ShowMessage(string text)
         {
             message.text = text;

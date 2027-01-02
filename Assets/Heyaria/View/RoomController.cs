@@ -47,9 +47,11 @@ namespace Heyaria.View
 
         public OrbitCamera Camera { get; private set; }
 
+        /// <summary>ひとつ戻せるか。動かしている途中なら、いつでも動かす前に戻せる。</summary>
         public bool CanUndo => history.CanUndo || DraggedId != null;
 
-        public bool CanRedo => history.CanRedo;
+        /// <summary>戻した操作をやり直せるか。動かしている途中は、やり直すと動かした分が消えるのでできない。</summary>
+        public bool CanRedo => history.CanRedo && DraggedId == null;
 
         /// <summary>動かしている家具の配置 ID。動かしていなければ null。</summary>
         public string DraggedId { get; private set; }
@@ -195,6 +197,14 @@ namespace Heyaria.View
         /// <summary>ひとつ戻す。動かしている途中なら、動かす前に戻す。</summary>
         public void Undo()
         {
+            if (DraggedId != null)
+            {
+                CancelDrag();
+                drag = null;
+                Restored?.Invoke();
+                return;
+            }
+
             LetGo();
             if (history.CanUndo) Restore(history.Undone());
         }
@@ -202,8 +212,10 @@ namespace Heyaria.View
         /// <summary>戻した操作を、ひとつやり直す。</summary>
         public void Redo()
         {
+            if (!CanRedo) return;
+
             LetGo();
-            if (history.CanRedo) Restore(history.Redone());
+            Restore(history.Redone());
         }
 
         private void Turn(string placementId)
@@ -229,7 +241,8 @@ namespace Heyaria.View
         /// <summary>動かし始めてから放すまでを、1 つの操作として残す。</summary>
         private void FinishDrag()
         {
-            if (DraggedId != null) history = history.Changed(Layout, DraggedId);
+            // 1 マスも動かなければ赤い表示も変わらないので、最後に動かした家具も変えない
+            if (DraggedId != null && !ReferenceEquals(Layout, history.Current.Layout)) history = history.Changed(Layout, DraggedId);
             DraggedId = null;
         }
 

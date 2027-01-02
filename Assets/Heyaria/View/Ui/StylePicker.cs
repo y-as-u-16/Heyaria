@@ -27,6 +27,8 @@ namespace Heyaria.View
 
         public event Action<RoomStyle> Picked;
 
+        public bool IsShown => !root.ClassListContains(UiParts.HiddenClass);
+
         public void Show() => root.RemoveFromClassList(UiParts.HiddenClass);
 
         public void Hide() => root.AddToClassList(UiParts.HiddenClass);

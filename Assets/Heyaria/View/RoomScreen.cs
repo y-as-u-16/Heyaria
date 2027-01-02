@@ -24,7 +24,7 @@ namespace Heyaria.View
 
         // 縦向きの依頼では、上の希望の一覧と下のパネルの間に部屋を収める
         private const float PortraitTopHeight = 210f;
-        private const float PortraitBottomHeight = 160f;
+        private const float PortraitBottomHeight = 190f;
 
         [SerializeField] private TextAsset furnitureData;
         [SerializeField] private TextAsset roomData;
@@ -519,6 +519,7 @@ namespace Heyaria.View
             }
 
             panel.AllowSteps(controller.CanUndo, controller.CanRedo);
+            panel.SetCovered(picker.IsShown || menu.IsShown);
             guide.Follow(controller.Layout, controller.DraggedId != null, !controller.Problems.IsEmpty);
             bar.ShowReady(guide.IsReady);
 

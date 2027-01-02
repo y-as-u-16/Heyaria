@@ -67,6 +67,10 @@ namespace Heyaria.View.Tests
             controller.Undo();
 
             Assert.That(controller.Layout, Is.SameAs(decorated));
+
+            controller.Redo();
+            Assert.That(controller.Layout.Get("a").IsPainted, Is.False);
+            Assert.That(controller.Layout.Placements.Count, Is.EqualTo(2));
         }
 
         [Test]
@@ -125,6 +129,27 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 通り道をふさいだ家具の赤い表示は戻してもやり直しても同じになる()
+        {
+            controller = new RoomController(Layout(Place("b", Box, 5, 4), Place("a", Box, 4, 5), Place("c", Box, 1, 3)), Portrait);
+            Drag("a");
+            Drag("b");
+            AssertRed("b", "a");
+
+            controller.ChangeStyle(Dark);
+            StartDragging("a", 0);
+            controller.Drop();
+            AssertRed("b", "a");
+            Drag("c");
+            AssertRed("a", "b");
+
+            controller.Undo();
+            AssertRed("b", "a");
+            controller.Redo();
+            AssertRed("a", "b");
+        }
+
+        [Test]
         public void 別の部屋を開くと前の部屋の操作は戻らない()
         {
             Drag("a");
@@ -150,6 +175,37 @@ namespace Heyaria.View.Tests
 
             Assert.That(controller.Layout, Is.SameAs(initial));
             Assert.That(controller.DraggedId, Is.Null);
+        }
+
+        [Test]
+        public void 持ち上げただけで戻すとその前の操作は戻らない()
+        {
+            Selected("p").TurnSelected();
+            var turned = controller.Layout;
+            StartDragging("a", 0);
+
+            controller.Undo();
+
+            Assert.That(controller.Layout, Is.SameAs(turned));
+            Assert.That(controller.DraggedId, Is.Null);
+            Assert.That(controller.CanUndo, Is.True);
+        }
+
+        [Test]
+        public void 動かしている間はやり直せず戻した分も残る()
+        {
+            Selected("p").TurnSelected();
+            var turned = controller.Layout;
+            controller.Undo();
+            StartDragging("a", 1);
+            Assert.That(controller.CanRedo, Is.False);
+
+            controller.Redo();
+            Assert.That(controller.DraggedId, Is.EqualTo("a"));
+            controller.Undo();
+            controller.Redo();
+
+            Assert.That(controller.Layout, Is.SameAs(turned));
         }
 
         [Test]
@@ -189,6 +245,12 @@ namespace Heyaria.View.Tests
             controller.Undo();
             controller.Redo();
             Assert.That(restored, Is.EqualTo(2));
+        }
+
+        private void AssertRed(string red, string other)
+        {
+            Assert.That(controller.Problems.HasFurniture(red), Is.True, red);
+            Assert.That(controller.Problems.HasFurniture(other), Is.False, other);
         }
 
         private RoomController Selected(string id)

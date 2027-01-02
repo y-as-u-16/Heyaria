@@ -104,6 +104,23 @@ namespace Heyaria.View.Tests
             Assert.That(UiStage.IsShown(stage.Root.Q("undo")), Is.True);
         }
 
+        [UnityTest]
+        public IEnumerator シートを重ねている間は見えず押せない()
+        {
+            panel.Show(SampleRoom.Layout, null);
+            yield return UiStage.WaitForLayout();
+            var center = stage.Root.Q("undo").worldBound.center;
+
+            panel.SetCovered(true);
+            yield return UiStage.WaitForLayout();
+            Assert.That(stage.Root.Q("undo").resolvedStyle.visibility, Is.EqualTo(Visibility.Hidden));
+            Assert.That(stage.Root.panel.Pick(center), Is.Null);
+
+            panel.SetCovered(false);
+            yield return UiStage.WaitForLayout();
+            Assert.That(stage.Root.panel.Pick(center), Is.SameAs(stage.Root.Q("undo")));
+        }
+
         private VisualElement ArrowOf(string button) => stage.Root.Q(button).Q(className: "decor-step-arrow");
 
         private IEnumerator PressBoth()
