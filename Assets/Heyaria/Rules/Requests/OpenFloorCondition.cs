@@ -44,11 +44,11 @@ namespace Heyaria.Rules
         {
             var map = layout.Room.Map;
             var wanted = touching?.SpotsIn(layout).SelectMany(CellsToOpen).ToList();
-            var kept = new HashSet<GridPoint>(touching?.SpotsIn(layout).Where(spot => spot.Item != null).SelectMany(spot => spot.Cells) ?? Enumerable.Empty<GridPoint>());
+            var excluded = new HashSet<GridPoint>(touching?.SpotsIn(layout).Where(spot => spot.Item != null).SelectMany(spot => spot.Cells) ?? Enumerable.Empty<GridPoint>());
             var sizes = new[] { (Width: width, Depth: depth), (Width: depth, Depth: width) }.Distinct();
             return FloorOf(map)
                 .SelectMany(corner => sizes.Select(size => new CellRect(corner, size.Width, size.Depth)))
-                .Where(area => (wanted == null || wanted.Any(area.Contains)) && area.Cells().All(cell => map.IsFloorAt(cell) && !kept.Contains(cell)));
+                .Where(area => (wanted == null || wanted.Any(area.Contains)) && area.Cells().All(cell => map.IsFloorAt(cell) && !excluded.Contains(cell)));
         }
 
         private static IEnumerable<GridPoint> CellsToOpen(Spot spot)

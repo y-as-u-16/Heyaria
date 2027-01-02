@@ -28,9 +28,11 @@ namespace Heyaria.Rules.Tests
 
             var added = Enumerable.Range(1, 3).Select(seed => FindGrantingAll(previous, seed))
                 .SelectMany(room => Cells(room).Select(near => WithAccessories(room, near, NeededFor(request)))).ToList();
+            var handy = Enumerable.Range(1, 3).Select(seed => WithAccessories(FindGrantingAll(previous, seed), NearCenter, NeededFor(request)));
             var ready = added.Count(layout => request.HandOverStateOf(layout) == HandOverState.Ready);
 
             Assert.That((double)ready / added.Count, Is.LessThan(0.05), "見ている場所によっては、考えずに引き渡せてしまう");
+            Assert.That(handy.Select(request.HandOverStateOf), Has.None.EqualTo(HandOverState.Ready), "部屋の真ん中を見て足しただけで引き渡せてしまう");
         }
 
         [TestCaseSource(typeof(RequestSamples), nameof(FollowUps))]

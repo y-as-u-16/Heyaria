@@ -23,11 +23,8 @@ namespace Heyaria.View
 
             if (arrival.Givers.Count > 0) UiParts.AddProse(news, "どの部屋でも、小物の一覧から置けます。", "news-text");
             if (arrival.Opened.Count > 0) UiParts.AddProse(news, $"新しい依頼が開きました: {string.Join("、", arrival.Opened.Select(request => request.Name))}", "news-title");
-            foreach (var letter in arrival.Letters)
-            {
-                UiParts.AddProse(news, $"{letter.Name}から、つづきの手紙が届きました", "news-title");
-                UiParts.AddProse(news, $"「{letter.Title}」を、前に引き渡した部屋から作ります。", "news-text");
-            }
+            foreach (var letter in arrival.Letters) UiParts.AddProse(news, $"{letter.Name}から、つづきの手紙が届きました", "news-title");
+            if (arrival.Letters.Count > 0) UiParts.AddProse(news, "依頼の一覧の、いちばん上にあります。前に引き渡した部屋から始まります。", "news-text");
         }
     }
 }

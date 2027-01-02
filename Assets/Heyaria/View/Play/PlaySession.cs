@@ -80,12 +80,12 @@ namespace Heyaria.View
         public GiftArrival ReceiveGifts()
         {
             var givers = Requests.Where(request => HasHandedOver(request) && !record.ReceivedFrom.Contains(request.Id)).ToList();
-            var letters = Requests.Where(request => request.Continues != null && !HasHandedOver(request) && !record.Letters.Contains(request.Id) && Progress.WaitingFor(request).Count == 0).ToList();
+            var letters = Requests.Where(request => request.Continues != null && !HasHandedOver(request) && !record.AnnouncedLetters.Contains(request.Id) && Progress.WaitingFor(request).Count == 0).ToList();
             if (givers.Count == 0 && letters.Count == 0) return GiftArrival.None;
 
             var before = new Progress(Requests, record.ReceivedFrom);
             var opened = Requests.Where(request => request.Continues == null && before.WaitingFor(request).Count > 0 && Progress.WaitingFor(request).Count == 0 && !HasHandedOver(request)).ToList();
-            Save(record.Receive(givers.Select(giver => giver.Id)).ReadLetters(letters.Select(letter => letter.Id)));
+            Save(record.Receive(givers.Select(giver => giver.Id)).AnnounceLetters(letters.Select(letter => letter.Id)));
             return new GiftArrival(givers.Where(giver => giver.Gift != null), opened, letters);
         }
 
@@ -105,7 +105,7 @@ namespace Heyaria.View
             KeeperOf(Current).Retry();
             var isSame = next == Current;
             // 手を付けたあとは、前の部屋を引き渡し直しても始まりを変えない
-            var isSettled = isSame || next == null || KeeperOf(next).HasRoom || starts.Settle(next);
+            var isSettled = isSame || next == null || (KeeperOf(next).HasRoom && starts.IsSettled(next)) || starts.Settle(next);
             Current = next;
             Save(record.Playing(next?.Id));
             if (!isSettled) SaveFailed?.Invoke();
@@ -145,11 +145,16 @@ namespace Heyaria.View
             return entry;
         }
 
+        /// <summary>つづきの依頼なら、前の依頼。無ければ null。</summary>
+        public ResidentRequest PreviousOf(ResidentRequest request) => request?.Continues == null ? null : Requests.FirstOrDefault(other => other.Id == request.Continues.RequestId);
+
         /// <summary>つづきの依頼の記録なら、その前に引き渡した同じ人の部屋の記録。無ければ null。</summary>
         public AlbumEntry EarlierOf(AlbumEntry entry)
         {
-            var previousId = Requests.FirstOrDefault(request => request.Id == entry.RequestId)?.Continues?.RequestId;
-            return Album.TakeWhile(other => other != entry).LastOrDefault(other => other.RequestId == previousId && other.Photo != null);
+            var previous = PreviousOf(Requests.FirstOrDefault(request => request.Id == entry.RequestId));
+            if (previous == null) return null;
+
+            return Album.TakeWhile(other => other != entry).LastOrDefault(other => other.RequestId == previous.Id && other.Photo != null);
         }
 
         /// <returns>写真。使い終わったら捨てる。無ければ null。</returns>

@@ -46,6 +46,7 @@ namespace Heyaria.Rules
             Letter = letter;
             Wishes = wishes.ToList().AsReadOnly();
             if (continues?.RequestId == id) throw new RoomDataException("自分より前の依頼を書いてください", "continues.request");
+            if (continues != null && !(opensAfter ?? Enumerable.Empty<string>()).Contains(continues.RequestId)) throw new RoomDataException("opensAfter にも同じ ID を書いてください", "continues.request");
             UniqueIds.ToDictionary(Wishes, wish => wish.Id, "wishes");
             if (!Wishes.Any(wish => wish.IsRequired)) throw new RoomDataException("required が true の希望を 1 つ以上書いてください", "wishes");
             this.greeting = greeting;

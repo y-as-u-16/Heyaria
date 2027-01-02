@@ -26,7 +26,7 @@ namespace Heyaria.View
             letter = new LetterPage(parent);
             album = new AlbumPage(parent, entry => session.LoadPhoto(entry, ThumbnailWidth));
             story = new StoryPage(parent);
-            home.RequestPicked += request => letter.Show(request, PreviousOf(request), session.Peek(request) != null);
+            home.RequestPicked += request => letter.Show(request, session.PreviousOf(request), session.Peek(request) != null);
             home.FreePicked += () => Open(null);
             home.AlbumPicked += ShowAlbum;
             letter.Started += Open;
@@ -75,8 +75,6 @@ namespace Heyaria.View
             return session.Requests.Where(request => request.Continues == null || session.WaitingFor(request).Count == 0)
                 .OrderByDescending(request => request.Continues != null && !session.HasHandedOver(request));
         }
-
-        private ResidentRequest PreviousOf(ResidentRequest request) => session.Requests.FirstOrDefault(other => other.Id == request.Continues?.RequestId);
 
         private RequestStatus StatusOf(ResidentRequest request)
         {

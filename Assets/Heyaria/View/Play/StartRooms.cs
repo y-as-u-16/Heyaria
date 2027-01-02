@@ -35,6 +35,9 @@ namespace Heyaria.View
         /// <returns>残せたか。</returns>
         public bool Settle(ResidentRequest request) => request.Continues == null || Write(StartPath(request.Id), PreviousOf(request.Continues));
 
+        /// <summary>始まりを決めてあるか。つづきの依頼でなければ、いつも決まっている。</summary>
+        public bool IsSettled(ResidentRequest request) => request.Continues == null || File.Exists(StartPath(request.Id));
+
         /// <param name="request">依頼。自由に飾るなら null。</param>
         public RoomLayout Of(ResidentRequest request)
         {

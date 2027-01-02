@@ -348,6 +348,10 @@ namespace Heyaria.View.Tests
             Assert.That(restarted.Peek(Haru), Is.Not.Null);
             Assert.That(session.EarlierOf(after), Is.SameAs(before));
             Assert.That(session.EarlierOf(before), Is.Null);
+
+            session.SwitchTo(Haru, again, out _);
+            session.HandOver(handed, Today, Jpg(), out _);
+            Assert.That(session.EarlierOf(after), Is.SameAs(before), "あとから引き渡し直した部屋とは見比べない");
         }
 
         [Test]
@@ -391,6 +395,7 @@ namespace Heyaria.View.Tests
 
             Assert.That(session.IsRecordUnreadable, Is.False);
             Assert.That(arrival.Letters, Is.EqualTo(new[] { MioAgain, SotaAgain, HaruAgain }));
+            Assert.That(arrival.IsEmpty, Is.False, "手紙だけでも知らせる");
             Assert.That(arrival.Givers, Is.Empty);
             Assert.That(PositionsIn(session.SwitchTo(HaruAgain, layout, out _)), Is.EqualTo(PositionsIn(Ready)));
         }
@@ -423,6 +428,28 @@ namespace Heyaria.View.Tests
 
             Assert.That(isKept, Is.False);
             Assert.That(session.HasHandedOver(Haru), Is.True);
+        }
+
+        [Test]
+        public void 始まりの配置を残せなければ知らせ次に開いたときに残す()
+        {
+            var session = Start(out var layout);
+            var handed = HandOverAll(session, layout);
+            var blocker = Path.Combine(folder, "start-haru-2.json.new");
+            Directory.CreateDirectory(blocker);
+            var failures = 0;
+            session.SaveFailed += () => failures++;
+            LogAssert.Expect(LogType.Warning, new Regex("部屋を保存できませんでした"));
+
+            var again = session.SwitchTo(HaruAgain, handed, out _);
+
+            Assert.That(failures, Is.EqualTo(1));
+            Assert.That(PositionsIn(again), Is.EqualTo(PositionsIn(handed)));
+            Directory.Delete(blocker);
+            session.SwitchTo(Haru, again.Move("bed-1", new GridPoint(2, 3)), out _);
+            session.SwitchTo(HaruAgain, handed, out _);
+            Assert.That(File.Exists(Path.Combine(folder, "start-haru-2.json")), Is.True);
+            Assert.That(failures, Is.EqualTo(1));
         }
 
         [Test]

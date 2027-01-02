@@ -77,10 +77,10 @@ namespace Heyaria.Rules.Tests
         [Test]
         public void 知らせたつづきの手紙が保存して戻り重ねて残さない()
         {
-            var record = PlayRecord.FromJson(PlayRecord.Empty.ReadLetters(new[] { "mio-2" }).Receive(new[] { "haru" }).Playing("sota").Add(Entry).ToJson());
+            var record = PlayRecord.FromJson(PlayRecord.Empty.AnnounceLetters(new[] { "mio-2" }).Receive(new[] { "haru" }).Playing("sota").Add(Entry).ToJson());
 
-            Assert.That(record.Letters, Is.EqualTo(new[] { "mio-2" }));
-            Assert.That(record.ReadLetters(new[] { "mio-2", "haru-2" }).Letters, Is.EqualTo(new[] { "mio-2", "haru-2" }));
+            Assert.That(record.AnnouncedLetters, Is.EqualTo(new[] { "mio-2" }));
+            Assert.That(record.AnnounceLetters(new[] { "mio-2", "haru-2" }).AnnouncedLetters, Is.EqualTo(new[] { "mio-2", "haru-2" }));
         }
 
         [Test]
@@ -89,7 +89,7 @@ namespace Heyaria.Rules.Tests
             var record = PlayRecord.FromJson("{\"version\":1,\"album\":[],\"received\":[\"haru\"]}");
 
             Assert.That(record.ReceivedFrom, Is.EqualTo(new[] { "haru" }));
-            Assert.That(record.Letters, Is.Empty);
+            Assert.That(record.AnnouncedLetters, Is.Empty);
         }
 
         [TestCase("")]

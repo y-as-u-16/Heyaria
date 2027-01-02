@@ -28,7 +28,7 @@ namespace Heyaria.Rules.Tests
 
         private const string GiftJson = "\"gift\": { \"furniture\": \"plant\", \"say\": \"どうぞ\" }, ";
 
-        private const string ContinuesJson = "\"continues\": { \"request\": \"haru\", \"memories\": [" +
+        private const string ContinuesJson = "\"opensAfter\": [\"haru\"], \"continues\": { \"request\": \"haru\", \"memories\": [" +
             "{ \"furniture\": \"box\", \"is\": \"kept\", \"say\": \"箱はそのまま\" }," +
             "{ \"furniture\": \"sofa\", \"is\": \"kept\", \"say\": \"ソファはそのまま\" }," +
             "{ \"furniture\": \"box\", \"is\": \"moved\", \"say\": \"箱が動いた\" }] }, ";
@@ -109,6 +109,7 @@ namespace Heyaria.Rules.Tests
         }
 
         [TestCase("\"request\": \"haru\"", "\"request\": \"test\"", "request")]
+        [TestCase("\"request\": \"haru\"", "\"request\": \"mio\"", "opensAfter")]
         [TestCase("\"is\": \"moved\"", "\"is\": \"gone\"", "is")]
         [TestCase("\"furniture\": \"sofa\"", "\"furniture\": \"plant\"", "plant")]
         [TestCase("\"furniture\": \"sofa\"", "\"furniture\": \"piano\"", "piano")]
@@ -119,6 +120,18 @@ namespace Heyaria.Rules.Tests
             var error = Assert.Throws<RoomDataException>(() => RequestLoader.Load(WithExtra(ContinuesJson.Replace(before, after)), Room, Catalog));
 
             Assert.That(error.Message, Does.Contain("continues").And.Contain(expected));
+        }
+
+        [Test]
+        public void 向いている数を読める()
+        {
+            const string open = "{ \"kind\": \"open\", \"width\": 4, \"depth\": 5 }";
+            Assert.That(Json, Does.Contain(open));
+            var wish = RequestLoader.Load(Json.Replace(open, "{ \"kind\": \"faces\", \"who\": \"plant\", \"to\": \"box\", \"count\": 2 }"), Room, Catalog).Wishes[1];
+            var one = new[] { Place("a", Box, 2, 3), Place("b", Plant, 2, 2) };
+
+            Assert.That(wish.IsGranted(Layout(Room, one)), Is.False);
+            Assert.That(wish.IsGranted(Layout(Room, one.Append(Place("c", Plant, 3, 3, Rotation.Deg90)).ToArray())), Is.True);
         }
 
         [Test]

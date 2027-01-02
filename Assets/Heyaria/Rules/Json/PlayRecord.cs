@@ -57,7 +57,7 @@ namespace Heyaria.Rules
             RequestId = requestId;
             Album = album.ToList().AsReadOnly();
             ReceivedFrom = receivedFrom.Distinct().ToList().AsReadOnly();
-            Letters = letters.Distinct().ToList().AsReadOnly();
+            AnnouncedLetters = letters.Distinct().ToList().AsReadOnly();
         }
 
         /// <summary>自由に飾っていて、まだ何も引き渡していない。</summary>
@@ -73,19 +73,19 @@ namespace Heyaria.Rules
         public IReadOnlyList<string> ReceivedFrom { get; }
 
         /// <summary>届いたことを、もう知らせたつづきの依頼の ID。</summary>
-        public IReadOnlyList<string> Letters { get; }
+        public IReadOnlyList<string> AnnouncedLetters { get; }
 
-        public PlayRecord Playing(string requestId) => new PlayRecord(requestId, Album, ReceivedFrom, Letters);
+        public PlayRecord Playing(string requestId) => new PlayRecord(requestId, Album, ReceivedFrom, AnnouncedLetters);
 
-        public PlayRecord Receive(IEnumerable<string> requestIds) => new PlayRecord(RequestId, Album, ReceivedFrom.Concat(requestIds), Letters);
+        public PlayRecord Receive(IEnumerable<string> requestIds) => new PlayRecord(RequestId, Album, ReceivedFrom.Concat(requestIds), AnnouncedLetters);
 
-        public PlayRecord ReadLetters(IEnumerable<string> requestIds) => new PlayRecord(RequestId, Album, ReceivedFrom, Letters.Concat(requestIds));
+        public PlayRecord AnnounceLetters(IEnumerable<string> requestIds) => new PlayRecord(RequestId, Album, ReceivedFrom, AnnouncedLetters.Concat(requestIds));
 
         /// <summary>引き渡しを足す。写真を残せたら、同じ日の同じ依頼の、写真を残せなかった記録は消す（やり直しで二重に並ばないようにする）。</summary>
         public PlayRecord Add(AlbumEntry entry)
         {
             var kept = Album.Where(old => entry.Photo == null || old.Photo != null || old.RequestId != entry.RequestId || old.Date != entry.Date);
-            return new PlayRecord(RequestId, kept.Append(entry), ReceivedFrom, Letters);
+            return new PlayRecord(RequestId, kept.Append(entry), ReceivedFrom, AnnouncedLetters);
         }
 
         public bool HasHandedOver(string requestId) => Album.Any(entry => entry.RequestId == requestId);
@@ -95,7 +95,7 @@ namespace Heyaria.Rules
             var root = new JObject { ["version"] = Version, ["album"] = new JArray(Album.Select(ToJson)) };
             if (RequestId != null) root["request"] = RequestId;
             if (ReceivedFrom.Count > 0) root["received"] = new JArray(ReceivedFrom);
-            if (Letters.Count > 0) root["letters"] = new JArray(Letters);
+            if (AnnouncedLetters.Count > 0) root["letters"] = new JArray(AnnouncedLetters);
             return root.ToString(Formatting.None);
         }
 

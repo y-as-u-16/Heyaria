@@ -10,11 +10,14 @@ namespace Heyaria.Rules.Tests
     internal static class RequestSamples
     {
         private const int SearchTries = 30;
-        private const int SolutionCount = 12;
+        private const int FewestSolutions = 4;
 
         // 希望がぶつかるように作ってあるので、1 つ探すのに時間がかかる
         private const int FollowUpSearchTries = 60;
-        private const int FollowUpSolutionCount = 5;
+        private static readonly int[] FirstLetterSeeds = Enumerable.Range(1, 12).ToArray();
+
+        // 3 は、ミオさんのつづきを見つけられないまま 20 秒以上かかる
+        private static readonly int[] FollowUpSeeds = { 1, 2, 4, 5 };
 
         /// <summary>つづきの依頼を除いた、はじめの手紙。</summary>
         public static readonly string[] FirstLetters = { "haru", "sota", "mio", "aoi", "gen" };
@@ -27,9 +30,11 @@ namespace Heyaria.Rules.Tests
 
         public static readonly RoomLayout Initial = RoomDataLoader.LoadRoom(ReadData("Rooms/1ldk-a.json"), Catalog);
 
-        private static readonly GridPoint NearCenter = new GridPoint(8, 9);
+        public static readonly GridPoint NearCenter = new GridPoint(8, 9);
 
         private static readonly Dictionary<string, IReadOnlyList<RoomLayout>> Solutions = new Dictionary<string, IReadOnlyList<RoomLayout>>();
+
+        private static readonly Dictionary<(string Request, string Wishes, int Seed), RoomLayout> Found = new Dictionary<(string Request, string Wishes, int Seed), RoomLayout>();
 
         public static ResidentRequest Load(string id) => RequestLoader.Load(ReadData($"Requests/{id}.json"), Initial.Room, Catalog);
 
@@ -41,8 +46,9 @@ namespace Heyaria.Rules.Tests
                 // ハルさんの植物は必須に要らず、足すと探す所が増えて遅くなる
                 var start = request.Id == "haru" ? Initial : WithAccessoriesFor(request);
                 var required = request.Wishes.Where(wish => wish.IsRequired).ToList();
-                Solutions[request.Id] = Enumerable.Range(1, request.Continues == null ? SolutionCount : FollowUpSolutionCount)
+                Solutions[request.Id] = (request.Continues == null ? FirstLetterSeeds : FollowUpSeeds)
                     .Select(seed => FindGranting(request, required, start, seed)).Where(found => found != null).ToList();
+                Assert.That(Solutions[request.Id].Count, Is.GreaterThanOrEqualTo(FewestSolutions), "確かめるのに足りる数の置き方が見つからない");
             }
 
             return Solutions[request.Id];
@@ -100,6 +106,13 @@ namespace Heyaria.Rules.Tests
         public static IEnumerable<GridPoint> Cells(RoomLayout layout) => new CellRect(new GridPoint(0, 0), layout.Room.Map.Width, layout.Room.Map.Depth).Cells();
 
         private static RoomLayout FindGranting(ResidentRequest request, IReadOnlyList<Wish> wishes, RoomLayout start, int seed)
+        {
+            var key = (request.Id, string.Join(",", wishes.Select(wish => wish.Id)), seed);
+            if (!Found.ContainsKey(key)) Found[key] = Search(request, wishes, start, seed);
+            return Found[key];
+        }
+
+        private static RoomLayout Search(ResidentRequest request, IReadOnlyList<Wish> wishes, RoomLayout start, int seed)
         {
             // いすを 2 つそろえる途中にも手がかりが無いと、なかなか見つからない
             var chair = Catalog.Furniture.First(item => item.Id == "chair");
