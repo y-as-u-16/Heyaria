@@ -28,7 +28,7 @@ namespace Heyaria.Editor
         private static readonly LookMaterial BookGreen = new LookMaterial("Book Green", LookPattern.Plain, 0x8A9A7B, 0.2f);
         private static readonly LookMaterial BookYellow = new LookMaterial("Book Yellow", LookPattern.Plain, 0xD0A85C, 0.2f);
 
-        public static IReadOnlyList<FurnitureRecipe> All() => new[] { Bed(), Sofa(), Table(), Fridge(), Desk(), Chair(), Shelf(), Rug(), Plant(), Lamp(), Cushion() };
+        public static IReadOnlyList<FurnitureRecipe> All() => new[] { Bed(), Sofa(), Table(), Fridge(), Desk(), Chair(), Shelf(), Rug(), Plant(), Lamp(), Cushion(), WasherShape.Create(FridgePaint, Metal, 0.08f) };
 
         /// <summary>頭は左、奥に低い背板。手前の長い辺から寝起きする。</summary>
         private static FurnitureRecipe Bed()

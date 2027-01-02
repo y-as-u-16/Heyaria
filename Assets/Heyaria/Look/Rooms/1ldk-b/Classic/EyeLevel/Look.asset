@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3714b9823e861436eaadca4ba88bdbdf, type: 3}
+  m_Name: Look
+  m_EditorClassIdentifier: Heyaria.View::Heyaria.View.RoomLook
+  styleId: classic
+  furniture: {fileID: 11400000, guid: 0bd69fcbb768c493ba8927617681a84c, type: 2}
+  thumbnail: {fileID: 0}
+  background: {r: 0.89, g: 0.85, b: 0.78, a: 1}
+  lightRotation: {x: 0.5117933, y: 0.2868422, z: -0.18627751, w: 0.78809255}
+  lightColor: {r: 1, g: 0.94, b: 0.86, a: 1}
+  lightIntensity: 0.9
+  castsShadows: 1
+  surfaces:
+  - material: {fileID: 2100000, guid: 457dc1cc720f14d00a9ed2550814df84, type: 2}
+    lightmapIndex: 1
+    lightmapScaleOffset: {x: 0.55133927, y: 0.55133927, z: -0.027622767, w: 0.48535156}
+  - material: {fileID: 2100000, guid: 2657e46af997b4ac3aedc4f5650f0299, type: 2}
+    lightmapIndex: 0
+    lightmapScaleOffset: {x: 0.7582889, y: 0.759379, z: -0.011156061, w: -0.011173503}
+  - material: {fileID: 2100000, guid: 8491682beef8a40e885f47dc07fc1151, type: 2}
+    lightmapIndex: 1
+    lightmapScaleOffset: {x: 0.50390625, y: 0.50488186, z: -0.007085938, w: -0.007101548}
+  - material: {fileID: 2100000, guid: 6f6f8e16429034ba19b6735c9d32c789, type: 2}
+    lightmapIndex: 0
+    lightmapScaleOffset: {x: 0.23659778, y: 0.23771156, z: 0.13390975, w: 0.71982944}
+  - material: {fileID: 2100000, guid: 6f6f8e16429034ba19b6735c9d32c789, type: 2}
+    lightmapIndex: 0
+    lightmapScaleOffset: {x: 0.25090227, y: 0.25124642, z: 0.61610276, w: 0.596566}
+  - material: {fileID: 2100000, guid: 4bf7dda7d2b2147a4a9db58b33e7576d, type: 2}
+    lightmapIndex: -1
+    lightmapScaleOffset: {x: 1, y: 1, z: 0, w: 0}
+  - material: {fileID: 2100000, guid: 4bf7dda7d2b2147a4a9db58b33e7576d, type: 2}
+    lightmapIndex: -1
+    lightmapScaleOffset: {x: 1, y: 1, z: 0, w: 0}
+  - material: {fileID: 2100000, guid: b86373389838645809154453032f2af3, type: 2}
+    lightmapIndex: 0
+    lightmapScaleOffset: {x: 0.15857409, y: 0.15757364, z: 0.7523456, w: 0.12150226}
+  - material: {fileID: 2100000, guid: 8e82a6278a9894dab8b21c9ce8c908a7, type: 2}
+    lightmapIndex: 0
+    lightmapScaleOffset: {x: 0.028035367, y: 0.026566759, z: 0.81107485, w: 0.47906712}
+  - material: {fileID: 2100000, guid: c525308df005046f9901ed00a778745e, type: 2}
+    lightmapIndex: 0
+    lightmapScaleOffset: {x: 0.20627995, y: 0.20696767, z: 0.39611357, w: 0.75157136}
+  - material: {fileID: 2100000, guid: bd12a5e16b7774521a97e9f2c3a0286d, type: 2}
+    lightmapIndex: 0
+    lightmapScaleOffset: {x: 0.17040086, y: 0.17062572, z: 0.7209064, w: 0.7677778}
+  - material: {fileID: 2100000, guid: 00ebe26877b1c43c9a04cd5a07de1d42, type: 2}
+    lightmapIndex: 65534
+    lightmapScaleOffset: {x: 0.48897737, y: 0.4845507, z: 0.001953125, w: -0.025303107}
+  - material: {fileID: 2100000, guid: 012c8a249f1a04f9a90df7fb46c060ad, type: 2}
+    lightmapIndex: -1
+    lightmapScaleOffset: {x: 1, y: 1, z: 0, w: 0}
+  - material: {fileID: 2100000, guid: 3cbfa1e6741fd411687e4eeec3fe1750, type: 2}
+    lightmapIndex: -1
+    lightmapScaleOffset: {x: 1, y: 1, z: 0, w: 0}
+  lightmaps:
+  - {fileID: 2800000, guid: b3baba93c25a44f7f9829c8a75a8351a, type: 3}
+  - {fileID: 2800000, guid: 0284667c880f946589f6d93279fb95b9, type: 3}
+  lightProbes: {fileID: 25800000, guid: bf90393bb956f41c29f22da93bea21e9, type: 2}
+  reflection: {fileID: 8900000, guid: a2c7f6388df174cbe863512fef999293, type: 3}
+  eyeLevel: {fileID: 0}

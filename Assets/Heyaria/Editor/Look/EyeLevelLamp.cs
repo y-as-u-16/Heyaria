@@ -27,15 +27,40 @@ namespace Heyaria.Editor
             Boost = (isLarge ? LargeOutput : SmallOutput) / (Radius * Radius);
         }
 
-        /// <summary>1ldk-a の照明。寝室、リビング、ダイニング、廊下、玄関の順。</summary>
-        public static IReadOnlyList<EyeLevelLamp> All { get; } = new[]
+        private static readonly Dictionary<string, EyeLevelLamp[]> ByRoom = new Dictionary<string, EyeLevelLamp[]>
         {
-            new EyeLevelLamp(4.5f, 4f, true),
-            new EyeLevelLamp(12f, 4f, true),
-            new EyeLevelLamp(11f, 9.5f, true),
-            new EyeLevelLamp(4f, 9.5f, false),
-            new EyeLevelLamp(3.5f, 12.3f, false),
+            // 寝室、リビング、ダイニング、廊下、玄関
+            {
+                "1ldk-a",
+                new[]
+                {
+                    new EyeLevelLamp(4.5f, 4f, true),
+                    new EyeLevelLamp(12f, 4f, true),
+                    new EyeLevelLamp(11f, 9.5f, true),
+                    new EyeLevelLamp(4f, 9.5f, false),
+                    new EyeLevelLamp(3.5f, 12.3f, false),
+                }
+            },
+            // リビング、寝室、ダイニング、ベランダの前、洗濯機の所、玄関
+            {
+                "1ldk-b",
+                new[]
+                {
+                    new EyeLevelLamp(4.5f, 2.6f, true),
+                    new EyeLevelLamp(12f, 3.5f, true),
+                    new EyeLevelLamp(9f, 9.5f, true),
+                    new EyeLevelLamp(3.5f, 8.5f, false),
+                    new EyeLevelLamp(3.5f, 13f, false),
+                    new EyeLevelLamp(13f, 12.5f, false),
+                }
+            },
         };
+
+        /// <summary>その間取りの照明。間取りを足したら、<see cref="ByRoom"/> に書く。</summary>
+        public static IReadOnlyList<EyeLevelLamp> For(string roomId)
+        {
+            return ByRoom.TryGetValue(roomId, out var lamps) ? lamps : throw new KeyNotFoundException($"部屋 {roomId} の照明の位置がありません");
+        }
 
         /// <summary>天井に接する面の中心。</summary>
         public Vector3 Center { get; }

@@ -50,7 +50,7 @@ namespace Heyaria.Editor
             }
 
             foreach (var windows in plan.Windows.GroupBy(window => (window.Side, window.Line))) EyeLevelOutside.AddPictureTo(parts[Outside], windows.ToList());
-            foreach (var lamp in EyeLevelLamp.All) lamp.AddTo(parts[Lamps]);
+            foreach (var lamp in EyeLevelLamp.For(plan.Room.Id)) lamp.AddTo(parts[Lamps]);
             return parts;
         }
 

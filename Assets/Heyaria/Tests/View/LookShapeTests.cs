@@ -162,7 +162,7 @@ namespace Heyaria.View.Tests
         [Test]
         public void 天井の照明は天井に付いた丸い形で真下から縁へ模様が進む()
         {
-            foreach (var lamp in EyeLevelLamp.All)
+            foreach (var lamp in EyeLevelLamp.For("1ldk-a"))
             {
                 var draft = new MeshDraft();
                 lamp.AddTo(draft);
@@ -185,13 +185,13 @@ namespace Heyaria.View.Tests
         [Test]
         public void 天井の照明は部屋より十分に小さく大きさが違っても光の量は変わらない()
         {
-            foreach (var lamp in EyeLevelLamp.All)
+            foreach (var lamp in EyeLevelLamp.For("1ldk-a"))
             {
                 Assert.That(lamp.Radius * 2f, Is.LessThan(EyeLevelMeshes.CeilingHeight / 4f), "大きすぎると部屋が小さく見える");
                 Assert.That(lamp.Boost * lamp.Radius * lamp.Radius, Is.EqualTo(lamp.Radius > 0.3f ? 0.56f : 0.32f).Within(Tolerance));
             }
 
-            Assert.That(EyeLevelLamp.All.Count(lamp => lamp.Radius > 0.3f), Is.EqualTo(3), "寝室・リビング・ダイニング");
+            Assert.That(EyeLevelLamp.For("1ldk-a").Count(lamp => lamp.Radius > 0.3f), Is.EqualTo(3), "寝室・リビング・ダイニング");
         }
 
         [TestCaseSource(nameof(StyleIds))]
