@@ -16,7 +16,12 @@ namespace Heyaria.Rules
             return layout.Placements.Where(item => furniture.Any(kind => kind.Id == item.Furniture.Id));
         }
 
-        private protected static HintMarks FloorUnder(IEnumerable<PlacedFurniture> items) => new HintMarks(items.SelectMany(item => item.Footprint.Cells()).Distinct());
+        /// <summary>家具の床と、そのまわり 1 マスの床。大きな家具では、真下だけだと隠れて見えない。</summary>
+        private protected static HintMarks FloorAround(RoomLayout layout, IEnumerable<PlacedFurniture> items)
+        {
+            var cells = items.Select(item => item.Footprint).SelectMany(spot => new CellRect(spot.TopLeft.Offset(-1, -1), spot.Width + 2, spot.Depth + 2).Cells());
+            return new HintMarks(cells.Distinct().Where(layout.Room.Map.IsFloorAt));
+        }
 
         private protected static IEnumerable<GridPoint> FloorOf(RoomMap map)
         {

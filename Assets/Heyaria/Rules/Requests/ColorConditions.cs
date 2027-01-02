@@ -21,7 +21,7 @@ namespace Heyaria.Rules
 
         public override HintMarks MarksIn(RoomLayout layout)
         {
-            return FloorUnder(layout.Placements.Where(item => item.Color?.Id != colorId && item.Furniture.Colors.Any(color => color.Id == colorId)));
+            return FloorAround(layout, layout.Placements.Where(item => item.Color?.Id != colorId && item.Furniture.Colors.Any(color => color.Id == colorId)));
         }
     }
 
@@ -38,7 +38,7 @@ namespace Heyaria.Rules
 
         public override bool IsMet(RoomLayout layout) => SharedColors(layout).Any();
 
-        public override HintMarks MarksIn(RoomLayout layout) => FloorUnder(ItemsOf(layout, furniture));
+        public override HintMarks MarksIn(RoomLayout layout) => FloorAround(layout, ItemsOf(layout, furniture));
 
         private IEnumerable<string> SharedColors(RoomLayout layout)
         {
@@ -70,6 +70,6 @@ namespace Heyaria.Rules
             return hasNeeded && ItemsOf(layout, furniture).Where(item => item.Color != null).Select(item => item.Color.Id).Distinct().Count() <= atMost;
         }
 
-        public override HintMarks MarksIn(RoomLayout layout) => FloorUnder(ItemsOf(layout, furniture));
+        public override HintMarks MarksIn(RoomLayout layout) => FloorAround(layout, ItemsOf(layout, furniture));
     }
 }

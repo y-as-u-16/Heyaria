@@ -55,6 +55,17 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
+        public void 目印は_家具に隠れないようにまわりの床にも付き_壁には付かない()
+        {
+            var marks = new MatchingCondition(new[] { Kind("sofa"), Kind("cushion") }).MarksIn(RequestSamples.Initial);
+            var sofa = RequestSamples.Initial.Placements.Single(item => item.Furniture.Id == "sofa").Footprint;
+
+            Assert.That(marks.Cells, Has.Member(sofa.TopLeft.Offset(-1, 0)));
+            Assert.That(marks.Cells.All(RequestSamples.Initial.Room.Map.IsFloorAt), Is.True);
+            Assert.That(marks.Cells, Is.Unique);
+        }
+
+        [Test]
         public void 色合わせは_同じ種類のうち1つが合えばかなう()
         {
             var condition = new MatchingCondition(new[] { Kind("sofa"), Kind("cushion") });
