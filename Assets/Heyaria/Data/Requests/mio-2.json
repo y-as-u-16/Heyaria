@@ -79,8 +79,8 @@
     }
   ],
   "stays": [
-    { "do": "look", "at": "desk" },
-    { "do": "yoga", "wish": "camera" }
+    { "do": "look", "at": "desk", "say": "カメラは、この机に置こうっと。" },
+    { "do": "yoga", "wish": "camera", "say": "みんな、見えてるー？ 大きくのびてー！" }
   ],
   "greeting": "ただいまー！ わ、レッスンの部屋になってる！",
   "greetingForAll": "ただいまー！ うそ、今度のよくばりも全部かなってる！",

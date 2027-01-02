@@ -78,8 +78,8 @@
     }
   ],
   "stays": [
-    { "do": "yoga", "wish": "yoga" },
-    { "do": "sit", "at": "sofa", "wish": "tea" }
+    { "do": "yoga", "wish": "yoga", "say": "のびのびー！ 腕をのばしても、ぶつからない！" },
+    { "do": "sit", "at": "sofa", "wish": "tea", "say": "ここでお茶したら、話が止まらないよ。" }
   ],
   "greeting": "きたよー！ わ、いい感じ！",
   "greetingForAll": "うそ、よくばり全部かなってる！ 天才！？",

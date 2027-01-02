@@ -89,10 +89,10 @@
     }
   ],
   "stays": [
-    { "who": "カホ", "do": "sleep", "at": "bed", "wish": "morning-sun" },
-    { "who": "リク", "do": "look", "at": "desk" },
-    { "who": "リク", "do": "sit", "at": "sofa" },
-    { "who": "リク", "do": "sit", "at": "chair", "wish": "night-desk" }
+    { "who": "カホ", "do": "sleep", "at": "bed", "wish": "morning-sun", "say": "朝日が楽しみ。おやすみなさい。" },
+    { "who": "リク", "do": "look", "at": "desk", "say": "ここが、ぼくの夜の仕事場だね。" },
+    { "who": "リク", "do": "sit", "at": "sofa", "say": "夕方は、ここでカホを待とう。" },
+    { "who": "リク", "do": "sit", "at": "chair", "wish": "night-desk", "say": "いい机だ。静かに描くから、安心して。" }
   ],
   "greeting": "カホ「おじゃまします……あ、もう自分の家か。」リク「ただいま、でいいんだよ。」",
   "greetingForAll": "カホ「見て、わたしの朝がある！」リク「ぼくの夜もある。……両方ある部屋なんて、無理だと思ってた。」",

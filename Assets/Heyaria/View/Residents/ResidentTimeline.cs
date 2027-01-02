@@ -41,7 +41,12 @@ namespace Heyaria.View
         private const float ReclineSeconds = 1f;
         // ベッドのふちに着く前に、脚を上げきる速さ
         private const float LegsUpSpeed = 4f;
-        private const float EarlierStaySeconds = 2.6f;
+        // 入った所で、部屋を見わたす長さ
+        private const float ArriveSeconds = 1.2f;
+        // 家具や窓をながめてから、こちらを向くまで
+        private const float GazeSeconds = 1f;
+        private const float TurnBackSeconds = 0.7f;
+        private const float EarlierStaySeconds = SceneWords.LongestSeconds;
         // 歩き始めと歩き終わりで、足の振りを大きくしたり小さくしたりする長さ
         private const float StrideCells = 0.6f;
 
@@ -68,7 +73,7 @@ namespace Heyaria.View
             this.scale = scale;
             visits = person.Stays.Select(stay => (stay, new ResidentPath(stay.Route, cell => strolling.CanStandAt(cell) && !person.Avoided.Contains(cell)))).ToList();
             WalkLength = visits.Sum(visit => visit.Path.Length);
-            StillSeconds = visits.Count * (TurnSeconds + SettleSeconds) + (visits.Count - 1) * (EarlierStaySeconds + SettleSeconds) + visits.Count(visit => visit.Stay.Kind == StayKind.Sleep) * ReclineSeconds;
+            StillSeconds = ArriveSeconds + visits.Count * (TurnSeconds + SettleSeconds) + (visits.Count - 1) * (EarlierStaySeconds + SettleSeconds) + visits.Count(visit => visit.Stay.Kind == StayKind.Sleep) * ReclineSeconds;
         }
 
         /// <summary>歩く長さの合計。単位はマス。</summary>
@@ -77,13 +82,28 @@ namespace Heyaria.View
         /// <summary>最後の場所に落ち着くまでの、歩いていない秒数。</summary>
         public float StillSeconds { get; }
 
+        /// <summary>それぞれの過ごす場所に落ち着く時刻。</summary>
+        public IReadOnlyList<float> SettledAt { get; private set; } = Array.Empty<float>();
+
+        /// <summary>最後の場所での、体の正面の向き。眠っていれば、足の向き。</summary>
+        public Vector3 LastFront
+        {
+            get
+            {
+                var stay = visits[visits.Count - 1].Stay;
+                return stay.Kind == StayKind.Look ? Vector3.back : ToWorld((float)stay.FaceX, (float)stay.FaceY).normalized;
+            }
+        }
+
         /// <param name="start">部屋に入る時刻。</param>
         /// <param name="speed">1 秒に歩くマス。</param>
         /// <returns>最後の場所に落ち着く時刻。</returns>
         public float Plan(float start, float speed)
         {
             parts.Clear();
-            var time = start;
+            var settled = new List<float>();
+            parts.Add((start, _ => WalkingAt(visits[0].Path, 0f)));
+            var time = start + ArriveSeconds;
             for (var i = 0; i < visits.Count; i++)
             {
                 var (stay, path) = visits[i];
@@ -103,6 +123,7 @@ namespace Heyaria.View
                 }
 
                 parts.Add((time, later => Resting(stay, later)));
+                settled.Add(time);
                 if (i == visits.Count - 1) break;
 
                 time += EarlierStaySeconds;
@@ -111,6 +132,7 @@ namespace Heyaria.View
                 time = AddChange(time, SettleSeconds, leaving, _ => next);
             }
 
+            SettledAt = settled.AsReadOnly();
             return time;
         }
 
@@ -157,6 +179,8 @@ namespace Heyaria.View
                     return new ResidentMoment(ToWorld(spot.x, spot.y), Facing(stay), pose);
                 case StayKind.Sleep:
                     return OnBed(stay, time, 1f);
+                case StayKind.Look:
+                    return new ResidentMoment(ToWorld(spot.x, spot.y), TurningBack(stay, time), pose);
                 default:
                     return new ResidentMoment(ToWorld(spot.x, spot.y), Facing(stay), pose);
             }
@@ -172,6 +196,13 @@ namespace Heyaria.View
             var rotation = Quaternion.Slerp(Facing(stay), Quaternion.LookRotation(Vector3.down, toHead), recline);
             var pose = ResidentPose.Lerp(ResidentMotion.SittingOnBed, ResidentMotion.Staying(StayKind.Sleep, time, 0f), recline);
             return new ResidentMoment(hip - rotation * Vector3.up * (ResidentPose.StandingHip * scale), rotation, pose);
+        }
+
+        /// <summary>ながめたあと、始めのカメラの側へ振り向く。</summary>
+        private static Quaternion TurningBack(Stay stay, float time)
+        {
+            var turned = Mathf.SmoothStep(0f, 1f, (time - GazeSeconds) / TurnBackSeconds);
+            return Quaternion.Euler(0f, Mathf.LerpAngle(Facing(stay).eulerAngles.y, 0f, turned), 0f);
         }
 
         private static Quaternion Facing(Stay stay) => Upright((float)stay.FaceX, (float)stay.FaceY);

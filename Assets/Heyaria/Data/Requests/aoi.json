@@ -77,8 +77,8 @@
     }
   ],
   "stays": [
-    { "do": "look" },
-    { "do": "sit", "at": "chair", "wish": "focus" }
+    { "do": "look", "say": "この窓の光は、字幕を見るじゃまになりませんね。" },
+    { "do": "sit", "at": "chair", "wish": "focus", "say": "では、さっそく一行だけ訳してみます。" }
   ],
   "greeting": "失礼します。……なるほど、こう分けたんですね。",
   "greetingForAll": "失礼します。……すごい。頼んだことが、ひとつも抜けていません。",

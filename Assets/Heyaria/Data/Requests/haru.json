@@ -68,8 +68,8 @@
     }
   ],
   "stays": [
-    { "do": "look", "at": "plant", "wish": "plants" },
-    { "do": "sit", "at": "sofa", "wish": "view" }
+    { "do": "look", "at": "plant", "wish": "plants", "say": "植物さん、これからよろしくね。" },
+    { "do": "sit", "at": "sofa", "wish": "view", "say": "ここに座ると、窓の外を描きたくなります。" }
   ],
   "greeting": "わあ、ここがわたしの部屋ですね。",
   "greetingForAll": "すごい。お願いしたことが、ぜんぶ入っています！",

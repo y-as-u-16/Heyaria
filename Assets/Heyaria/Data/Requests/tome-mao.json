@@ -89,9 +89,9 @@
     }
   ],
   "stays": [
-    { "who": "トメ", "do": "sit", "at": "sofa", "wish": "sofa-view" },
-    { "who": "マオ", "do": "look", "at": "table" },
-    { "who": "マオ", "do": "dance", "wish": "stage" }
+    { "who": "トメ", "do": "sit", "at": "sofa", "wish": "sofa-view", "say": "ここからのながめは、あきませんねえ。" },
+    { "who": "マオ", "do": "look", "at": "table", "say": "このテーブルで、おやつ食べようね！" },
+    { "who": "マオ", "do": "dance", "wish": "stage", "say": "おばあちゃん、見てて！ くるくるー！" }
   ],
   "greeting": "トメ「ごめんください。」マオ「おばあちゃん、ここ、うちだよ！」",
   "greetingForAll": "マオ「すごい、ぜんぶある！ おどれるし、かくれてる！」トメ「わたしのながめも、お茶もありますよ。長生きはするものですねえ。」",

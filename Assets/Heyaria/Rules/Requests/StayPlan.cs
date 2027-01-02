@@ -21,12 +21,14 @@ namespace Heyaria.Rules
         /// <param name="at">過ごす家具。窓か、空いた床なら null。</param>
         /// <param name="wishId">かなっていれば見せる希望。いつでも見せるなら null。</param>
         /// <param name="who">2 人で暮らすなら、だれが過ごすか。1 人なら null。</param>
-        public StayWish(StayKind kind, Furniture at, string wishId = null, string who = null)
+        /// <param name="say">過ごしながら言うひと言。何も言わないなら null。</param>
+        public StayWish(StayKind kind, Furniture at, string wishId = null, string who = null, string say = null)
         {
             Kind = kind;
             At = at;
             WishId = wishId;
             Who = who;
+            Say = say;
         }
 
         public StayKind Kind { get; }
@@ -36,12 +38,14 @@ namespace Heyaria.Rules
         public string WishId { get; }
 
         public string Who { get; }
+
+        public string Say { get; }
     }
 
     /// <summary>過ごす場所 1 つと、そこまでの道順。</summary>
     public sealed class Stay
     {
-        internal Stay(StayKind kind, IReadOnlyList<GridPoint> route, double x, double y, double faceX, double faceY, PlacedFurniture item = null)
+        internal Stay(StayKind kind, IReadOnlyList<GridPoint> route, double x, double y, double faceX, double faceY, PlacedFurniture item = null, string say = null)
         {
             Kind = kind;
             Route = route;
@@ -50,6 +54,7 @@ namespace Heyaria.Rules
             FaceX = faceX;
             FaceY = faceY;
             Item = item;
+            Say = say;
         }
 
         public StayKind Kind { get; }
@@ -69,6 +74,11 @@ namespace Heyaria.Rules
 
         /// <summary>座るか眠る家具。床の上で過ごすなら null。</summary>
         public PlacedFurniture Item { get; }
+
+        /// <summary>過ごしながら言うひと言。何も言わないなら null。</summary>
+        public string Say { get; }
+
+        internal Stay Saying(string say) => new Stay(Kind, Route, X, Y, FaceX, FaceY, Item, say);
     }
 
     /// <summary>1 人が部屋に入ってから過ごす場所の並び。</summary>

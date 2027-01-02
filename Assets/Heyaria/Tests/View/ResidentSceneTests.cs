@@ -57,6 +57,65 @@ namespace Heyaria.View.Tests
             }
         }
 
+        [TestCaseSource(nameof(Requests))]
+        public void 場面では挨拶としていることの言葉を1つずつ言う(ResidentRequest request)
+        {
+            var layout = request.Room == SampleRoom.LayoutB.Room ? SampleRoom.LayoutB : SampleRoom.Layout;
+            var doing = StayPlanner.Plan(request, layout).SelectMany(person => person.Stays).Where(stay => stay.Say != null).Select(stay => stay.Say);
+            using var scene = Create(request, layout);
+
+            var heard = new List<(SpokenLine Line, float Seconds)>();
+            for (; !scene.IsOver; scene.Follow(Frame))
+            {
+                if (scene.Saying == null) continue;
+                if (heard.Count == 0 || heard.Last().Line != scene.Saying) heard.Add((scene.Saying, 0f));
+                heard[heard.Count - 1] = (scene.Saying, heard.Last().Seconds + Frame);
+            }
+
+            Assert.That(heard.Select(line => line.Line.Words), Is.EquivalentTo(SpokenLine.Split(request.Greeting).Select(line => line.Words).Concat(doing)));
+            Assert.That(heard.Select(line => line.Seconds), Is.All.GreaterThan(SceneWords.ShortestSeconds - 2f * Frame));
+        }
+
+        [Test]
+        public void 過ごしている間にその言葉を言う()
+        {
+            using var scene = Create(Request(new StayWish(StayKind.Sit, WideSofa, say: "ふかふか")), Layout(Place("s", WideSofa, 2, 3)));
+
+            Assert.That(scene.Saying.Words, Is.EqualTo("どうも"));
+            while (scene.Saying?.Words != "ふかふか") scene.Follow(Frame);
+
+            Assert.That(BoardSpace.ToCell(scene.Spots.Single()).Y, Is.InRange(3, 4), "座ってから言う");
+            Assert.That(scene.Face, Is.Not.Null);
+        }
+
+        [TestCaseSource(nameof(Requests))]
+        public void 終わりには顔の側から映す(ResidentRequest request)
+        {
+            var layout = request.Room == SampleRoom.LayoutB.Room ? SampleRoom.LayoutB : SampleRoom.Layout;
+            var whole = new RoomController(layout, Portrait).WholeRoom(Portrait);
+            var camera = new SceneCamera(whole, layout.Room.Map.Width);
+            using var scene = Create(request, layout);
+
+            for (; !scene.IsOver; scene.Follow(Frame)) camera.Follow(scene.Middles, whole, scene.Face, Frame);
+
+            var middle = scene.Face.Value.Middle;
+            var body = parent.Cast<Transform>().Where(child => child.name == "Resident").OrderBy(child => Vector3.Distance(HipOf(child), middle)).First();
+            var toCamera = (camera.Position - middle).normalized;
+            Assert.That(Vector3.Angle(body.localRotation * Vector3.back, toCamera), Is.LessThan(80f));
+            Assert.That(Vector3.Angle(camera.Rotation * Vector3.forward, -toCamera), Is.LessThan(8f), "真ん中に映る");
+        }
+
+        [Test]
+        public void 正面が背の高い家具でふさがっていれば斜めから映す()
+        {
+            var open = Layout();
+            var shut = Layout(Place("t", new Furniture("tall", "棚", 1, 1, isTall: true), 4, 4));
+            var middle = new Vector3(4.5f, 1f, -2.5f);
+
+            Assert.That(FaceAngle.YawFor(open, middle, Vector3.back, null), Is.EqualTo(0f).Within(0.01f));
+            Assert.That(Mathf.Abs(FaceAngle.YawFor(shut, middle, Vector3.back, null)), Is.InRange(30f, 70f));
+        }
+
         [Test]
         public void とばすとすぐに終わる()
         {
@@ -150,7 +209,7 @@ namespace Heyaria.View.Tests
             var whole = new RoomController(layout, Portrait).WholeRoom(Portrait);
             var camera = new SceneCamera(whole, layout.Room.Map.Width);
             var spots = new[] { new Vector3(1.5f, 0f, -3.5f), new Vector3(layout.Room.Map.Width - 1.5f, 0f, -3.5f) };
-            for (var time = 0f; time < 8f; time += Frame) camera.Follow(spots, whole, Frame);
+            for (var time = 0f; time < 8f; time += Frame) camera.Follow(spots, whole, null, Frame);
 
             var view = new GameObject("View").AddComponent<Camera>();
             view.transform.SetParent(parent);

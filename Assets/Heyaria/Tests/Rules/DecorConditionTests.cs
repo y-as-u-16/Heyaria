@@ -56,8 +56,8 @@ namespace Heyaria.Rules.Tests
             var decorated = WithAccessories(Initial, NearCenter, "plant", "plant", "lamp");
 
             Assert.That(request.Mood, Is.SameAs(request.Wishes[1]));
-            Assert.That(request.SpeechFor(decorated), Is.EqualTo(new[] { "ぜんぶ", "寝られる", "植物", "ランプ", "では" }));
-            Assert.That(request.SpeechFor(Initial), Is.EqualTo(new[] { "やあ", "寝られる", "これから", "では" }));
+            Assert.That(request.SpeechFor(decorated), Is.EqualTo(new[] { "ぜんぶ", "植物", "ランプ", "寝られる", "では" }));
+            Assert.That(request.SpeechFor(Initial), Is.EqualTo(new[] { "やあ", "これから", "寝られる", "では" }));
         }
 
         [Test]

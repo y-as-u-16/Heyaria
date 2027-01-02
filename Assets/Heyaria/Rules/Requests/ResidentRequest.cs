@@ -23,7 +23,6 @@ namespace Heyaria.Rules
         private const int MaxResidents = 2;
         private const string Everyone = "ふたり";
 
-        private readonly string greeting;
         private readonly string greetingForAll;
         private readonly SpeechLines remarks;
         private readonly string closing;
@@ -57,7 +56,7 @@ namespace Heyaria.Rules
             if (continues != null && !(opensAfter ?? Enumerable.Empty<string>()).Contains(continues.RequestId)) throw new RoomDataException("opensAfter にも同じ ID を書いてください", "continues.request");
             UniqueIds.ToDictionary(Wishes, wish => wish.Id, "wishes");
             if (!Wishes.Any(wish => wish.IsRequired)) throw new RoomDataException("required が true の希望を 1 つ以上書いてください", "wishes");
-            this.greeting = greeting;
+            Greeting = greeting;
             this.greetingForAll = greetingForAll;
             this.remarks = remarks;
             this.closing = closing;
@@ -82,6 +81,9 @@ namespace Heyaria.Rules
         public string Title { get; }
 
         public string Letter { get; }
+
+        /// <summary>部屋に入ってきたときの挨拶。</summary>
+        public string Greeting { get; }
 
         public IReadOnlyList<Wish> Wishes { get; }
 
@@ -148,11 +150,19 @@ namespace Heyaria.Rules
             var memories = Continues == null || before == null ? Enumerable.Empty<string>() : Continues.WordsFor(layout, before);
             return new[] { GreetingFor(granted) }
                 .Concat(memories)
-                .Concat(granted.SelectMany(wish => wish.Thanks.Matching(layout).Take(wish.Mood == null ? 1 : MaxMoodThanks)))
-                .Concat(Mood == null || granted.Contains(Mood) ? Enumerable.Empty<string>() : new[] { Mood.Mood.Unmet })
+                .Concat(MoodWordsFor(layout, granted))
+                .Concat(granted.Where(wish => wish != Mood).SelectMany(wish => wish.Thanks.Matching(layout).Take(1)))
                 .Concat(remarks.Matching(layout).Take(MaxRemarks))
                 .Append(closing)
                 .ToList().AsReadOnly();
+        }
+
+        // 結果の画面は初めの数行だけを見せるので、飾った手ごたえの分かる言葉を先にする
+        private IEnumerable<string> MoodWordsFor(RoomLayout layout, IReadOnlyList<Wish> granted)
+        {
+            if (Mood == null) return Enumerable.Empty<string>();
+
+            return granted.Contains(Mood) ? Mood.Thanks.Matching(layout).Take(MaxMoodThanks) : new[] { Mood.Mood.Unmet };
         }
 
         private string GreetingFor(IReadOnlyList<Wish> granted)
@@ -160,7 +170,7 @@ namespace Heyaria.Rules
             if (granted.Count == Wishes.Count) return greetingForAll;
 
             var happy = Residents.Where(resident => IsHappy(resident, granted)).ToList();
-            return happy.Count == 1 ? happy[0].HappyGreeting : greeting;
+            return happy.Count == 1 ? happy[0].HappyGreeting : Greeting;
         }
 
         private void RequireKnownStays()

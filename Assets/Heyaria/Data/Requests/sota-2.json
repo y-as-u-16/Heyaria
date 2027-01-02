@@ -81,9 +81,9 @@
     }
   ],
   "stays": [
-    { "do": "look", "at": "fridge", "wish": "quick-meal" },
-    { "do": "look", "at": "shelf", "wish": "recipes" },
-    { "do": "sleep", "at": "bed" }
+    { "do": "look", "at": "fridge", "wish": "quick-meal", "say": "バターと牛乳は、ここですね。" },
+    { "do": "look", "at": "shelf", "wish": "recipes", "say": "レシピの本は、この棚にそろえよう。" },
+    { "do": "sleep", "at": "bed", "say": "明日は、朝の光で起きられそうです。" }
   ],
   "greeting": "おじゃまします。……ああ、朝の部屋だ。",
   "greetingForAll": "おじゃまします。……今度も、頼んだことが全部かなってる。",

@@ -65,8 +65,8 @@
     }
   ],
   "stays": [
-    { "do": "look", "at": "fridge", "wish": "quick-meal" },
-    { "do": "sleep", "at": "bed" }
+    { "do": "look", "at": "fridge", "wish": "quick-meal", "say": "帰ったら、まずここを開けますね。" },
+    { "do": "sleep", "at": "bed", "say": "ああ、これはもう……おやすみなさい。" }
   ],
   "greeting": "おじゃまします……って、ぼくの部屋か。いいですね。",
   "greetingForAll": "おじゃまします……。ああ、頼んだことが全部かなってる。",

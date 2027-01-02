@@ -78,8 +78,8 @@
     }
   ],
   "stays": [
-    { "do": "sit", "at": "chair", "wish": "students" },
-    { "do": "sit", "at": "sofa", "wish": "view" }
+    { "do": "sit", "at": "chair", "wish": "students", "say": "生徒さんの席から見ると、こうなんですね。" },
+    { "do": "sit", "at": "sofa", "wish": "view", "say": "教室が終わったら、ここでひと休みです。" }
   ],
   "greeting": "わあ、わたしの部屋が教室になりましたね。",
   "greetingForAll": "すごい。わたしの部屋が、ちゃんと教室になっています！",

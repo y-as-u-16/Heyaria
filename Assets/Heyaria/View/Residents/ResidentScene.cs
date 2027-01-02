@@ -15,8 +15,14 @@ namespace Heyaria.View
         private const float SecondsBetweenPeople = 1.5f;
         private const float LastStaySeconds = 4.5f;
         private const float AppearSeconds = 0.35f;
+        // カメラが大きく回っても、言葉の間に顔の側へ着くように、落ち着く前から回り始める
+        private const float TurnAheadSeconds = 1f;
 
         private readonly IReadOnlyList<Actor> actors;
+        private readonly SceneWords words;
+        private readonly Actor star;
+        private readonly float faceYaw;
+        private readonly float faceFrom;
         private float time;
         private bool isSkipped;
 
@@ -31,10 +37,15 @@ namespace Heyaria.View
 
             var longestWalk = actors.Max(actor => actor.Timeline.WalkLength);
             // 遠い所でも時間内に着くように、みんな同じだけ速く歩く。別々にすると、あとの人が追いつく
-            var left = LongestSeconds - LastStaySeconds - actors.Max(actor => actor.Timeline.StillSeconds) - (actors.Count - 1) * SecondsBetweenPeople;
+            var left = LongestSeconds - LastStaySeconds - (actors.Count - 1) * SceneWords.ShortestSeconds - actors.Max(actor => actor.Timeline.StillSeconds) - (actors.Count - 1) * SecondsBetweenPeople;
             var speed = Mathf.Max(WalkSpeed, longestWalk / left);
             var settled = actors.Select((actor, index) => actor.Timeline.Plan(actor.Start = index * SecondsBetweenPeople, speed)).ToList();
-            Seconds = Mathf.Max(ShortestSeconds, settled.Max() + LastStaySeconds);
+            words = new SceneWords(WordsOf(request));
+            Seconds = Mathf.Max(ShortestSeconds, settled.Max() + LastStaySeconds, words.End);
+            star = actors.FirstOrDefault(actor => actor.Person.Who == words.LastSpeaker) ?? actors[0];
+            faceFrom = Mathf.Max(star.Timeline.SettledAt.Last(), words.LastStart) - TurnAheadSeconds;
+            var resting = star.Timeline.At(star.Timeline.SettledAt.Last());
+            faceYaw = FaceAngle.YawFor(layout, MiddleOf(star, resting), star.Timeline.LastFront, star.Person.Stays.Last().Item);
             Follow(0f);
         }
 
@@ -44,12 +55,18 @@ namespace Heyaria.View
         public bool IsOver => isSkipped || time >= Seconds;
 
         /// <summary>住む人の体の真ん中。寝ていると、足元から離れる。だれも来られないとき以外は、1 人以上いる。</summary>
-        public IReadOnlyList<Vector3> Middles => Moments.Select(actor => actor.Moment.Position + actor.Moment.Rotation * Vector3.up * (ResidentPose.StandingHip * actor.Scale)).ToList();
+        public IReadOnlyList<Vector3> Middles => Present.Select(actor => MiddleOf(actor, actor.Timeline.At(time))).ToList();
+
+        /// <summary>いま話している言葉。だれも話していなければ null。</summary>
+        public SpokenLine Saying => words?.At(time);
+
+        /// <summary>顔の側から寄って見る所。まだ歩いていれば null。</summary>
+        public CloseUp? Face => star == null || time < faceFrom ? (CloseUp?)null : new CloseUp(MiddleOf(star, star.Timeline.At(time)), faceYaw);
 
         /// <summary>住む人の足元。</summary>
-        internal IEnumerable<Vector3> Spots => Moments.Select(actor => actor.Moment.Position);
+        internal IEnumerable<Vector3> Spots => Present.Select(actor => actor.Timeline.At(time).Position);
 
-        private IEnumerable<(ResidentMoment Moment, float Scale)> Moments => actors.Where(actor => time >= actor.Start).Select(actor => (actor.Timeline.At(time), actor.Body.Scale));
+        private IEnumerable<Actor> Present => actors.Where(actor => time >= actor.Start);
 
         public void Skip() => isSkipped = true;
 
@@ -69,13 +86,28 @@ namespace Heyaria.View
             foreach (var actor in actors) actor.Body.Dispose();
         }
 
+        private static Vector3 MiddleOf(Actor actor, ResidentMoment moment) => moment.Position + moment.Rotation * Vector3.up * (ResidentPose.StandingHip * actor.Body.Scale);
+
+        /// <summary>入ってきたときの挨拶と、過ごしながら言うひと言。言う順に並べる。</summary>
+        private IEnumerable<(float Start, SpokenLine Line)> WordsOf(ResidentRequest request)
+        {
+            var hello = SpokenLine.Split(request.Greeting).Where(line => actors.Any(actor => actor.Person.Who == line.Who)).Select((line, index) => (index * SecondsBetweenPeople, line));
+            var doing = actors.SelectMany(actor => actor.Person.Stays.Zip(actor.Timeline.SettledAt, (stay, at) => (Start: at, Line: new SpokenLine(actor.Person.Who, stay.Say))))
+                .Where(word => word.Line.Words != null)
+                .OrderBy(word => word.Start);
+            return hello.Concat(doing);
+        }
+
         private sealed class Actor
         {
             public Actor(ResidentStay person, ResidentBody body, Strolling strolling)
             {
+                Person = person;
                 Body = body;
                 Timeline = new ResidentTimeline(person, strolling, body.Scale);
             }
+
+            public ResidentStay Person { get; }
 
             public ResidentBody Body { get; }
 

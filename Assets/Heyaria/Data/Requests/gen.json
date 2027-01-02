@@ -75,8 +75,8 @@
     }
   ],
   "stays": [
-    { "do": "look", "at": "shelf", "wish": "signboard" },
-    { "do": "sit", "at": "chair", "wish": "keeper" }
+    { "do": "look", "at": "shelf", "wish": "signboard", "say": "どの本を、どこに並べましょうかな。" },
+    { "do": "sit", "at": "chair", "wish": "keeper", "say": "ここが店主の席ですな。よくなじみます。" }
   ],
   "greeting": "ほう……。いい店になりそうだ。",
   "greetingForAll": "ほう……。これはもう、明日にでも店をひらけますな。",

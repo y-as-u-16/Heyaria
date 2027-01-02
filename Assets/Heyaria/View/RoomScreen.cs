@@ -408,7 +408,8 @@ namespace Heyaria.View
                 while (!residents.IsOver)
                 {
                     residents.Follow(Time.deltaTime);
-                    sceneCamera.Follow(residents.Middles, controller.WholeRoom(CurrentScreenSize), Time.deltaTime);
+                    cover.Say(residents.Saying);
+                    sceneCamera.Follow(residents.Middles, controller.WholeRoom(CurrentScreenSize), residents.Face, Time.deltaTime);
                     viewCamera.transform.SetPositionAndRotation(sceneCamera.Position, sceneCamera.Rotation);
                     shell.Follow(sceneCamera.Rotation, Time.deltaTime);
                     yield return null;
@@ -418,6 +419,7 @@ namespace Heyaria.View
             {
                 residents?.Dispose();
                 residents = null;
+                cover.Say(null);
                 cover.SetShown(false);
                 ShowFloorMarks(true);
                 gestures.WaitForRelease();

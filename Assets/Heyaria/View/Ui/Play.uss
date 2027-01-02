@@ -66,6 +66,27 @@
     white-space: normal;
 }
 
+.speech-bubble {
+    margin: 2px 0;
+}
+
+.speech-who {
+    align-self: flex-start;
+    margin: 4px 0 0;
+    padding: 1px 8px;
+    border-radius: 8px;
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: rgb(84, 74, 62);
+    background-color: rgb(222, 211, 194);
+}
+
+.speech-more {
+    margin: 8px 0;
+    font-size: 14px;
+    background-color: rgb(252, 250, 247);
+}
+
 .page-notice {
     margin: 4px 0 8px;
     padding: 10px 14px;
@@ -472,6 +493,20 @@
     bottom: 0;
     align-items: center;
     justify-content: flex-end;
+}
+
+.scene-words {
+    align-self: center;
+    max-width: 440px;
+    margin: 0 20px 14px;
+}
+
+.scene-words .speech-bubble {
+    padding: 12px 18px;
+    border-radius: 18px;
+    font-size: 17px;
+    color: rgb(59, 55, 51);
+    background-color: rgba(252, 250, 247, 0.95);
 }
 
 .scene-skip {

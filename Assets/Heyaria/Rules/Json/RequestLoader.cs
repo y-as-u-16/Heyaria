@@ -93,14 +93,14 @@ namespace Heyaria.Rules
 
             private StayWish ReadStay(JsonObjectReader item)
             {
-                item.RejectUnknown("do", "at", "wish", "who");
+                item.RejectUnknown("do", "at", "wish", "who", "say");
                 var name = item.Text("do");
                 if (!StayKinds.TryGetValue(name, out var kind)) throw item.Error("do", $"{string.Join("、", StayKinds.Keys)} のどれかにしてください");
 
                 var needsFurniture = kind == StayKind.Sit || kind == StayKind.Sleep;
                 if (needsFurniture != item.Has("at") && kind != StayKind.Look) throw item.Error("at", needsFurniture ? "座るか眠る家具の ID を書いてください" : "空いた床で過ごすので、書かないでください");
 
-                return new StayWish(kind, item.Has("at") ? ReadFurniture(item, "at") : null, item.OptionalText("wish"), item.OptionalText("who"));
+                return new StayWish(kind, item.Has("at") ? ReadFurniture(item, "at") : null, item.OptionalText("wish"), item.OptionalText("who"), item.Text("say"));
             }
 
             private Gift ReadGift(JsonObjectReader item)

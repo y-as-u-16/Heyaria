@@ -68,7 +68,7 @@ namespace Heyaria.Rules
                 var stay = TryPlan(wish, here);
                 if (stay == null) continue;
 
-                stays.Add(stay);
+                stays.Add(stay.Saying(wish.Say));
                 here = stay.Route.Last();
             }
 

@@ -152,6 +152,54 @@ namespace Heyaria.View.Tests
         }
 
         [UnityTest]
+        public IEnumerator 長い感想は初めの数行と挨拶だけを見せボタンで残りを読める()
+        {
+            var lines = new[] { "1 行め", "2 行め", "3 行め", "4 行め", "5 行め", "6 行め", "では" };
+            pages.ShowHandedOver(new AlbumEntry("haru", "ハルさん", "題", "2026/12/01", null, new[] { "希望" }, lines), true, session.ReceiveGifts());
+            yield return UiStage.WaitForLayout();
+            Assert.That(SpeechLines(), Is.EqualTo(new[] { "1 行め", "2 行め", "3 行め", "4 行め", "では" }));
+
+            var more = stage.Root.Q(className: "speech-more");
+            stage.Root.Q("story").Q<ScrollView>().ScrollTo(more);
+            yield return UiStage.WaitForLayout();
+            stage.Click("ほかの感想も読む（2）");
+
+            Assert.That(SpeechLines(), Is.EqualTo(lines));
+            Assert.That(stage.Root.Q(className: "speech-more"), Is.Null);
+        }
+
+        [Test]
+        public void 二人の会話は話し手ごとに名前を付ける()
+        {
+            var lines = new[] { "カホ「おはよう。」リク「おやすみ。」" };
+            pages.ShowHandedOver(new AlbumEntry("kaho-riku", "カホさんとリクさん", "題", "2026/12/01", null, new[] { "希望" }, lines), true, session.ReceiveGifts());
+
+            Assert.That(SpeechLines(), Is.EqualTo(new[] { "おはよう。", "おやすみ。" }));
+            Assert.That(stage.Root.Query<Label>(className: "speech-who").ToList().Select(label => label.text), Is.EqualTo(new[] { "カホ", "リク" }));
+        }
+
+        [UnityTest]
+        public IEnumerator 場面の言葉は話している間だけ出て画面のどこでもとばせる()
+        {
+            var cover = new SceneCover(stage.Root);
+            var skipped = 0;
+            cover.Skipped += () => skipped++;
+            cover.SetShown(true);
+
+            cover.Say(new SpokenLine("カホ", "おやすみ。"));
+            yield return UiStage.WaitForLayout();
+            Assert.That(SpeechLines(), Is.EqualTo(new[] { "おやすみ。" }));
+            Assert.That(stage.Root.Q(className: "scene-cover").Query(className: "speech-bubble").Descendents<VisualElement>().ToList().Select(part => part.pickingMode), Is.All.EqualTo(PickingMode.Ignore));
+
+            cover.Say(null);
+            Assert.That(SpeechLines(), Is.Empty);
+            UiStage.Click(stage.Root.Q(className: "scene-cover"));
+            Assert.That(skipped, Is.EqualTo(1));
+        }
+
+        private IReadOnlyList<string> SpeechLines() => stage.Root.Query<Label>(className: "speech-line").ToList().Select(label => label.text.Replace("<nobr>", "").Replace("</nobr>", "")).ToList();
+
+        [UnityTest]
         public IEnumerator アルバムは新しい順に並び選ぶとセリフを読める()
         {
             pages.ShowAlbum();
