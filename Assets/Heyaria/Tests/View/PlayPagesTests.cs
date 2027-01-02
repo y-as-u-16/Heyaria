@@ -97,7 +97,7 @@ namespace Heyaria.View.Tests
 
             session.Keep(SampleRoom.ReadyForHaru.WithStyle(SampleRoom.Styles[0]));
             pages.ShowHome(true);
-            Assert.That(stage.ShownTexts(), Does.Contain("とちゅう 2 / 3"));
+            Assert.That(stage.ShownTexts(), Does.Contain("とちゅう 2 / 4"));
 
             HandOver();
             pages.ShowHome(true);
@@ -198,9 +198,10 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
-        public void 句読点は前の文字とつなぎ飾りの指定は読ませない()
+        public void 句読点は前の文字とかぎかっこは次の文字とつなぎ飾りの指定は読ませない()
         {
             Assert.That(UiParts.Prose("わあ、すごい！？ <b>大きい</b>。"), Is.EqualTo("わ<nobr>あ、</nobr>すご<nobr>い！？</nobr> ＜b>大きい＜/b<nobr>>。</nobr>"));
+            Assert.That(UiParts.Prose("マオ「やった。」トメ「え。」"), Is.EqualTo("マオ<nobr>「や</nobr>っ<nobr>た。」</nobr>トメ<nobr>「え。」</nobr>"));
         }
 
         [UnityTest]

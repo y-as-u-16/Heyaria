@@ -175,7 +175,8 @@
 }
 
 .decor-title {
-    white-space: nowrap;
+    flex-shrink: 1;
+    white-space: normal;
     font-size: 15px;
     -unity-font-style: bold;
 }

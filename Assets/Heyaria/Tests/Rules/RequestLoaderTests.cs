@@ -134,6 +134,33 @@ namespace Heyaria.Rules.Tests
             Assert.That(wish.IsGranted(Layout(Room, one.Append(Place("c", Plant, 3, 3, Rotation.Deg90)).ToArray())), Is.True);
         }
 
+        [TestCase("{ \"kind\": \"colored\", \"color\": \"blue\", \"count\": 2 }")]
+        [TestCase("{ \"kind\": \"matching\", \"furniture\": [\"sofa\", \"chair\"] }")]
+        [TestCase("{ \"kind\": \"palette\", \"furniture\": [\"sofa\", \"chair\"], \"atMost\": 1 }")]
+        public void 色の条件を読める(string condition)
+        {
+            var wish = LoadWithCondition(condition).Wishes[1];
+            var layout = RequestSamples.WithAccessories(RequestSamples.Initial, RequestSamples.NearCenter, "chair");
+            var oneBlue = layout.Paint("sofa-1", "blue");
+
+            Assert.That(wish.IsGranted(oneBlue), Is.False);
+            Assert.That(wish.IsGranted(oneBlue.Paint(oneBlue.Placements.Last().Id, "blue")), Is.True);
+        }
+
+        [TestCase("{ \"kind\": \"colored\", \"color\": \"pink\", \"count\": 2 }", "pink")]
+        [TestCase("{ \"kind\": \"colored\", \"color\": \"blue\", \"count\": 0 }", "count")]
+        [TestCase("{ \"kind\": \"matching\", \"furniture\": [\"sofa\"] }", "2 種類以上")]
+        [TestCase("{ \"kind\": \"matching\", \"furniture\": [\"sofa\", \"sofa\"] }", "ちがう家具")]
+        [TestCase("{ \"kind\": \"matching\", \"furniture\": [\"sofa\", \"washer\"] }", "washer")]
+        [TestCase("{ \"kind\": \"matching\", \"furniture\": [\"sofa\", \"piano\"] }", "piano")]
+        [TestCase("{ \"kind\": \"palette\", \"furniture\": [\"sofa\"], \"atMost\": 0 }", "atMost")]
+        public void 色の条件の書き間違いは場所が分かる(string condition, string expected)
+        {
+            var error = Assert.Throws<RoomDataException>(() => LoadWithCondition(condition));
+
+            Assert.That(error.Message, Does.Contain(expected).And.Contain("conditions"));
+        }
+
         [Test]
         public void 必須がかなって赤い所が無ければ引き渡せる()
         {
@@ -169,6 +196,12 @@ namespace Heyaria.Rules.Tests
 
         /// <summary>前の部屋があるときだけ言うセリフ。</summary>
         private static IEnumerable<string> MemoriesOf(ResidentRequest request, RoomLayout layout, RoomLayout before) => request.SpeechFor(layout, before).Except(request.SpeechFor(layout));
+
+        private static ResidentRequest LoadWithCondition(string condition)
+        {
+            var json = Json.Replace("{ \"kind\": \"open\", \"width\": 4, \"depth\": 5 }", condition).Replace("\"box\"", "\"table\"").Replace("window:window", "window:win1");
+            return RequestLoader.Load(json, RequestSamples.Initial.Room, RequestSamples.Catalog);
+        }
 
         private static string WithExtra(string fields) => Json.Replace("\"greeting\": ", fields + "\"greeting\": ");
     }

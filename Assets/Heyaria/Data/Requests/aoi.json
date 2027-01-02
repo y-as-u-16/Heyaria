@@ -47,11 +47,22 @@
       "thanks": [
         { "say": "散らかった机が玄関から見えないので、急にだれかが来てもあわてません。" }
       ]
+    },
+    {
+      "id": "one-cloth",
+      "text": "部屋の布が、ぜんぶ同じ色",
+      "hint": "布は、ベッド・ソファ・いす・ラグ・クッションです。色の付いた床にあるものを選んで、色の丸を押し、ぜんぶを同じ色にそろえましょう。部屋に置いていないものは、数えません。",
+      "conditions": [{ "kind": "palette", "furniture": ["bed", "sofa", "chair", "rug", "cushion"], "atMost": 1 }],
+      "thanks": [
+        { "when": [{ "kind": "matching", "furniture": ["bed", "sofa", "chair", "rug"] }], "say": "ラグまで同じ色です。目に入る言葉が少ない字幕みたいで、とても落ち着きます。" },
+        { "say": "布の色が 1 つだけ。よけいなものが目に入らないので、言葉に集中できます。" }
+      ]
     }
   ],
   "greeting": "失礼します。……なるほど、こう分けたんですね。",
   "greetingForAll": "失礼します。……すごい。頼んだことが、ひとつも抜けていません。",
   "remarks": [
+    { "when": [{ "kind": "colored", "color": "white", "count": 4 }], "say": "ホワイトが多いですね。新しいページを開いたみたいで、背すじがのびます。" },
     { "when": [{ "kind": "near", "what": "lamp", "to": "desk", "within": 0 }], "say": "机のそばにランプ。夜の作業がはかどりそうです。" },
     { "when": [{ "kind": "sees", "from": "sofa", "to": "window" }], "say": "ソファからは窓が見えるんですね。仕事が終わったら、あちらでひと休みします。" },
     { "when": [{ "kind": "hidden", "from": "chair", "to": "fridge" }], "say": "いすから冷蔵庫も見えません。おやつの回数まで減りそうです。" },

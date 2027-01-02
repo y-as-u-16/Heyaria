@@ -34,11 +34,16 @@ namespace Heyaria.Rules.Tests
 
         public static readonly FurnitureCatalog Catalog = RoomDataLoader.LoadCatalog(ReadData("furniture.json"));
 
+        public static readonly IReadOnlyList<RoomStyle> Styles = new[] { "nordic", "hotel", "classic" }.Select(id => RoomDataLoader.LoadStyle(ReadData($"Styles/{id}.json"), Catalog)).ToList();
+
         public static readonly RoomLayout Initial = RoomDataLoader.LoadRoom(ReadData("Rooms/1ldk-a.json"), Catalog);
 
         private static readonly RoomLayout InitialB = RoomDataLoader.LoadRoom(ReadData("Rooms/1ldk-b.json"), Catalog);
 
         public static readonly GridPoint NearCenter = new GridPoint(8, 9);
+
+        /// <summary>色の希望がある依頼と、かなえるときに使う色。</summary>
+        public static readonly IReadOnlyDictionary<string, string> WishedColors = new Dictionary<string, string> { ["haru"] = "blue", ["mio"] = "blue", ["aoi"] = "blue", ["gen"] = "sage" };
 
         private static readonly Dictionary<string, IReadOnlyList<RoomLayout>> Solutions = new Dictionary<string, IReadOnlyList<RoomLayout>>();
 
@@ -72,12 +77,37 @@ namespace Heyaria.Rules.Tests
         }
 
         /// <summary>希望をすべてかなえる置き方。見つからなければ null。</summary>
-        public static RoomLayout FindGrantingAll(ResidentRequest request, int seed = 1) => FindGranting(request, request.Wishes, WithAccessoriesFor(request), seed);
+        public static RoomLayout FindGrantingAll(ResidentRequest request, int seed = 1) => FindGranting(request, request.Wishes, Painted(request, WithAccessories(WithAccessoriesFor(request), NearCenter, AccessoriesToMatch(request))), seed);
 
-        /// <summary>始まりの配置に、希望に要る小物を足したもの。つづきの依頼は、前の希望をすべてかなえた部屋から始まる。</summary>
+        /// <summary>色の希望に合うように塗る。色の希望が無ければ、そのまま返す。</summary>
+        public static RoomLayout Painted(ResidentRequest request, RoomLayout layout)
+        {
+            return WishedColors.TryGetValue(request.Id, out var color)
+                ? layout.Placements.Where(item => item.Furniture.Colors.Any(choice => choice.Id == color)).Aggregate(layout, (painted, item) => painted.Paint(item.Id, color))
+                : layout;
+        }
+
+        private static RoomLayout WithoutAccessoriesToMatch(ResidentRequest request)
+        {
+            var granted = FindGrantingAll(request);
+            return new RoomLayout(granted.Room, granted.Placements.Where(item => !AccessoriesToMatch(request).Contains(item.Furniture.Id)), granted.Style);
+        }
+
+        /// <summary>色の希望にだけ要る小物。</summary>
+        private static string[] AccessoriesToMatch(ResidentRequest request)
+        {
+            switch (request.Id)
+            {
+                case "mio": return new[] { "cushion" };
+                case "gen": return new[] { "lamp", "cushion" };
+                default: return new string[0];
+            }
+        }
+
+        /// <summary>始まりの配置に、希望に要る小物を足したもの。つづきの依頼は、前の希望をすべてかなえた部屋から始まる。探すのが遅くなるので、色の希望だけに要る小物は除く。</summary>
         public static RoomLayout WithAccessoriesFor(ResidentRequest request)
         {
-            var start = request.Continues == null ? InitialOf(request) : FindGrantingAll(Load(request.Continues.RequestId));
+            var start = request.Continues == null ? InitialOf(request) : WithoutAccessoriesToMatch(Load(request.Continues.RequestId));
             return WithAccessories(start, NearCenter, NeededFor(request));
         }
 

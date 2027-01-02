@@ -78,7 +78,7 @@ namespace Heyaria.View.Tests
             panel.Show(Layout(Place("c", Chair, 2, 2)).Paint("c", "black"), "c");
 
             Assert.That(IsShown("decor-tray"), Is.False);
-            Assert.That(root.Q<Label>(className: "decor-title").text, Is.EqualTo("いすの色"));
+            Assert.That(root.Q<Label>(className: "decor-title").text, Is.EqualTo("いすの色: ブラック"));
             Assert.That(Swatches(), Is.EqualTo(new[] { "white", "black" }));
             Assert.That(Chosen(), Is.EqualTo(new[] { "black" }));
             Assert.That(IsPutAwayShown(), Is.False);

@@ -45,15 +45,15 @@ namespace Heyaria.View.Tests
         [Test]
         public void かなった希望にだけ印を付け崩すと外す()
         {
-            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false }));
-            Assert.That(Title(), Does.EndWith("0 / 3"));
+            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false, false }));
+            Assert.That(Title(), Does.Contain("<nobr>0 / 4</nobr>"));
 
             guide.Follow(SampleRoom.ReadyForHaru, false, false);
-            Assert.That(Ticks(), Is.EqualTo(new[] { true, true, false }));
-            Assert.That(Title(), Does.EndWith("2 / 3"));
+            Assert.That(Ticks(), Is.EqualTo(new[] { true, true, false, false }));
+            Assert.That(Title(), Does.Contain("<nobr>2 / 4</nobr>"));
 
             guide.Follow(SampleRoom.Layout, false, false);
-            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false }));
+            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false, false }));
         }
 
         [Test]
@@ -80,12 +80,12 @@ namespace Heyaria.View.Tests
         {
             guide.Follow(SampleRoom.ReadyForHaru, true, false);
             Assert.That(grantedCount, Is.Zero, "通り過ぎただけでは知らせない");
-            Assert.That(Flashing(), Is.EqualTo(new[] { false, false, false }));
+            Assert.That(Flashing(), Is.EqualTo(new[] { false, false, false, false }));
 
             guide.Follow(SampleRoom.ReadyForHaru, false, false);
             guide.Follow(SampleRoom.ReadyForHaru, false, false);
             Assert.That(grantedCount, Is.EqualTo(1), "2 つ同時にかなっても、知らせは 1 回");
-            Assert.That(Flashing(), Is.EqualTo(new[] { true, true, false }));
+            Assert.That(Flashing(), Is.EqualTo(new[] { true, true, false, false }));
 
             guide.Follow(SampleRoom.Layout, false, false);
             Assert.That(grantedCount, Is.EqualTo(1), "崩したときは知らせない");
@@ -98,10 +98,21 @@ namespace Heyaria.View.Tests
         {
             guide.Follow(SampleRoom.ReadyForHaru, false, true);
             Assert.That(grantedCount, Is.Zero);
-            Assert.That(Flashing(), Is.EqualTo(new[] { false, false, false }));
+            Assert.That(Flashing(), Is.EqualTo(new[] { false, false, false, false }));
 
             guide.Follow(SampleRoom.ReadyForHaru, false, false);
             Assert.That(grantedCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void 色を替えるとその場で印が付いたり消えたりする()
+        {
+            var blue = new[] { "bed-1", "sofa-1", "fridge-1" }.Aggregate(SampleRoom.Layout, (layout, id) => layout.Paint(id, "blue"));
+            guide.Follow(blue, false, false);
+            Assert.That(Ticks()[3], Is.True);
+
+            guide.Follow(blue.Paint("sofa-1", "beige"), false, false);
+            Assert.That(Ticks()[3], Is.False);
         }
 
         [Test]
@@ -211,7 +222,7 @@ namespace Heyaria.View.Tests
             yield return UiStage.WaitForLayout();
 
             Assert.That(stage.Root.Query<Label>(className: "wish-from").ToList().Select(label => label.text), Is.EqualTo(new[] { "ア", "イ" }));
-            Assert.That(Title(), Does.Contain("ア うれしい").And.Contain("イ もう少し").And.EndWith("1 / 2"));
+            Assert.That(Title(), Does.Contain("ア うれしい").And.Contain("イ もう少し").And.Contain("<nobr>1 / 2</nobr>"));
             UiStage.Click(Rows()[1]);
             Assert.That(stage.ShownTexts(), Has.Some.Contains("イ: 冷蔵庫が窓のそば"));
         }

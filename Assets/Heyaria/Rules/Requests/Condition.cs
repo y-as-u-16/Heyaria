@@ -11,6 +11,13 @@ namespace Heyaria.Rules
         /// <summary>今の置き方で、かなえる手がかりになる床。</summary>
         public abstract HintMarks MarksIn(RoomLayout layout);
 
+        private protected static IEnumerable<PlacedFurniture> ItemsOf(RoomLayout layout, IReadOnlyList<Furniture> furniture)
+        {
+            return layout.Placements.Where(item => furniture.Any(kind => kind.Id == item.Furniture.Id));
+        }
+
+        private protected static HintMarks FloorUnder(IEnumerable<PlacedFurniture> items) => new HintMarks(items.SelectMany(item => item.Footprint.Cells()).Distinct());
+
         private protected static IEnumerable<GridPoint> FloorOf(RoomMap map)
         {
             return new CellRect(new GridPoint(0, 0), map.Width, map.Depth).Cells().Where(map.IsFloorAt);

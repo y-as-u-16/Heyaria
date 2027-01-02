@@ -83,6 +83,26 @@ namespace Heyaria.View.Tests
         }
 
         [UnityTest]
+        public IEnumerator どの大きさの画面でも色の名前が見出しに収まる([ValueSource(typeof(UiStage), nameof(UiStage.Phones))] (Vector2Int Size, Vector4 Insets) phone)
+        {
+            stage.Resize(phone.Size);
+            var panel = new DecorPanel(stage.Root, SampleRoom.Catalog.Furniture.Where(item => item.IsAccessory), _ => 1);
+            panel.Arrange(phone.Insets, phone.Size.x > phone.Size.y);
+            SampleRoom.Catalog.TryGet("cushion", out var cushion);
+            var layout = new RoomLayout(SampleRoom.Layout.Room, new[] { new PlacedFurniture("cushion-1", cushion, new GridPoint(9, 8), Rotation.Deg0) }).Paint("cushion-1", "blue");
+
+            panel.Show(layout, "cushion-1");
+            yield return UiStage.WaitForLayout();
+
+            var title = stage.Root.Q<Label>(className: "decor-title");
+            Assert.That(title.text, Is.EqualTo("クッションの色: くすみブルー"));
+            var needed = title.MeasureTextSize(title.text, title.contentRect.width, VisualElement.MeasureMode.AtMost, 0f, VisualElement.MeasureMode.Undefined);
+            Assert.That(needed.y, Is.LessThanOrEqualTo(title.contentRect.height + 0.5f));
+            Assert.That(title.worldBound.Overlaps(stage.Root.Q(className: "decor-close").worldBound), Is.False);
+            AssertInside(title.worldBound, stage.Root.Q(className: "decor-panel").worldBound);
+        }
+
+        [UnityTest]
         public IEnumerator 小物が少ないうちは縦向きの幅いっぱいに並べる()
         {
             var size = UiStage.Phones.Last().Size;

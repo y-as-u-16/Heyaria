@@ -159,8 +159,17 @@ namespace Heyaria.Rules
                     case "faces":
                         item.RejectUnknown("kind", "who", "to", "count");
                         return new FacingCondition(ReadPlace(item, "who"), ReadPlace(item, "to"), ReadCount(item));
+                    case "colored":
+                        item.RejectUnknown("kind", "color", "count");
+                        return new ColoredCondition(ReadColor(item), ReadCount(item));
+                    case "matching":
+                        item.RejectUnknown("kind", "furniture");
+                        return new MatchingCondition(ReadColorful(item, 2));
+                    case "palette":
+                        item.RejectUnknown("kind", "furniture", "atMost");
+                        return new PaletteCondition(ReadColorful(item, 1), AtLeast(item, "atMost", 1));
                     default:
-                        throw item.Error("kind", "near、far、sees、hidden、open、faces のどれかにしてください");
+                        throw item.Error("kind", "near、far、sees、hidden、open、faces、colored、matching、palette のどれかにしてください");
                 }
             }
 
@@ -176,6 +185,20 @@ namespace Heyaria.Rules
                 }
 
                 return catalog.TryGet(name, out var furniture) ? Place.Of(furniture) : throw item.Error(field, $"entrance、window、window:<窓の ID>、家具の ID のどれかにしてください（今の値: {name}）");
+            }
+
+            private FurnitureColor ReadColor(JsonObjectReader item)
+            {
+                var id = item.Text("color");
+                return catalog.Furniture.SelectMany(furniture => furniture.Colors).FirstOrDefault(color => color.Id == id) ?? throw item.Error("color", $"家具に選べない色です（今の値: {id}）");
+            }
+
+            private IReadOnlyList<Furniture> ReadColorful(JsonObjectReader item, int fewest)
+            {
+                var ids = item.Rows("furniture");
+                if (ids.Distinct().Count() != ids.Count || ids.Count < fewest) throw item.Error("furniture", $"ちがう家具を {fewest} 種類以上書いてください");
+
+                return ids.Select(id => catalog.TryGet(id, out var furniture) && furniture.Colors.Count > 0 ? furniture : throw item.Error("furniture", $"色を選べる家具ではありません（今の値: {id}）")).ToList();
             }
 
             private static int ReadCount(JsonObjectReader item) => item.Has("count") ? AtLeast(item, "count", 1) : 1;
