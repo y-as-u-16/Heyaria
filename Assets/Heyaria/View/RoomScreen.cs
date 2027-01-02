@@ -383,11 +383,11 @@ namespace Heyaria.View
                 shell.Show(RoomProblems.None);
                 shownProblems = null;
                 furniture.Pose(layout);
-                var sceneCamera = new SceneCamera(controller.Camera);
+                var sceneCamera = new SceneCamera(controller.Camera, layout.Room.Map.Width);
                 while (!residents.IsOver)
                 {
                     residents.Follow(Time.deltaTime);
-                    sceneCamera.Follow(residents.Focus, controller.WholeRoom(CurrentScreenSize), Time.deltaTime);
+                    sceneCamera.Follow(residents.Spots, controller.WholeRoom(CurrentScreenSize), Time.deltaTime);
                     viewCamera.transform.SetPositionAndRotation(sceneCamera.Position, sceneCamera.Rotation);
                     shell.Follow(sceneCamera.Rotation, Time.deltaTime);
                     yield return null;

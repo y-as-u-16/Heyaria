@@ -29,7 +29,9 @@ namespace Heyaria.View
             // ベッドの横を突き抜けないように、上がるときは先に上がり、下りるときはあとから下りる
             var rise = to.Position.y > from.Position.y ? Mathf.Clamp01(eased * 2.5f) : Mathf.Clamp01(eased * 2.5f - 1.5f);
             position.y = Mathf.Lerp(from.Position.y, to.Position.y, rise);
-            return new ResidentMoment(position, Quaternion.Slerp(from.Rotation, to.Rotation, eased), ResidentPose.Lerp(from.Pose, to.Pose, eased));
+            // 脚は、ベッドのふちに着く前に上げきる
+            var pose = ResidentPose.Lerp(from.Pose, to.Pose, to.Position.y > 0f ? Mathf.Clamp01(eased * 2f) : eased);
+            return new ResidentMoment(position, Quaternion.Slerp(from.Rotation, to.Rotation, eased), pose);
         }
     }
 
@@ -38,6 +40,7 @@ namespace Heyaria.View
     {
         private const float TurnSeconds = 0.4f;
         private const float SettleSeconds = 0.9f;
+        private const float ReclineSeconds = 1f;
         private const float EarlierStaySeconds = 2.6f;
         // 歩き始めと歩き終わりで、足の振りを大きくしたり小さくしたりする長さ
         private const float StrideCells = 0.6f;
@@ -65,7 +68,7 @@ namespace Heyaria.View
             this.scale = scale;
             visits = person.Stays.Select(stay => (stay, new ResidentPath(stay.Route, cell => strolling.CanStandAt(cell) && !person.Avoided.Contains(cell)))).ToList();
             WalkLength = visits.Sum(visit => visit.Path.Length);
-            StillSeconds = visits.Count * (TurnSeconds + SettleSeconds) + (visits.Count - 1) * (EarlierStaySeconds + SettleSeconds);
+            StillSeconds = visits.Count * (TurnSeconds + SettleSeconds) + (visits.Count - 1) * (EarlierStaySeconds + SettleSeconds) + visits.Count(visit => visit.Stay.Kind == StayKind.Sleep) * ReclineSeconds;
         }
 
         /// <summary>歩く長さの合計。単位はマス。</summary>
@@ -88,7 +91,13 @@ namespace Heyaria.View
                 var arrived = WalkingAt(path, path.Length);
                 var facing = new ResidentMoment(arrived.Position, stay.Kind == StayKind.Sleep ? arrived.Rotation : Facing(stay), arrived.Pose);
                 time = AddChange(time, TurnSeconds, arrived, _ => facing);
-                time = AddChange(time, SettleSeconds, facing, later => Resting(stay, later));
+                time = AddChange(time, SettleSeconds, facing, later => stay.Kind == StayKind.Sleep ? OnBed(stay, 0f, 0f) : Resting(stay, later));
+                if (stay.Kind == StayKind.Sleep)
+                {
+                    parts.Add((time, later => OnBed(stay, 0f, Mathf.SmoothStep(0f, 1f, later / ReclineSeconds))));
+                    time += ReclineSeconds;
+                }
+
                 parts.Add((time, later => Resting(stay, later)));
                 if (i == visits.Count - 1) break;
 
@@ -143,13 +152,22 @@ namespace Heyaria.View
                     spot += face * (stay.Item.Furniture.Width == 1 ? ChairForward : SofaForward);
                     return new ResidentMoment(ToWorld(spot.x, spot.y), Facing(stay), pose);
                 case StayKind.Sleep:
-                    // 頭が枕の真ん中に来るように、足の位置を決める
-                    spot += face * (HeadHeight * scale - (stay.Item.Furniture.Width / 2f - PillowToEdge));
-                    var toHead = -ToWorld(face.x, face.y);
-                    return new ResidentMoment(ToWorld(spot.x, spot.y) + Vector3.up * (MattressHeight + BackThickness), Quaternion.LookRotation(Vector3.down, toHead), pose);
+                    return OnBed(stay, time, 1f);
                 default:
                     return new ResidentMoment(ToWorld(spot.x, spot.y), Facing(stay), pose);
             }
+        }
+
+        /// <param name="recline">上半身の倒し具合。0 で足をのばして座り、1 で横になる。</param>
+        private ResidentMoment OnBed(Stay stay, float time, float recline)
+        {
+            var toHead = -ToWorld((float)stay.FaceX, (float)stay.FaceY);
+            // 頭が枕の真ん中に来るように、腰の位置を決める。倒れる間も腰は動かさない
+            var hipToHead = (HeadHeight - ResidentPose.StandingHip) * scale;
+            var hip = ToWorld((float)stay.X, (float)stay.Y) + toHead * (stay.Item.Furniture.Width / 2f - PillowToEdge - hipToHead) + Vector3.up * (MattressHeight + BackThickness);
+            var rotation = Quaternion.Slerp(Facing(stay), Quaternion.LookRotation(Vector3.down, toHead), recline);
+            var pose = ResidentPose.Lerp(ResidentMotion.SittingOnBed, ResidentMotion.Staying(StayKind.Sleep, time, 0f), recline);
+            return new ResidentMoment(hip - rotation * Vector3.up * (ResidentPose.StandingHip * scale), rotation, pose);
         }
 
         private static Quaternion Facing(Stay stay) => Upright((float)stay.FaceX, (float)stay.FaceY);

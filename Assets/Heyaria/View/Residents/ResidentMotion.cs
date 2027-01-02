@@ -13,6 +13,9 @@ namespace Heyaria.View
         private const float DanceSeconds = 1.1f;
         private static readonly LimbPose Straight = new LimbPose(0f, 3f, 2f);
 
+        /// <summary>ベッドの上で、足をのばして座る形。</summary>
+        public static ResidentPose SittingOnBed { get; } = new ResidentPose(ResidentPose.StandingHip, 0f, 0f, 0f, new LimbPose(25f, 8f, 15f), new LimbPose(25f, 8f, 15f), new LimbPose(88f, 5f, 2f), new LimbPose(88f, 5f, 2f));
+
         /// <param name="distance">歩き始めてからのマス。</param>
         /// <param name="strength">足の振りの大きさ。止まっていれば 0、歩いていれば 1。</param>
         public static ResidentPose Walking(float distance, float strength)

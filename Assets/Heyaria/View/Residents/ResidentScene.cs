@@ -43,11 +43,8 @@ namespace Heyaria.View
 
         public bool IsOver => isSkipped || time >= Seconds;
 
-        /// <summary>住む人がいる所の中心。</summary>
-        public Vector3 Focus { get; private set; }
-
-        /// <summary>住む人の足元。</summary>
-        internal IEnumerable<Vector3> Spots => actors.Where(actor => time >= actor.Start).Select(actor => actor.Timeline.At(time).Position);
+        /// <summary>住む人の足元。だれも来られないとき以外は、1 人以上いる。</summary>
+        public IReadOnlyList<Vector3> Spots => actors.Where(actor => time >= actor.Start).Select(actor => actor.Timeline.At(time).Position).ToList();
 
         public void Skip() => isSkipped = true;
 
@@ -60,9 +57,6 @@ namespace Heyaria.View
                 // 玄関のドアは開かないので、入った所にふわっと現れる
                 actor.Body.Show(moment.Position, moment.Rotation, moment.Pose, Mathf.SmoothStep(0f, 1f, (time - actor.Start) / AppearSeconds));
             }
-
-            var spots = Spots.ToList();
-            if (spots.Count > 0) Focus = spots.Aggregate(Vector3.zero, (sum, spot) => sum + spot) / spots.Count;
         }
 
         public void Dispose()

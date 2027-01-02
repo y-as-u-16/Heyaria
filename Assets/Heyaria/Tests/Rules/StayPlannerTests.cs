@@ -54,6 +54,29 @@ namespace Heyaria.Rules.Tests
             Assert.That(stay.Route.Last(), Is.Not.EqualTo(new GridPoint(5, 6)));
         }
 
+        [TestCase(Rotation.Deg0)]
+        [TestCase(Rotation.Deg90)]
+        [TestCase(Rotation.Deg180)]
+        [TestCase(Rotation.Deg270)]
+        public void いすには背もたれの側から座らない(Rotation rotation)
+        {
+            var stay = Single(Layout(Open, Place("c", Chair, 5, 5, rotation)), new StayWish(StayKind.Sit, Chair));
+
+            Assert.That(stay.Kind, Is.EqualTo(StayKind.Sit));
+            Assert.That(stay.Route.Last(), Is.Not.EqualTo(new GridPoint(5 - (int)stay.FaceX, 5 - (int)stay.FaceY)));
+        }
+
+        [Test]
+        public void ベッドには枕の側から入らない()
+        {
+            // 頭は左。手前は壁、奥は箱でふさがり、左と右だけが空いている
+            var boxes = Enumerable.Range(3, Bed.Width).Select(x => Place($"box{x}", Box, x, 9 - Bed.Depth));
+            var stay = Single(Layout(Open, boxes.Append(Place("b", Bed, 3, 10 - Bed.Depth)).ToArray()), new StayWish(StayKind.Sleep, Bed));
+
+            Assert.That(stay.Kind, Is.EqualTo(StayKind.Sleep));
+            Assert.That(stay.Route.Last().X, Is.EqualTo(3 + Bed.Width));
+        }
+
         [Test]
         public void 体を動かすのはまわりが空いた床の真ん中()
         {

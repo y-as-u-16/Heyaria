@@ -111,8 +111,8 @@ namespace Heyaria.Rules
             foreach (var (item, seat) in seats.OrderBy(pair => DistanceFromMiddle(pair.Item, pair.Seat)))
             {
                 var front = item.Rotation.Front();
-                // 1 マスのいすは机に寄せてあるので横からも座れる。ソファは、前に家具があると足がめり込む
-                var steps = IsChair(item) ? Around(seat) : new[] { FrontCellOf(item, seat) };
+                // 1 マスのいすは机に寄せてあるので、背もたれの無い横からも座れる。ソファは、前に家具があると足がめり込む
+                var steps = IsChair(item) ? Around(seat).Where(cell => !cell.Equals(seat.Offset(-front.X, -front.Y))) : new[] { FrontCellOf(item, seat) };
                 var route = RouteTo(here, steps);
                 if (route.Count == 0) continue;
 
@@ -127,16 +127,16 @@ namespace Heyaria.Rules
         {
             foreach (var item in Placed(at).Where(item => !item.Footprint.Cells().Any(taken.Contains)))
             {
-                // 手前の長い辺から寝起きする。家具でふさがっていれば、足元や奥からでもよい
+                // 手前の長い辺から寝起きする。家具でふさがっていれば、足元や奥からでもよいが、枕の側は板があって入れない
                 var front = item.Rotation.Front();
+                var (toFootX, toFootY) = (front.Y, -front.X);
                 var cells = item.Footprint.Cells().ToList();
                 var route = RouteTo(here, cells.Select(cell => cell.Offset(front.X, front.Y)).Where(cell => !cells.Contains(cell)));
-                if (route.Count == 0) route = RouteTo(here, cells.SelectMany(Around).Where(cell => !cells.Contains(cell)));
+                if (route.Count == 0) route = RouteTo(here, cells.SelectMany(Around).Where(cell => !cells.Contains(cell) && !cells.Contains(cell.Offset(toFootX, toFootY))));
                 if (route.Count == 0) continue;
 
                 var (x, y) = CenterOf(item.Footprint);
-                // 回していないベッドは、頭が左
-                return new Stay(StayKind.Sleep, route, x, y, front.Y, -front.X, item);
+                return new Stay(StayKind.Sleep, route, x, y, toFootX, toFootY, item);
             }
 
             return null;
@@ -200,7 +200,7 @@ namespace Heyaria.Rules
         /// <summary>座った足を出せるマスか。机のように広くて低い台なら、下に入る。</summary>
         private bool HasLegRoom(GridPoint cell)
         {
-            return strolling.CanStandAt(cell) || Placed(cell).Any(item => !item.Furniture.IsTall && !item.Furniture.IsSoft && item.Furniture.Width >= LeastDeskWidth);
+            return CanUse(cell) || Placed(cell).Any(item => !item.Furniture.IsTall && !item.Furniture.IsSoft && item.Furniture.Width >= LeastDeskWidth);
         }
 
         private IEnumerable<PlacedFurniture> Placed(GridPoint cell) => layout.Placements.Where(item => item.Footprint.Contains(cell));

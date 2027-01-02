@@ -15,6 +15,7 @@ namespace Heyaria.View.Tests
         private const float Frame = 1f / 30f;
         private static readonly Furniture WideSofa = new Furniture("sofa", "ソファ", 4, 2);
         private static readonly Furniture Bed = new Furniture("bed", "ベッド", 5, 3);
+        private static readonly Vector2 Portrait = new Vector2(1206f, 2622f);
         private Transform parent;
         private Material material;
 
@@ -105,15 +106,38 @@ namespace Heyaria.View.Tests
             var layout = Layout(new[] { "##########", "#........#", "#........#", "#........#", "#........#", "#........#", "#........#", "#........#", "##########" }, new GridPoint(8, 7), Place("b", Bed, 3, 2, rotation));
             using var scene = Create(Request(new StayWish(StayKind.Sleep, Bed)), layout);
 
-            scene.Follow(scene.Seconds - 0.1f);
+            var hips = new List<Vector3>();
+            for (var time = Frame; time < scene.Seconds; time += Frame)
+            {
+                scene.Follow(Frame);
+                if ((Body().localRotation * Vector3.up).y < 0.99f) hips.Add(HipOf(Body()));
+            }
 
             var body = Body();
+            Assert.That(hips, Is.All.Matches<Vector3>(hip => Vector3.Distance(hip, HipOf(body)) < 0.01f), "倒れる間、腰はベッドから動かない");
             var center = BoardSpace.CenterOf(layout.Placements[0].Footprint);
             var head = body.localPosition + body.localRotation * Vector3.up * (3.62f * body.localScale.y);
             Assert.That(Vector3.Angle(body.localRotation * Vector3.up, new Vector3(x, 0f, z)), Is.LessThan(1f), "頭は枕の側");
             Assert.That(Vector3.Angle(body.localRotation * Vector3.back, Vector3.up), Is.LessThan(1f), "顔は上");
             Assert.That(Vector3.Dot(head - center, new Vector3(x, 0f, z)), Is.InRange(1.5f, 2f), "枕の上");
             Assert.That(head.y, Is.GreaterThan(1f));
+        }
+
+        [Test]
+        public void 二人が離れても二人とも画面に入るまで引く()
+        {
+            var layout = SampleRoom.LayoutB;
+            var whole = new RoomController(layout, Portrait).WholeRoom(Portrait);
+            var camera = new SceneCamera(whole, layout.Room.Map.Width);
+            var spots = new[] { new Vector3(1.5f, 0f, -3.5f), new Vector3(layout.Room.Map.Width - 1.5f, 0f, -3.5f) };
+            for (var time = 0f; time < 8f; time += Frame) camera.Follow(spots, whole, Frame);
+
+            var view = new GameObject("View").AddComponent<Camera>();
+            view.transform.SetParent(parent);
+            view.transform.SetPositionAndRotation(camera.Position, camera.Rotation);
+            view.fieldOfView = OrbitCamera.FieldOfView;
+            view.aspect = Portrait.x / Portrait.y;
+            foreach (var spot in spots) Assert.That(view.WorldToViewportPoint(spot).x, Is.InRange(0.02f, 0.98f));
         }
 
         [Test]
@@ -152,6 +176,8 @@ namespace Heyaria.View.Tests
         }
 
         private Transform Body() => parent.Cast<Transform>().Single(child => child.name == "Resident");
+
+        private static Vector3 HipOf(Transform body) => body.localPosition + body.localRotation * Vector3.up * (ResidentPose.StandingHip * body.localScale.y);
 
         private ResidentScene Create(ResidentRequest request, RoomLayout layout)
         {
