@@ -37,6 +37,19 @@ namespace Heyaria.Rules.Tests
             Assert.That(request.SpeechFor(unpainted), Is.Not.EqualTo(request.SpeechFor(Painted(request, unpainted))));
         }
 
+        [TestCaseSource(nameof(RequestsInStyles))]
+        public void どの雰囲気でも色を選ぶまで色の希望はかなわない(string id, string styleId)
+        {
+            // クラシックはソファもクッションもマスタードなので、クッションを足した人の色選びとして認める
+            if (id == "mio" && styleId == "classic") Assert.Ignore();
+            var request = Load(id);
+            var style = Styles.Single(candidate => candidate.Id == styleId);
+            var wish = request.Wishes.Single(candidate => candidate.Id == ColorWishes[id]);
+
+            Assert.That(request.GrantedIn(Initial.WithStyle(style)), Has.No.Member(wish), "始めたとき");
+            Assert.That(request.GrantedIn(Unpainted(FindGrantingAll(request)).WithStyle(style)), Has.No.Member(wish), "置き方をそろえたとき");
+        }
+
         [TestCase("haru", "mustard")]
         [TestCase("sota", "charcoal")]
         [TestCase("mio", "sage")]

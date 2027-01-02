@@ -50,13 +50,13 @@
   "greeting": "おじゃまします……って、ぼくの部屋か。いいですね。",
   "greetingForAll": "おじゃまします……。ああ、頼んだことが全部かなってる。",
   "remarks": [
-    { "when": [{ "kind": "colored", "color": "charcoal", "count": 3 }], "say": "チャコールが多くて、昼間でも夜みたいに落ち着きます。よく眠れそうです。" },
+    { "when": [{ "kind": "colored", "color": "charcoal", "count": 4 }], "say": "チャコールが多くて、昼間でも夜みたいに落ち着きます。よく眠れそうです。" },
     { "when": [{ "kind": "colored", "color": "mustard", "count": 3 }], "say": "マスタード色、焼きたてのパンの色に見えてきました。おなかがすくなあ。" },
-    { "when": [{ "kind": "matching", "furniture": ["bed", "sofa"] }], "say": "ベッドとソファの色がおそろいなんですね。どっちで寝ても、同じ夢が見られそう。" },
     { "when": [{ "kind": "near", "what": "lamp", "to": "bed", "within": 0 }], "say": "ベッドのそばのランプ、夕方に起きるぼくにはありがたいです。" },
     { "when": [{ "kind": "near", "what": "table", "to": "window", "within": 1 }], "say": "テーブルは窓のそばなんですね。朝日の中で食べるのが、ぼくの晩ごはんです。" },
     { "when": [{ "kind": "sees", "from": "entrance", "to": "sofa" }], "say": "帰ってきてドアを開けると、もうソファが見える。まっすぐ倒れこみそうです。" },
-    { "when": [{ "kind": "near", "what": "rug", "to": "bed", "within": 0 }], "say": "ベッドのそばにラグがあると、足が冷たくなくていいな。" }
+    { "when": [{ "kind": "near", "what": "rug", "to": "bed", "within": 0 }], "say": "ベッドのそばにラグがあると、足が冷たくなくていいな。" },
+    { "when": [{ "kind": "matching", "furniture": ["bed", "sofa"] }], "say": "ベッドとソファの色がおそろいなんですね。どっちで寝ても、同じ夢が見られそう。" }
   ],
   "closing": "ありがとうございます。こんど、焼きたてを持っていきますね。おやすみなさい。",
   "gift": { "furniture": "shelf", "say": "お礼に、本棚をもらってください。パンの本を入れていたんですが、作り方はもう全部覚えました。" }

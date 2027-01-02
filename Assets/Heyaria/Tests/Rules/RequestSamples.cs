@@ -98,6 +98,7 @@ namespace Heyaria.Rules.Tests
         {
             switch (request.Id)
             {
+                case "aoi": return new[] { "rug" };
                 case "mio": return new[] { "cushion" };
                 case "gen": return new[] { "lamp", "cushion" };
                 default: return new string[0];
