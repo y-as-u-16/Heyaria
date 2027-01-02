@@ -13,6 +13,7 @@ namespace Heyaria.View
         private FurnitureBuilder builder;
         private readonly Transform parent;
         private RoomLayout shownLayout;
+        private FurnitureStack stack;
         private RoomProblems shownProblems;
         private string selectedId;
 
@@ -21,6 +22,7 @@ namespace Heyaria.View
             this.builder = builder;
             this.parent = parent;
             shownLayout = layout;
+            stack = new FurnitureStack(layout, builder.Solids);
             foreach (var item in layout.Placements) Create(item);
         }
 
@@ -28,7 +30,7 @@ namespace Heyaria.View
 
         public void Follow(RoomController controller, float deltaTime)
         {
-            Show(controller.Layout, controller.DraggedId, controller.SelectedId, controller.Problems, deltaTime);
+            Show(controller.Layout, controller.DraggedId, controller.SelectedId, controller.Problems, true, deltaTime);
         }
 
         /// <summary>家具の見た目を作り直す。位置と向き、選択の印、赤い表示は、次の <see cref="Follow"/> で同じに戻る。</summary>
@@ -36,13 +38,14 @@ namespace Heyaria.View
         {
             Dispose();
             builder = newBuilder;
+            stack = new FurnitureStack(shownLayout, builder.Solids);
             selectedId = null;
             shownProblems = null;
             foreach (var item in shownLayout.Placements) Create(item);
         }
 
-        /// <summary>画像に写すために、動きの途中を飛ばし、選択の印と赤い表示を消す。次の <see cref="Follow"/> で元に戻る。</summary>
-        public void Pose(RoomLayout layout) => Show(layout, null, null, RoomProblems.None, float.PositiveInfinity);
+        /// <summary>画像に写すために、動きの途中を飛ばし、選択の印と赤い表示を消す。つかむために浮かせた家具も、床に置く。次の <see cref="Follow"/> で元に戻る。</summary>
+        public void Pose(RoomLayout layout) => Show(layout, null, null, RoomProblems.None, false, float.PositiveInfinity);
 
         public void Dispose()
         {
@@ -50,10 +53,10 @@ namespace Heyaria.View
             views.Clear();
         }
 
-        private void Show(RoomLayout layout, string draggedId, string selected, RoomProblems problems, float deltaTime)
+        private void Show(RoomLayout layout, string draggedId, string selected, RoomProblems problems, bool isStacked, float deltaTime)
         {
             Synchronize(layout);
-            foreach (var item in layout.Placements) views[item.Id].Follow(item, item.Id == draggedId, deltaTime);
+            foreach (var item in layout.Placements) views[item.Id].Follow(item, isStacked ? stack.BaseOf(item.Id) : 0f, item.Id == draggedId, deltaTime);
             ShowSelected(selected);
             ShowProblems(problems);
         }
@@ -63,6 +66,7 @@ namespace Heyaria.View
             if (ReferenceEquals(shownLayout, layout)) return;
 
             shownLayout = layout;
+            stack = new FurnitureStack(layout, builder.Solids);
             var placed = new HashSet<string>(layout.Placements.Select(item => item.Id));
             foreach (var id in views.Keys.Where(id => !placed.Contains(id)).ToList())
             {
@@ -75,7 +79,7 @@ namespace Heyaria.View
 
         private FurnitureView Create(PlacedFurniture item)
         {
-            var view = new FurnitureView(item, BlockColors.OfFurniture(views.Count), builder, parent);
+            var view = new FurnitureView(item, BlockColors.OfFurniture(views.Count), stack.BaseOf(item.Id), builder, parent);
             views.Add(item.Id, view);
             return view;
         }

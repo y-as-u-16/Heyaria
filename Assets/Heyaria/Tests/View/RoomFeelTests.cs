@@ -120,7 +120,7 @@ namespace Heyaria.View.Tests
             Assert.That(played.Taps, Is.Empty);
 
             played.Clear();
-            Start(Layout(new[] { "#######", "#.....#", "#######" }, new GridPoint(5, 1), Place("a", Sofa, 2, 1)));
+            Start(Layout(new[] { "#######", "#.....#", "#.....#", "#######" }, new GridPoint(5, 1), Place("a", Rug, 2, 1)));
             controller.Select("a");
             controller.TurnSelected();
             Assert.That(played.Sounds, Is.EqualTo(new[] { SoundKind.Refuse }));

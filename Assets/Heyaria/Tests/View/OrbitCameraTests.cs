@@ -22,6 +22,24 @@ namespace Heyaria.View.Tests
             }
         }
 
+        [TestCaseSource(nameof(Screens))]
+        public void 見せる範囲に映る点だけを見えると答える(Vector2 screen)
+        {
+            var area = Rect.MinMaxRect(screen.x * 0.2f, screen.y * 0.3f, screen.x * 0.8f, screen.y * 0.9f);
+            var camera = new OrbitCamera(Room, screen).Resized(screen, area);
+
+            for (var x = -10; x <= 26; x += 3)
+            {
+                for (var z = -24; z <= 10; z += 3)
+                {
+                    var point = new Vector3(x, 0f, z);
+                    if ((Quaternion.Inverse(camera.Rotation) * (point - camera.Position)).z > 0f) Assert.That(camera.Shows(point), Is.EqualTo(area.Contains(ToScreen(camera, point, screen))), point.ToString());
+                }
+            }
+
+            Assert.That(camera.Shows(camera.Position - camera.Rotation * Vector3.forward), Is.False, "カメラの後ろ");
+        }
+
         [Test]
         public void 画面の向きが変わっても部屋全体が入る()
         {

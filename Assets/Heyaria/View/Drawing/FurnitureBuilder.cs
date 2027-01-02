@@ -27,7 +27,11 @@ namespace Heyaria.View
             this.blocks = blocks;
             this.cube = cube;
             this.shadowMaterial = shadowMaterial;
+            Solids = new FurnitureSolids(models);
         }
+
+        /// <summary>作る家具の、立体の形。</summary>
+        public FurnitureSolids Solids { get; }
 
         /// <param name="furniture">家具の種類。</param>
         /// <param name="boxColor">見た目も色も無い家具を、箱で描くときの色。</param>

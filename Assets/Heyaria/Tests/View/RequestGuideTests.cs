@@ -186,12 +186,21 @@ namespace Heyaria.View.Tests
         [Test]
         public void 引き渡せない理由は残った希望か赤い所を伝える()
         {
-            Assert.That(guide.WhatIsLeft(SampleRoom.Layout), Does.Contain(Haru.Wishes[0].Text));
+            Assert.That(guide.WhatIsLeft(null), Does.Contain(Haru.Wishes[0].Text));
 
             var blocked = SampleRoom.ReadyForHaru.Move("fridge-1", new GridPoint(2, 12));
             guide.Follow(blocked, false, false);
             Assert.That(guide.IsReady, Is.False);
-            Assert.That(guide.WhatIsLeft(blocked), Does.Contain("赤く"));
+            var trouble = PlacementRules.FindTrouble(blocked);
+            Assert.That(trouble.IsOverlap, Is.False);
+            Assert.That(guide.WhatIsLeft(trouble), Is.EqualTo(trouble.Text), "必ずの希望がそろっていれば、通り道");
+
+            guide.Follow(SampleRoom.Layout, false, false);
+            Assert.That(guide.WhatIsLeft(trouble), Does.Contain(Haru.Wishes[0].Text), "希望が残っていれば、通り道より先に希望");
+
+            var overlap = PlacementRules.FindTrouble(SampleRoom.Layout.Move("fridge-1", SampleRoom.Layout.Get("bed-1").Position));
+            Assert.That(overlap.IsOverlap, Is.True);
+            Assert.That(guide.WhatIsLeft(overlap), Is.EqualTo(overlap.Text), "重なりは、希望より先に");
         }
 
         [UnityTest]
@@ -242,6 +251,23 @@ namespace Heyaria.View.Tests
             Assert.That(Title(), Does.Contain("ア うれしい").And.Contain("イ もう少し").And.Contain("<nobr>1 / 2</nobr>"));
             UiStage.Click(Rows()[1]);
             Assert.That(stage.ShownTexts(), Has.Some.Contains("イ: 冷蔵庫が窓のそば"));
+        }
+
+        [UnityTest]
+        public IEnumerator かなった印は広がっても送る枠の端で切れない()
+        {
+            guide.Follow(SampleRoom.ReadyForHaru, false, false);
+            var until = Time.realtimeSinceStartup + 1f;
+            while (Time.realtimeSinceStartup < until) yield return UiStage.WaitForLayout();
+
+            Assert.That(Ticks().Count(isGranted => isGranted), Is.EqualTo(2));
+            foreach (var row in Rows().Where(row => row.IsGranted))
+            {
+                var tick = row.Q(className: "wish-tick").worldBound;
+                var frame = row.GetFirstAncestorOfType<ScrollView>().contentViewport.worldBound;
+                Assert.That(tick.width, Is.GreaterThan(18.5f), "広がった大きさで確かめる");
+                Assert.That(tick.xMin, Is.GreaterThanOrEqualTo(frame.xMin));
+            }
         }
 
         [UnityTest]

@@ -87,7 +87,7 @@ namespace Heyaria.View.Tests
             controller.TurnSelected();
             Assert.That(controller.Layout.Get("a").Rotation, Is.EqualTo(Rotation.Deg90));
 
-            controller = new RoomController(Layout(new[] { "#######", "#.....#", "#######" }, new GridPoint(5, 1), Place("a", Chair, 2, 1)), Portrait);
+            controller = new RoomController(Layout(new[] { "#######", "#.....#", "#.....#", "#######" }, new GridPoint(5, 1), Place("a", Rug, 2, 1)), Portrait);
             var refused = "";
             controller.TurnRefused += id => refused = id;
             Tap("a");
@@ -108,6 +108,23 @@ namespace Heyaria.View.Tests
             Assert.That(added.Position, Is.EqualTo(center));
             Assert.That(controller.Problems.HasFurniture(added.Id), Is.False);
             Assert.That(controller.SelectedId, Is.Null, "続けて足せるように、小物の一覧を出したままにする");
+        }
+
+        [Test]
+        public void 小物は背の高い家具に隠れない所に足される()
+        {
+            Start();
+            var center = BoardSpace.ToCell(controller.Camera.Pivot);
+            var wall = new Furniture("wall", "棚", 1, 1, isTall: true);
+            Start(Place("w", wall, center.X, center.Y + 1));
+            Assert.That(AccessoryRules.Add(controller.Layout, Plant, center, Plant.Limit).Layout.Get("plant-1").Position, Is.EqualTo(center), "近さだけなら、棚の後ろに隠れる所");
+
+            controller.AddAccessory(Plant, Plant.Limit);
+
+            Assert.That(controller.Layout.Get("plant-1").Position, Is.Not.EqualTo(center));
+            Assert.That(controller.Press(PointOf("plant-1")), Is.True);
+            controller.Tap();
+            Assert.That(controller.SelectedId, Is.EqualTo("plant-1"));
         }
 
         [Test]

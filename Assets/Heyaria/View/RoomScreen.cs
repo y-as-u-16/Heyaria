@@ -70,6 +70,7 @@ namespace Heyaria.View
         private SceneCover cover;
         private ResidentScene residents;
         private RequestGuide guide;
+        private HintFloor cutOffFloor;
         private bool isHandingOver;
         private LicensePage licenses;
         private PhotoSharing sharing;
@@ -126,6 +127,7 @@ namespace Heyaria.View
         {
             residents?.Dispose();
             guide?.Dispose();
+            cutOffFloor?.Dispose();
             furniture?.Dispose();
             builder?.Dispose();
             scenery?.Dispose();
@@ -168,8 +170,9 @@ namespace Heyaria.View
             uiTouches = new UiTouchFilter(IsOverPanel);
             blocks = new BlockFactory(cube, blockMaterial);
             scenery = new RoomScenery(bakedRoom, eyeLevelRoom, looks, transform);
+            cutOffFloor = new HintFloor(cube, shadowMaterial, transform);
             SetUpRoom(layout);
-            controller.TurnRefused += id => furniture.Shake(id);
+            controller.TurnRefused += RefuseTurn;
             feel = new RoomFeel(SoundPlayer.Create(gameObject, sounds, feelSettings), new DeviceHaptics(), feelSettings);
             viewCamera.fieldOfView = OrbitCamera.FieldOfView;
         }
@@ -205,6 +208,7 @@ namespace Heyaria.View
             if (scenery.Above != null) scenery.Above.Wear(look);
             look.LightUp(furnitureLight, viewCamera);
             builder = new FurnitureBuilder(look.Furniture, blocks, cube, shadowMaterial);
+            controller.Solids = builder.Solids;
             shownStyle = style;
         }
 
@@ -235,6 +239,7 @@ namespace Heyaria.View
             panel.CloseRequested += controller.Deselect;
             panel.UndoRequested += controller.Undo;
             panel.RedoRequested += controller.Redo;
+            panel.TroublePressed += PointAtTrouble;
             picker = new StylePicker(document.rootVisualElement);
             OfferStyles();
             picker.Picked += controller.ChangeStyle;
@@ -331,7 +336,7 @@ namespace Heyaria.View
         private void TryHandOver()
         {
             if (guide.IsReady) StartCoroutine(HandOver());
-            else Tell(guide.WhatIsLeft(controller.Layout));
+            else Tell(guide.WhatIsLeft(controller.Problems.Trouble));
         }
 
         private IEnumerator HandOver()
@@ -379,7 +384,7 @@ namespace Heyaria.View
             {
                 residents = new ResidentScene(request, layout, look => new ResidentBody(look, blockMaterial, cube, shadowMaterial, transform));
                 cover.SetShown(!residents.IsOver);
-                guide.SetFloorShown(false);
+                ShowFloorMarks(false);
                 shell.Show(RoomProblems.None);
                 shownProblems = null;
                 furniture.Pose(layout);
@@ -398,10 +403,29 @@ namespace Heyaria.View
                 residents?.Dispose();
                 residents = null;
                 cover.SetShown(false);
-                guide.SetFloorShown(true);
+                ShowFloorMarks(true);
                 gestures.WaitForRelease();
                 showResult();
             }
+        }
+
+        private void ShowFloorMarks(bool isShown)
+        {
+            guide.SetFloorShown(isShown);
+            cutOffFloor.SetShown(isShown);
+        }
+
+        private void RefuseTurn(string placementId)
+        {
+            furniture.Shake(placementId);
+            Tell("ここでは回せません。まわりを少し空けると回せます");
+        }
+
+        /// <summary>動かすとよい家具を選んで、どれのことかを示す。</summary>
+        private void PointAtTrouble()
+        {
+            var suspect = controller.Problems.Trouble?.PlacementIds.FirstOrDefault();
+            if (suspect != null) controller.Select(suspect);
         }
 
         private void ChooseStyle()
@@ -438,7 +462,7 @@ namespace Heyaria.View
         {
             bar.ShowInside(isInside);
             panel.SetShown(!isInside);
-            guide.SetFloorShown(!isInside);
+            ShowFloorMarks(!isInside);
         }
 
         // 選ぶシートは下のパネルを覆うので、開いたままだと知らせが隠れる
@@ -502,7 +526,7 @@ namespace Heyaria.View
             furniture.Pose(controller.Layout);
             shell.Follow(rotation, float.PositiveInfinity);
             shell.Show(RoomProblems.None);
-            guide.SetFloorShown(false);
+            ShowFloorMarks(false);
             shownProblems = null;
             var area = PhotoFraming.SlopesOf(PhotoCard.RoomArea, PhotoCard.Size, OrbitCamera.FieldOfView);
             viewCamera.transform.SetPositionAndRotation(PhotoFraming.PositionFor(shell.VisibleParts(), rotation, area), rotation);
@@ -514,7 +538,7 @@ namespace Heyaria.View
             finally
             {
                 viewCamera.targetTexture = null;
-                guide.SetFloorShown(true);
+                ShowFloorMarks(true);
                 Draw();
             }
         }
@@ -611,6 +635,8 @@ namespace Heyaria.View
             }
 
             panel.AllowSteps(controller.CanUndo, controller.CanRedo);
+            // 動かしている間は、通り過ぎるだけの場所の理由で、ちらつかせない
+            panel.ShowTrouble(controller.DraggedId == null ? controller.Problems.Trouble : null);
             panel.SetCovered(picker.IsShown || menu.IsShown);
             guide.Follow(controller.Layout, controller.DraggedId != null, !controller.Problems.IsEmpty);
             bar.ShowReady(guide.IsReady);
@@ -619,6 +645,7 @@ namespace Heyaria.View
 
             shownProblems = controller.Problems;
             shell.Show(shownProblems);
+            cutOffFloor.ShowCutOff(shownProblems.CutOffFloor);
         }
     }
 }

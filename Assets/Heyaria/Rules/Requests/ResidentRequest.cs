@@ -112,11 +112,16 @@ namespace Heyaria.Rules
         /// <param name="granted">かなった希望。</param>
         public bool IsHappy(Resident resident, IReadOnlyList<Wish> granted) => Wishes.Where(wish => wish.From == resident.Name).All(granted.Contains);
 
-        public IReadOnlyList<Wish> GrantedIn(RoomLayout layout) => Wishes.Where(wish => wish.IsGranted(layout)).ToList();
+        /// <summary>かなっている希望。重なって赤い家具は、置いていないものとして確かめる。</summary>
+        public IReadOnlyList<Wish> GrantedIn(RoomLayout layout)
+        {
+            var sound = PlacementRules.WithoutOverlapping(layout);
+            return Wishes.Where(wish => wish.IsGranted(layout) && (sound == layout || wish.IsGranted(sound))).ToList();
+        }
 
         public HandOverState HandOverStateOf(RoomLayout layout)
         {
-            if (!Wishes.Where(wish => wish.IsRequired).All(wish => wish.IsGranted(layout))) return HandOverState.WishesLeft;
+            if (!Wishes.Where(wish => wish.IsRequired).All(GrantedIn(layout).Contains)) return HandOverState.WishesLeft;
 
             var report = PlacementRules.InspectAll(layout);
             return report.CanPlace && report.IsPassable ? HandOverState.Ready : HandOverState.RoomInTrouble;

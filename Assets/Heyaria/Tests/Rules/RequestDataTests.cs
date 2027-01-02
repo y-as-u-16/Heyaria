@@ -50,7 +50,7 @@ namespace Heyaria.Rules.Tests
             {
                 var other = request.Residents.Single(candidate => candidate != resident);
                 var wanted = request.Wishes.Where(wish => wish.IsRequired || wish.From == resident.Name).ToList();
-                int CountLeft(RoomLayout layout) => wanted.Count(wish => !wish.IsGranted(layout)) + (request.IsHappy(other, request.GrantedIn(layout)) ? 1 : 0);
+                int CountLeft(RoomLayout layout) => wanted.Count(wish => !wish.IsGranted(layout)) + (request.IsHappy(other, request.Wishes.Where(wish => wish.IsGranted(layout)).ToList()) ? 1 : 0);
 
                 // 組によって見つけやすい探し方が違うので、両方で探す
                 var found = ready.FirstOrDefault(layout => CountLeft(layout) == 0) ?? LayoutSearch.Find(WithAccessoriesFor(request), CountLeft, 30);

@@ -169,8 +169,31 @@ namespace Heyaria.Rules.Tests
 
             Assert.That(request.HandOverStateOf(Layout(Room, Place("a", Box, 2, 2))), Is.EqualTo(HandOverState.WishesLeft));
             Assert.That(request.HandOverStateOf(Layout(Room, Place("a", Box, 3, 3))), Is.EqualTo(HandOverState.Ready), "必須でない希望は残っていてよい");
-            Assert.That(request.HandOverStateOf(Layout(Room, Place("a", Box, 4, 4), Place("b", Sofa, 3, 4))), Is.EqualTo(HandOverState.RoomInTrouble), "重なり");
+            Assert.That(request.HandOverStateOf(Layout(Room, Place("a", Box, 3, 3), Place("b", Sofa, 1, 5), Place("c", Sofa, 2, 5))), Is.EqualTo(HandOverState.RoomInTrouble), "重なり");
             Assert.That(request.HandOverStateOf(Layout(Room, Place("a", Box, 5, 5))), Is.EqualTo(HandOverState.RoomInTrouble), "窓の前へ行けない");
+        }
+
+        [Test]
+        public void 重なって赤い家具は希望に数えない()
+        {
+            var request = RequestLoader.Load(Json, Room, Catalog);
+            var overlapping = Layout(Room, Place("a", Box, 3, 3), Place("b", Sofa, 2, 3));
+
+            Assert.That(request.Wishes[0].IsGranted(overlapping), Is.True, "場所だけなら合っている");
+            Assert.That(request.GrantedIn(overlapping).Select(wish => wish.Id), Does.Not.Contain("near"));
+            Assert.That(request.HandOverStateOf(overlapping), Is.EqualTo(HandOverState.WishesLeft));
+        }
+
+        [Test]
+        public void 重なった家具をどけたつもりで広い床がかなったことにはしない()
+        {
+            var request = RequestLoader.Load(Json, Room, Catalog);
+            var clear = Layout(Room, Place("a", Box, 5, 1));
+            Assert.That(request.GrantedIn(clear).Select(wish => wish.Id), Does.Contain("open"));
+
+            var covered = Layout(Room, Place("a", Box, 5, 1), Place("b", Sofa, 2, 3), Place("c", Sofa, 2, 3));
+
+            Assert.That(request.GrantedIn(covered).Select(wish => wish.Id), Does.Not.Contain("open"));
         }
 
         [TestCase("\"id\": \"test\"", "\"id\": \"../test\"", "id")]

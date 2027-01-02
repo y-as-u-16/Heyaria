@@ -15,6 +15,8 @@ namespace Heyaria.View
 
         public Renderer Body => body;
 
+        public Mesh Mesh => body.GetComponent<MeshFilter>().sharedMesh;
+
         /// <summary>床に落ちる影の濃さ。脚だけで立つ家具は薄くする。</summary>
         public float ShadowStrength => shadowStrength;
 

@@ -249,7 +249,7 @@ namespace Heyaria.Rules.Tests
 
         [TestCase(4, true)]
         [TestCase(5, false)]
-        public void 回すときにずらすのは4マスまで(int distance, bool expected)
+        public void 回すときにずらすのは4マスまで(int distance, bool isReached)
         {
             // 縦長の空きは右端だけ。回した直後の位置 (2, 0) から distance マス右にある
             var corridor = new string('.', 2 + distance + 1);
@@ -259,9 +259,40 @@ namespace Heyaria.Rules.Tests
 
             var succeeded = PlacementRules.TryTurnNearby(layout, "a", TurnDirection.Clockwise, out var turned);
 
-            Assert.That(succeeded, Is.EqualTo(expected));
-            if (expected) Assert.That(turned.Get("a").Position, Is.EqualTo(new GridPoint(2 + distance, 0)));
-            else Assert.That(turned, Is.SameAs(layout));
+            Assert.That(succeeded, Is.True);
+            if (isReached) Assert.That(turned.Get("a").Position, Is.EqualTo(new GridPoint(2 + distance, 0)));
+            else Assert.That(turned.Get("a").Rotation, Is.EqualTo(Rotation.Deg180), "届かなければ、反対に向ける");
+        }
+
+        [Test]
+        public void 横に向けられない細い所では反対に向ける()
+        {
+            var layout = Layout(Walled(5, 1), Place("a", Sofa, 2, 1));
+
+            Assert.That(PlacementRules.TryTurnNearby(layout, "a", TurnDirection.Clockwise, out var turned), Is.True);
+
+            Assert.That(turned.Get("a").Rotation, Is.EqualTo(Rotation.Deg180));
+            Assert.That(turned.Get("a").Position, Is.EqualTo(new GridPoint(2, 1)));
+        }
+
+        [Test]
+        public void 敷くものは反対に向けても変わらないので回せないことにする()
+        {
+            var layout = Layout(Walled(5, 2), Place("a", Rug, 2, 1));
+
+            Assert.That(PlacementRules.TryTurnNearby(layout, "a", TurnDirection.Clockwise, out var turned), Is.False);
+
+            Assert.That(turned, Is.SameAs(layout));
+        }
+
+        [Test]
+        public void どの向きでも重なるときは元のまま返す()
+        {
+            var layout = Layout(Walled(3, 1), Place("a", Sofa, 1, 1), Place("b", Box, 1, 1));
+
+            Assert.That(PlacementRules.TryTurnNearby(layout, "a", TurnDirection.Clockwise, out var turned), Is.False);
+
+            Assert.That(turned, Is.SameAs(layout));
         }
     }
 }
