@@ -29,21 +29,10 @@ namespace Heyaria.Editor
         /// <param name="furnitureLayer">家具を照らす光の描画レイヤー。</param>
         public static void Build(string scenePath, RoomPlan plan, string roomFolder, uint layer, uint furnitureLayer)
         {
-            var styles = LookStyle.All().Where(style => style.EyeLevel != null).ToList();
-            BakedRoom BuildRoom(LookStyle style) => new EyeLevelSceneBuilder(plan, style, $"{roomFolder}/{FolderName}", layer, furnitureLayer).Build(RootName);
-
-            foreach (var style in styles) LookAssets.CreateMaterials(style, style.EyeLevel.Materials);
             EditorSceneManager.SaveScene(EditorSceneManager.OpenScene(scenePath), BakeScenePath, true);
             try
             {
-                var bakeScene = EditorSceneManager.OpenScene(BakeScenePath);
-                foreach (var style in styles)
-                {
-                    RemoveRooms(bakeScene);
-                    var room = BuildRoom(style);
-                    Bake(plan, style, room.transform, $"{roomFolder}/{FolderName}/Lighting.lighting");
-                    SaveLook(style, room, $"{roomFolder}/{style.Name}");
-                }
+                BakeLooks(EditorSceneManager.OpenScene(BakeScenePath), plan, roomFolder, layer, furnitureLayer);
             }
             finally
             {
@@ -53,10 +42,30 @@ namespace Heyaria.Editor
                 foreach (var old in scene.GetRootGameObjects().Where(root => root.name == RootName)) Object.DestroyImmediate(old);
             }
 
-            Place(BuildRoom(styles[0]));
+            Place(BuildRoom(LookStyle.All()[0], plan, roomFolder, layer, furnitureLayer));
         }
 
-        private static void RemoveRooms(Scene scene)
+        /// <summary>すべての雰囲気の光を焼き込んで、上から見るときの見た目につなぐ。開いているシーンは、あとで捨てるものにする。</summary>
+        /// <param name="bakeScene">焼き込みに使うシーン。</param>
+        /// <inheritdoc cref="Build"/>
+        public static void BakeLooks(Scene bakeScene, RoomPlan plan, string roomFolder, uint layer, uint furnitureLayer)
+        {
+            foreach (var style in LookStyle.All().Where(style => style.EyeLevel != null))
+            {
+                LookAssets.CreateMaterials(style, style.EyeLevel.Materials);
+                RemoveRooms(bakeScene);
+                var room = BuildRoom(style, plan, roomFolder, layer, furnitureLayer);
+                Bake(plan, style, room.transform, $"{roomFolder}/{FolderName}/Lighting.lighting");
+                SaveLook(style, room, $"{roomFolder}/{style.Name}");
+            }
+        }
+
+        public static BakedRoom BuildRoom(LookStyle style, RoomPlan plan, string roomFolder, uint layer, uint furnitureLayer)
+        {
+            return new EyeLevelSceneBuilder(plan, style, $"{roomFolder}/{FolderName}", layer, furnitureLayer).Build(RootName);
+        }
+
+        public static void RemoveRooms(Scene scene)
         {
             foreach (var room in scene.GetRootGameObjects().Where(root => root.GetComponent<BakedRoom>() != null)) Object.DestroyImmediate(room);
         }
@@ -94,7 +103,7 @@ namespace Heyaria.Editor
                 light.intensity = finish.WindowLightIntensity / size.x;
             }
 
-            foreach (var lamp in EyeLevelLamp.All)
+            foreach (var lamp in EyeLevelLamp.For(plan.Room.Id))
             {
                 // 点の光を天井の近くに置くと、天井だけが白く飛ぶ
                 var position = lamp.Center + Vector3.down * (lamp.Thickness + below);

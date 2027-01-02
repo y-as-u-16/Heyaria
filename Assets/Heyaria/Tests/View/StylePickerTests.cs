@@ -45,7 +45,8 @@ namespace Heyaria.View.Tests
             document.panelSettings = settings;
             root = document.rootVisualElement;
             picked = new List<RoomStyle>();
-            picker = new StylePicker(root, new[] { (Bright, Texture2D.whiteTexture), (Calm, (Texture2D)null), (Old, null) });
+            picker = new StylePicker(root);
+            picker.Offer(new[] { (Bright, Texture2D.whiteTexture), (Calm, (Texture2D)null), (Old, null) });
             picker.Picked += picked.Add;
             yield return WaitForLayout();
         }

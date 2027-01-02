@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using static Heyaria.Rules.Tests.TestRooms;
@@ -26,6 +27,11 @@ namespace Heyaria.Rules.Tests
             ""closing"": ""では"" }";
 
         private const string GiftJson = "\"gift\": { \"furniture\": \"plant\", \"say\": \"どうぞ\" }, ";
+
+        private const string ContinuesJson = "\"opensAfter\": [\"haru\"], \"continues\": { \"request\": \"haru\", \"memories\": [" +
+            "{ \"furniture\": \"box\", \"is\": \"kept\", \"say\": \"箱はそのまま\" }," +
+            "{ \"furniture\": \"sofa\", \"is\": \"kept\", \"say\": \"ソファはそのまま\" }," +
+            "{ \"furniture\": \"box\", \"is\": \"moved\", \"say\": \"箱が動いた\" }] }, ";
 
         private static readonly Furniture Plant = new Furniture("plant", "植物", 1, 1, limit: 3);
 
@@ -80,6 +86,83 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
+        public void つづきの依頼は前の依頼と残した所と変えた所のセリフを読める()
+        {
+            var request = RequestLoader.Load(WithExtra(ContinuesJson), Room, Catalog);
+            var before = Layout(Room, Place("a", Box, 3, 3), Place("b", Sofa, 1, 1));
+
+            Assert.That(RequestLoader.Load(Json, Room, Catalog).Continues, Is.Null);
+            Assert.That(request.Continues.RequestId, Is.EqualTo("haru"));
+            Assert.That(MemoriesOf(request, before, before), Is.EqualTo(new[] { "箱はそのまま" }), "同じ種類のセリフは 1 つだけ");
+            Assert.That(MemoriesOf(request, before.Move("a", new GridPoint(3, 4)), before), Is.EqualTo(new[] { "ソファはそのまま", "箱が動いた" }));
+            Assert.That(MemoriesOf(request, before.Turn("a", TurnDirection.Clockwise), before), Is.EqualTo(new[] { "箱はそのまま" }), "その場で回しただけ");
+            Assert.That(MemoriesOf(request, before.Move("b", new GridPoint(1, 2)), before), Is.EqualTo(new[] { "箱はそのまま" }), "セリフの無い変え方には触れない");
+        }
+
+        [Test]
+        public void 前の部屋が分からなければ変えた所にはふれない()
+        {
+            var request = RequestLoader.Load(WithExtra(ContinuesJson), Room, Catalog);
+            var layout = Layout(Room, Place("a", Box, 3, 3));
+
+            Assert.That(request.SpeechFor(layout), Is.EqualTo(RequestLoader.Load(Json, Room, Catalog).SpeechFor(layout)));
+        }
+
+        [TestCase("\"request\": \"haru\"", "\"request\": \"test\"", "request")]
+        [TestCase("\"request\": \"haru\"", "\"request\": \"mio\"", "opensAfter")]
+        [TestCase("\"is\": \"moved\"", "\"is\": \"gone\"", "is")]
+        [TestCase("\"furniture\": \"sofa\"", "\"furniture\": \"plant\"", "plant")]
+        [TestCase("\"furniture\": \"sofa\"", "\"furniture\": \"piano\"", "piano")]
+        public void つづきの書き間違いは場所が分かる(string before, string after, string expected)
+        {
+            Assert.That(ContinuesJson, Does.Contain(before));
+
+            var error = Assert.Throws<RoomDataException>(() => RequestLoader.Load(WithExtra(ContinuesJson.Replace(before, after)), Room, Catalog));
+
+            Assert.That(error.Message, Does.Contain("continues").And.Contain(expected));
+        }
+
+        [Test]
+        public void 向いている数を読める()
+        {
+            const string open = "{ \"kind\": \"open\", \"width\": 4, \"depth\": 5 }";
+            Assert.That(Json, Does.Contain(open));
+            var wish = RequestLoader.Load(Json.Replace(open, "{ \"kind\": \"faces\", \"who\": \"plant\", \"to\": \"box\", \"count\": 2 }"), Room, Catalog).Wishes[1];
+            var one = new[] { Place("a", Box, 2, 3), Place("b", Plant, 2, 2) };
+
+            Assert.That(wish.IsGranted(Layout(Room, one)), Is.False);
+            Assert.That(wish.IsGranted(Layout(Room, one.Append(Place("c", Plant, 3, 3, Rotation.Deg90)).ToArray())), Is.True);
+        }
+
+        [TestCase("{ \"kind\": \"colored\", \"color\": \"blue\", \"count\": 2 }")]
+        [TestCase("{ \"kind\": \"matching\", \"furniture\": [\"sofa\", \"chair\"] }")]
+        [TestCase("{ \"kind\": \"palette\", \"furniture\": [\"sofa\", \"chair\"], \"atMost\": 1 }")]
+        public void 色の条件を読める(string condition)
+        {
+            var wish = LoadWithCondition(condition).Wishes[1];
+            var layout = RequestSamples.WithAccessories(RequestSamples.Initial, RequestSamples.NearCenter, "chair");
+            var oneBlue = layout.Paint("sofa-1", "blue");
+
+            Assert.That(wish.IsGranted(oneBlue), Is.False);
+            Assert.That(wish.IsGranted(oneBlue.Paint(oneBlue.Placements.Last().Id, "blue")), Is.True);
+        }
+
+        [TestCase("{ \"kind\": \"colored\", \"color\": \"pink\", \"count\": 2 }", "pink")]
+        [TestCase("{ \"kind\": \"colored\", \"color\": \"blue\", \"count\": 0 }", "count")]
+        [TestCase("{ \"kind\": \"matching\", \"furniture\": [\"sofa\"] }", "2 種類以上")]
+        [TestCase("{ \"kind\": \"matching\", \"furniture\": [\"sofa\", \"sofa\"] }", "ちがう家具")]
+        [TestCase("{ \"kind\": \"matching\", \"furniture\": [\"sofa\", \"washer\"] }", "washer")]
+        [TestCase("{ \"kind\": \"matching\", \"furniture\": [\"sofa\", \"piano\"] }", "piano")]
+        [TestCase("{ \"kind\": \"palette\", \"furniture\": [\"sofa\"], \"atMost\": 0 }", "atMost")]
+        [TestCase("{ \"kind\": \"palette\", \"furniture\": [\"sofa\"], \"atMost\": 1, \"needs\": \"rug\" }", "needs")]
+        public void 色の条件の書き間違いは場所が分かる(string condition, string expected)
+        {
+            var error = Assert.Throws<RoomDataException>(() => LoadWithCondition(condition));
+
+            Assert.That(error.Message, Does.Contain(expected).And.Contain("conditions"));
+        }
+
+        [Test]
         public void 必須がかなって赤い所が無ければ引き渡せる()
         {
             var request = RequestLoader.Load(Json, Room, Catalog);
@@ -110,6 +193,15 @@ namespace Heyaria.Rules.Tests
             var error = Assert.Throws<RoomDataException>(() => RequestLoader.Load(Json.Replace(before, after), Room, Catalog));
 
             Assert.That(error.Message, Does.Contain(expected));
+        }
+
+        /// <summary>前の部屋があるときだけ言うセリフ。</summary>
+        private static IEnumerable<string> MemoriesOf(ResidentRequest request, RoomLayout layout, RoomLayout before) => request.SpeechFor(layout, before).Except(request.SpeechFor(layout));
+
+        private static ResidentRequest LoadWithCondition(string condition)
+        {
+            var json = Json.Replace("{ \"kind\": \"open\", \"width\": 4, \"depth\": 5 }", condition).Replace("\"box\"", "\"table\"").Replace("window:window", "window:win1");
+            return RequestLoader.Load(json, RequestSamples.Initial.Room, RequestSamples.Catalog);
         }
 
         private static string WithExtra(string fields) => Json.Replace("\"greeting\": ", fields + "\"greeting\": ");

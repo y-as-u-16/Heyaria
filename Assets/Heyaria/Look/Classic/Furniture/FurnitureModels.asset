@@ -35,3 +35,5 @@ MonoBehaviour:
     model: {fileID: 6170574906954174671, guid: bbabdefd64643439a967c4e5af12a4c0, type: 3}
   - furnitureId: cushion
     model: {fileID: 3796275897160019290, guid: e9cd7f9af853b4e02b5df2f6cec2e8f6, type: 3}
+  - furnitureId: washer
+    model: {fileID: 2013278689920223515, guid: 8aec6f352c4fd43febcf01b5775d3c3c, type: 3}

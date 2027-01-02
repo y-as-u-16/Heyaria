@@ -38,11 +38,27 @@
         { "when": [{ "kind": "near", "what": "plant", "to": "window:win2", "within": 1, "count": 3 }, { "kind": "near", "what": "table", "to": "window:win2", "within": 1 }], "say": "机のとなりに葉っぱが 3 つ。次の絵は、この子たちを描きます。" },
         { "say": "机とは別の窓に、小さな庭ができていますね。描くのにつかれたら、水やりに行きます。" }
       ]
+    },
+    {
+      "id": "blue",
+      "text": "くすみブルーのものが、3 つある",
+      "hint": "家具か小物を選ぶと、色の丸が出ます。丸を押すと、その色になります。まわりの床に色が付いたものが、くすみブルーに変えられます。テーブル・机・本棚・ランプには、この色がありません。",
+      "conditions": [{ "kind": "colored", "color": "blue", "count": 3 }],
+      "thanks": [
+        { "when": [{ "kind": "colored", "color": "blue", "count": 6 }], "say": "部屋じゅうが、くすみブルー。わたし、空の中に住んでいるみたいです。" },
+        { "when": [{ "kind": "matching", "furniture": ["bed", "sofa"] }], "say": "ベッドとソファがおそろいで、くすみブルーもきいています。下ぬりのきれいな絵みたいです。" },
+        { "say": "くすみブルーのものを、そろえてくれたんですね。曇り空の絵に使う、大好きな色なんです。" }
+      ]
     }
+  ],
+  "stays": [
+    { "do": "look", "at": "plant", "wish": "plants" },
+    { "do": "sit", "at": "sofa", "wish": "view" }
   ],
   "greeting": "わあ、ここがわたしの部屋ですね。",
   "greetingForAll": "すごい。お願いしたことが、ぜんぶ入っています！",
   "remarks": [
+    { "when": [{ "kind": "colored", "color": "mustard", "count": 3 }], "say": "マスタード色がいくつもあると、部屋に日なたができたみたいですね。" },
     { "when": [{ "kind": "near", "what": "cushion", "to": "sofa", "within": 0 }], "say": "ソファのそばのクッション、床に座ってスケッチするのにちょうどいいです。" },
     { "when": [{ "kind": "near", "what": "bed", "to": "window", "within": 1 }], "say": "ベッドも窓のそばだから、お日さまで目が覚めますね。" },
     { "when": [{ "kind": "near", "what": "lamp", "to": "table", "within": 1 }], "say": "机のそばのランプで、夜もつづきが描けます。" },

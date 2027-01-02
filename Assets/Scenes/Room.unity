@@ -543,6 +543,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Heyaria.View::Heyaria.View.RoomScreen
   furnitureData: {fileID: 4900000, guid: ccc659b88901341ba87aac8da8749621, type: 3}
   roomData: {fileID: 4900000, guid: 2e3cbfeb482a545b5992ef72127a8bf8, type: 3}
+  otherRoomData:
+  - {fileID: 4900000, guid: e6470c8e0e04846889f2d2e09c5b731f, type: 3}
   styleData:
   - {fileID: 4900000, guid: 94bbb4c792d94d4a8a262e6d249bf155, type: 3}
   - {fileID: 4900000, guid: afa2cb5382d274f43aecfb7cae63c0c5, type: 3}
@@ -558,6 +560,11 @@ MonoBehaviour:
   - {fileID: 4900000, guid: 10f5d1ad82ebefe3ce1133ec4dccfd4a, type: 3}
   - {fileID: 4900000, guid: 18e1894a222d545d88921913136c1530, type: 3}
   - {fileID: 4900000, guid: b332a37dda2ff4153af3667029ca6762, type: 3}
+  - {fileID: 4900000, guid: 67707d5281704ce3a571d4e43ff430b0, type: 3}
+  - {fileID: 4900000, guid: d44a12ac12664c8fa8bacc8c40b5e946, type: 3}
+  - {fileID: 4900000, guid: 20713b2fff2b4067ad1218e18a571449, type: 3}
+  - {fileID: 4900000, guid: dcc5c331575409e4978cc3d99824fc13, type: 3}
+  - {fileID: 4900000, guid: c807a52232cabfbb22cfdd33740e2e0b, type: 3}
   viewCamera: {fileID: 330585545}
   cube: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
   blockMaterial: {fileID: 2100000, guid: bd160fe6c03444340be3bab4c087bba3, type: 2}

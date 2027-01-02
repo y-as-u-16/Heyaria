@@ -13,8 +13,7 @@ namespace Heyaria.View
         private readonly VisualElement cards;
 
         /// <param name="parent">画面いっぱいの部品。下のパネルを覆うため、そのあとに作る。</param>
-        /// <param name="choices">選べる雰囲気と、小さな絵。</param>
-        public StylePicker(VisualElement parent, IEnumerable<(RoomStyle Style, Texture2D Thumbnail)> choices)
+        public StylePicker(VisualElement parent)
         {
             root = UiParts.Add(parent, new VisualElement { pickingMode = PickingMode.Ignore }, "decor", UiParts.HiddenClass);
             var sheet = UiParts.Add(root, new VisualElement(), "decor-panel", "style-sheet");
@@ -22,10 +21,18 @@ namespace Heyaria.View
             UiParts.Add(header, new Label("お題を選ぶ"), "decor-title");
             UiParts.AddButton(header, "×", Hide).AddToClassList("decor-close");
             cards = UiParts.Add(sheet, new VisualElement(), "style-cards");
-            foreach (var choice in choices) AddCard(choice.Style, choice.Thumbnail);
         }
 
         public event Action<RoomStyle> Picked;
+
+        public bool IsShown => !root.ClassListContains(UiParts.HiddenClass);
+
+        /// <param name="choices">選べる雰囲気と、今の間取りの小さな絵。</param>
+        public void Offer(IEnumerable<(RoomStyle Style, Texture2D Thumbnail)> choices)
+        {
+            cards.Clear();
+            foreach (var choice in choices) AddCard(choice.Style, choice.Thumbnail);
+        }
 
         public void Show() => root.RemoveFromClassList(UiParts.HiddenClass);
 

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Heyaria.Rules;
 using UnityEngine;
 
@@ -14,13 +15,12 @@ namespace Heyaria.View
         private FurnitureDrag drag;
         private RoomLayout layoutAtPress;
         private RoomProblems problemsAtPress;
+        private LayoutHistory history;
 
         public RoomController(RoomLayout layout, Vector2 screen)
         {
-            var map = layout.Room.Map;
-            Layout = layout;
-            Problems = new RoomProblems(layout);
-            Camera = new OrbitCamera(BoardSpace.BoundsOf(new CellRect(new GridPoint(0, 0), map.Width, map.Depth), 0f), screen);
+            StartFrom(layout);
+            Camera = new OrbitCamera(BoundsOf(layout.Room), screen);
         }
 
         /// <summary>回せる場所が近くに無く、家具を回さなかった。引数は配置 ID。</summary>
@@ -37,17 +37,29 @@ namespace Heyaria.View
         /// <summary>上限か、場所が無くて、小物を足せなかった。</summary>
         public event Action AddRefused;
 
+        /// <summary>ひとつ戻したか、やり直した。</summary>
+        public event Action Restored;
+
         public RoomLayout Layout { get; private set; }
 
         public RoomProblems Problems { get; private set; }
 
         public OrbitCamera Camera { get; private set; }
 
+        /// <summary>ひとつ戻せるか。動かしている途中なら、いつでも動かす前に戻せる。</summary>
+        public bool CanUndo => history.CanUndo || DraggedId != null;
+
+        /// <summary>戻した操作をやり直せるか。動かしている途中は、やり直すと動かした分が消えるのでできない。</summary>
+        public bool CanRedo => history.CanRedo && DraggedId == null;
+
         /// <summary>動かしている家具の配置 ID。動かしていなければ null。</summary>
         public string DraggedId { get; private set; }
 
         /// <summary>選んでいる家具の配置 ID。選んでいなければ null。</summary>
         public string SelectedId { get; private set; }
+
+        /// <summary>部屋全体が画面いっぱいに収まる、始めの向きのカメラ。</summary>
+        public OrbitCamera WholeRoom(Vector2 screen) => new OrbitCamera(BoundsOf(Layout.Room), screen);
 
         /// <param name="screen">画面の大きさ。</param>
         /// <param name="area">画面のうち、部屋を見せる範囲。左下が (0, 0)。</param>
@@ -83,13 +95,13 @@ namespace Heyaria.View
 
             var before = drag.Position;
             drag.MoveTo(point);
-            if (!drag.Position.Equals(before)) Apply(Layout.Move(drag.Id, drag.Position), drag.Id);
+            if (!drag.Position.Equals(before)) Show(Layout.Move(drag.Id, drag.Position), drag.Id);
         }
 
         public void Drop()
         {
             var dropped = DraggedId;
-            DraggedId = null;
+            FinishDrag();
             if (dropped != null) PutDown?.Invoke(Layout.Get(dropped));
         }
 
@@ -123,7 +135,7 @@ namespace Heyaria.View
             if (SelectedId == null) return;
 
             LetGo();
-            Layout = Layout.Paint(SelectedId, colorId);
+            Recolor(Layout.Paint(SelectedId, colorId));
         }
 
         /// <summary>雰囲気を変える。家具の配置も、選んでいる家具も、視点も変えない。</summary>
@@ -132,7 +144,7 @@ namespace Heyaria.View
             if (Layout.Style == style) return;
 
             LetGo();
-            Layout = Layout.WithStyle(style);
+            Recolor(Layout.WithStyle(style));
         }
 
         /// <summary>選んでいる小物をしまう。</summary>
@@ -177,12 +189,39 @@ namespace Heyaria.View
             Apply(initial.WithStyle(Layout.Style), null);
         }
 
-        /// <summary>別の部屋の配置に入れ替える。視点は変えない。</summary>
+        /// <summary>別の部屋の配置に入れ替える。間取りが同じなら、視点は変えない。前の部屋でした操作は、もう戻せない。</summary>
         public void Open(RoomLayout layout)
         {
             Rest();
-            Apply(layout, null);
+            if (layout.Room != Layout.Room) Camera = Camera.Facing(BoundsOf(layout.Room));
+            StartFrom(layout);
         }
+
+        /// <summary>ひとつ戻す。動かしている途中なら、動かす前に戻す。</summary>
+        public void Undo()
+        {
+            if (DraggedId != null)
+            {
+                CancelDrag();
+                drag = null;
+                Restored?.Invoke();
+                return;
+            }
+
+            LetGo();
+            if (history.CanUndo) Restore(history.Undone());
+        }
+
+        /// <summary>戻した操作を、ひとつやり直す。</summary>
+        public void Redo()
+        {
+            if (!CanRedo) return;
+
+            LetGo();
+            Restore(history.Redone());
+        }
+
+        private static Bounds BoundsOf(Room room) => BoardSpace.BoundsOf(new CellRect(new GridPoint(0, 0), room.Map.Width, room.Map.Depth), 0f);
 
         private void Turn(string placementId)
         {
@@ -201,10 +240,45 @@ namespace Heyaria.View
         private void LetGo()
         {
             drag = null;
+            FinishDrag();
+        }
+
+        /// <summary>動かし始めてから放すまでを、1 つの操作として残す。</summary>
+        private void FinishDrag()
+        {
+            // 1 マスも動かなければ赤い表示も変わらないので、最後に動かした家具も変えない
+            if (DraggedId != null && !ReferenceEquals(Layout, history.Current.Layout)) history = history.Changed(Layout, DraggedId);
             DraggedId = null;
         }
 
+        private void StartFrom(RoomLayout layout)
+        {
+            history = new LayoutHistory(layout);
+            Show(layout, null);
+        }
+
+        private void Restore(LayoutHistory restored)
+        {
+            history = restored;
+            Show(history.Current.Layout, history.Current.MovedId);
+            if (Layout.Placements.All(item => item.Id != SelectedId)) Deselect();
+            Restored?.Invoke();
+        }
+
         private void Apply(RoomLayout layout, string movedId)
+        {
+            history = history.Changed(layout, movedId);
+            Show(layout, movedId);
+        }
+
+        /// <summary>色だけを変える。置き方は同じなので、赤い表示は変わらない。</summary>
+        private void Recolor(RoomLayout layout)
+        {
+            history = history.Changed(layout, history.Current.MovedId);
+            Layout = layout;
+        }
+
+        private void Show(RoomLayout layout, string movedId)
         {
             Layout = layout;
             Problems = new RoomProblems(layout, movedId);

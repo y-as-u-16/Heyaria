@@ -11,6 +11,18 @@ namespace Heyaria.Rules
         /// <summary>今の置き方で、かなえる手がかりになる床。</summary>
         public abstract HintMarks MarksIn(RoomLayout layout);
 
+        private protected static IEnumerable<PlacedFurniture> ItemsOf(RoomLayout layout, IReadOnlyList<Furniture> furniture)
+        {
+            return layout.Placements.Where(item => furniture.Any(kind => kind.Id == item.Furniture.Id));
+        }
+
+        /// <summary>家具の床と、そのまわり 1 マスの床。大きな家具では、真下だけだと隠れて見えない。</summary>
+        private protected static HintMarks FloorAround(RoomLayout layout, IEnumerable<PlacedFurniture> items)
+        {
+            var cells = items.Select(item => item.Footprint).SelectMany(spot => new CellRect(spot.TopLeft.Offset(-1, -1), spot.Width + 2, spot.Depth + 2).Cells());
+            return new HintMarks(cells.Distinct().Where(layout.Room.Map.IsFloorAt));
+        }
+
         private protected static IEnumerable<GridPoint> FloorOf(RoomMap map)
         {
             return new CellRect(new GridPoint(0, 0), map.Width, map.Depth).Cells().Where(map.IsFloorAt);

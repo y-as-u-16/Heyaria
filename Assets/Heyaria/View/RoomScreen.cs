@@ -24,10 +24,13 @@ namespace Heyaria.View
 
         // 縦向きの依頼では、上の希望の一覧と下のパネルの間に部屋を収める
         private const float PortraitTopHeight = 210f;
-        private const float PortraitBottomHeight = 130f;
+        private const int WishesInTopHeight = 4;
+        private const float WishHeight = 40f;
+        private const float PortraitBottomHeight = 190f;
 
         [SerializeField] private TextAsset furnitureData;
         [SerializeField] private TextAsset roomData;
+        [SerializeField] private TextAsset[] otherRoomData = Array.Empty<TextAsset>();
         [SerializeField] private TextAsset[] styleData = Array.Empty<TextAsset>();
         [SerializeField] private RoomLook[] looks = Array.Empty<RoomLook>();
         [SerializeField] private TextAsset licenseData;
@@ -47,14 +50,15 @@ namespace Heyaria.View
         private RoomFeel feel;
         private RoomController controller;
         private PlaySession session;
-        private RoomLayout initialLayout;
         private bool isSaveUnreadable;
         private GestureReader gestures;
+        private RoomScenery scenery;
         private EyeLevelMode eyeLevel;
         private UiTouchFilter uiTouches;
         private BlockFactory blocks;
         private FurnitureBuilder builder;
         private IRoomShell shell;
+        private GameObject plainShell;
         private FurnitureViews furniture;
         private FurnitureCatalog catalog;
         private IReadOnlyList<RoomStyle> styles;
@@ -63,6 +67,8 @@ namespace Heyaria.View
         private RoomBar bar;
         private RoomMenu menu;
         private PlayPages pages;
+        private SceneCover cover;
+        private ResidentScene residents;
         private RequestGuide guide;
         private bool isHandingOver;
         private LicensePage licenses;
@@ -79,7 +85,7 @@ namespace Heyaria.View
         private void Awake()
         {
             Application.targetFrameRate = FramesPerSecond;
-            if (!RoomLoading.TryLoad(TextOf(furnitureData), TextOf(roomData), out catalog, out initialLayout, out var error)
+            if (!RoomLoading.TryLoad(TextOf(furnitureData), TextOf(roomData), out catalog, out var firstRoom, out var error)
                 || !TryLoadStyles(out error))
             {
                 Debug.LogError($"部屋を読み込めませんでした: {error}", this);
@@ -89,7 +95,8 @@ namespace Heyaria.View
                 return;
             }
 
-            session = new PlaySession(Application.persistentDataPath, initialLayout.WithStyle(styles[0]), catalog, styles, LoadRequests());
+            var initials = LoadOtherRooms().Prepend(firstRoom).Select(layout => layout.WithStyle(styles[0])).ToList();
+            session = new PlaySession(Application.persistentDataPath, initials, catalog, styles, LoadRequests(initials.Select(layout => layout.Room).ToList()));
             Build(session.OpenCurrent(out isSaveUnreadable));
         }
 
@@ -103,6 +110,8 @@ namespace Heyaria.View
         private void Update()
         {
             if (screenSize != CurrentScreenSize || safeArea != Screen.safeArea) TryResize();
+            // 住む人の場面は WatchResidents が動かす
+            if (residents != null) return;
 
             TouchInput.ReadInto(fingers);
             uiTouches.RemoveUiTouches(fingers);
@@ -115,9 +124,11 @@ namespace Heyaria.View
 
         private void OnDestroy()
         {
+            residents?.Dispose();
             guide?.Dispose();
             furniture?.Dispose();
             builder?.Dispose();
+            scenery?.Dispose();
             blocks?.Dispose();
         }
 
@@ -132,38 +143,66 @@ namespace Heyaria.View
             return true;
         }
 
-        private IReadOnlyList<ResidentRequest> LoadRequests()
+        private IReadOnlyList<RoomLayout> LoadOtherRooms()
         {
-            var requests = RoomLoading.LoadRequests(requestData.Select(TextOf), initialLayout.Room, catalog, out var error);
+            var layouts = RoomLoading.LoadRooms(otherRoomData.Select(TextOf), catalog, out var error);
+            if (error.Length > 0) Debug.LogError($"使えない間取りがあります: {error}", this);
+            return layouts;
+        }
+
+        private IReadOnlyList<ResidentRequest> LoadRequests(IReadOnlyList<Room> rooms)
+        {
+            var requests = RoomLoading.LoadRequests(requestData.Select(TextOf), rooms, catalog, out var error);
             if (error.Length > 0) Debug.LogError($"使えない依頼があります: {error}", this);
             return requests;
         }
 
-        private RoomLook LookOf(RoomStyle style) => RoomLook.Find(looks, style);
+        private RoomLook LookOf(RoomStyle style) => scenery.LookOf(style);
+
+        private static float TapSlop => (Screen.dpi > 0f ? Screen.dpi : FallbackDpi) * TapSlopInches;
 
         private void Build(RoomLayout layout)
         {
             controller = new RoomController(layout, CurrentScreenSize);
-            var tapSlop = (Screen.dpi > 0f ? Screen.dpi : FallbackDpi) * TapSlopInches;
-            gestures = new GestureReader(controller, tapSlop);
-            eyeLevel = new EyeLevelMode(viewCamera, furnitureLight, bakedRoom, eyeLevelRoom, tapSlop);
+            gestures = new GestureReader(controller, TapSlop);
             uiTouches = new UiTouchFilter(IsOverPanel);
             blocks = new BlockFactory(cube, blockMaterial);
-            Dress(layout.Style);
-            shell = CreateShell(layout.Room);
-            // 起動した瞬間に、手前の壁が沈む動きを見せない
-            shell.Follow(controller.Camera.Rotation, float.PositiveInfinity);
-            furniture = new FurnitureViews(layout, builder, transform);
-            controller.TurnRefused += furniture.Shake;
+            scenery = new RoomScenery(bakedRoom, eyeLevelRoom, looks, transform);
+            SetUpRoom(layout);
+            controller.TurnRefused += id => furniture.Shake(id);
             feel = new RoomFeel(SoundPlayer.Create(gameObject, sounds, feelSettings), new DeviceHaptics(), feelSettings);
             viewCamera.fieldOfView = OrbitCamera.FieldOfView;
         }
+
+        private void SetUpRoom(RoomLayout layout)
+        {
+            shell = CreateShell(layout.Room);
+            eyeLevel = new EyeLevelMode(viewCamera, furnitureLight, scenery.Above, scenery.EyeLevel, TapSlop);
+            Dress(layout.Style);
+            // 出した瞬間に、手前の壁が沈む動きを見せない
+            shell.Follow(controller.Camera.Rotation, float.PositiveInfinity);
+            furniture = new FurnitureViews(layout, builder, transform);
+            shownProblems = null;
+        }
+
+        /// <summary>別の間取りに入れ替える。同じ ID の家具が前の間取りから滑ってこないように、家具も作り直す。</summary>
+        private void ChangeRoom(RoomLayout layout)
+        {
+            var oldBuilder = builder;
+            furniture.Dispose();
+            SetUpRoom(layout);
+            oldBuilder.Dispose();
+            OfferStyles();
+            ShowStyle();
+        }
+
+        private void OfferStyles() => picker.Offer(styles.Select(style => (style, LookOf(style).Thumbnail)));
 
         /// <summary>床と壁と光を雰囲気に合わせ、これから作る家具の見た目を決める。</summary>
         private void Dress(RoomStyle style)
         {
             var look = LookOf(style);
-            if (bakedRoom != null) bakedRoom.Wear(look);
+            if (scenery.Above != null) scenery.Above.Wear(look);
             look.LightUp(furnitureLight, viewCamera);
             builder = new FurnitureBuilder(look.Furniture, blocks, cube, shadowMaterial);
             shownStyle = style;
@@ -194,7 +233,10 @@ namespace Heyaria.View
             panel.TurnRequested += controller.TurnSelected;
             panel.PutAwayRequested += controller.PutAwaySelected;
             panel.CloseRequested += controller.Deselect;
-            picker = new StylePicker(document.rootVisualElement, styles.Select(style => (style, LookOf(style).Thumbnail)));
+            panel.UndoRequested += controller.Undo;
+            panel.RedoRequested += controller.Redo;
+            picker = new StylePicker(document.rootVisualElement);
+            OfferStyles();
             picker.Picked += controller.ChangeStyle;
             bar = new RoomBar(document.rootVisualElement);
             bar.ThemePressed += ChooseStyle;
@@ -212,7 +254,10 @@ namespace Heyaria.View
             BuildMenu();
             feel.Listen(controller, guide, menu);
             pages = new PlayPages(document.rootVisualElement, session);
-            pages.RoomPicked += OpenRoom;
+            pages.RequestPicked += request => OpenRoom(request, session.FreeRoom);
+            pages.FreeRoomPicked += room => OpenRoom(null, room);
+            cover = new SceneCover(document.rootVisualElement);
+            cover.Skipped += () => residents?.Skip();
             BuildLicenses();
             ShowRequest();
             Welcome();
@@ -225,7 +270,7 @@ namespace Heyaria.View
             menu.AlbumRequested += () => pages.ShowAlbum();
             menu.StylesRequested += ChooseStyle;
             menu.ShareRequested += () => StartCoroutine(Share());
-            menu.ResetRequested += () => controller.Reset(initialLayout);
+            menu.ResetRequested += () => controller.Reset(session.StartOfCurrent);
         }
 
         /// <summary>初めてなら、だれの部屋を飾るかを選んでもらう。2 回目からは続きの部屋で始める。まだ知らせていないお礼があれば、先に知らせる。</summary>
@@ -260,11 +305,16 @@ namespace Heyaria.View
         }
 
         /// <param name="request">飾る依頼。自由に飾るなら null。</param>
-        private void OpenRoom(ResidentRequest request)
+        /// <param name="freeRoom">自由に飾るときの間取り。</param>
+        private void OpenRoom(ResidentRequest request, Room freeRoom)
         {
             controller.Rest();
-            var layout = session.SwitchTo(request, controller.Layout, out var isUnreadable);
-            controller.Open(layout);
+            var isSamePlace = session.IsAt(request, freeRoom);
+            var before = controller.Layout.Room;
+            var layout = session.SwitchTo(request, freeRoom, controller.Layout, out var isUnreadable);
+            // 同じ部屋に戻っただけなら、それまでの操作を続けて戻せるようにする
+            if (!isSamePlace) controller.Open(layout);
+            if (layout.Room != before) ChangeRoom(layout);
             ShowRequest();
             if (isUnreadable) Tell(SaveUnreadableNotice);
         }
@@ -303,13 +353,54 @@ namespace Heyaria.View
             }
             finally
             {
+                // 記録に失敗しても、もう一度引き渡せるように、いったん戻す
                 isHandingOver = false;
+                // 場面の途中でアプリを閉じても残るように、先に記録する
                 var entry = session.HandOver(layout, DateTime.Now.ToString(DateFormat, CultureInfo.InvariantCulture), jpg, out var isKept);
-                var arrival = session.ReceiveGifts();
-                pages.ShowHandedOver(entry, isKept, arrival);
-                feel.HandOver(arrival);
-                // お礼をもらうと、部屋が同じでも小物の一覧が変わる
-                shownLayout = null;
+                isHandingOver = true;
+                StartCoroutine(WatchResidents(request, layout, () => ShowHandedOver(entry, isKept)));
+            }
+        }
+
+        private void ShowHandedOver(AlbumEntry entry, bool isKept)
+        {
+            isHandingOver = false;
+            var arrival = session.ReceiveGifts();
+            pages.ShowHandedOver(entry, isKept, arrival);
+            feel.HandOver(arrival);
+            // お礼をもらうと、部屋が同じでも小物の一覧が変わる
+            shownLayout = null;
+        }
+
+        /// <summary>住む人が入ってきて過ごす所を見せる。途中で失敗しても、感想の画面には必ず進む。</summary>
+        private IEnumerator WatchResidents(ResidentRequest request, RoomLayout layout, Action showResult)
+        {
+            try
+            {
+                residents = new ResidentScene(request, layout, look => new ResidentBody(look, blockMaterial, cube, shadowMaterial, transform));
+                cover.SetShown(!residents.IsOver);
+                guide.SetFloorShown(false);
+                shell.Show(RoomProblems.None);
+                shownProblems = null;
+                furniture.Pose(layout);
+                var sceneCamera = new SceneCamera(controller.Camera, layout.Room.Map.Width);
+                while (!residents.IsOver)
+                {
+                    residents.Follow(Time.deltaTime);
+                    sceneCamera.Follow(residents.Middles, controller.WholeRoom(CurrentScreenSize), Time.deltaTime);
+                    viewCamera.transform.SetPositionAndRotation(sceneCamera.Position, sceneCamera.Rotation);
+                    shell.Follow(sceneCamera.Rotation, Time.deltaTime);
+                    yield return null;
+                }
+            }
+            finally
+            {
+                residents?.Dispose();
+                residents = null;
+                cover.SetShown(false);
+                guide.SetFloorShown(true);
+                gestures.WaitForRelease();
+                showResult();
             }
         }
 
@@ -431,10 +522,13 @@ namespace Heyaria.View
         /// <summary>焼き込んだ部屋が今の間取りと違えば使わない。窓や壁が、ルールとずれて見えるのを防ぐ。</summary>
         private IRoomShell CreateShell(Room room)
         {
-            if (bakedRoom != null && bakedRoom.TryUse(room)) return bakedRoom;
+            if (plainShell != null) Destroy(plainShell);
+            if (scenery.TryUse(room)) return scenery.Above;
 
             Debug.LogWarning($"部屋 {room.Id} は光を焼き込んでいないため、単色の床と壁で表示します", this);
-            return new RoomShell(room, blocks, transform);
+            plainShell = new GameObject("Plain Room");
+            plainShell.transform.SetParent(transform, false);
+            return new RoomShell(room, blocks, plainShell.transform);
         }
 
         /// <summary>UI Toolkit の準備ができるまでは何もせず、次のフレームでやり直す。</summary>
@@ -456,6 +550,7 @@ namespace Heyaria.View
             bar.Arrange(insets, isLandscape);
             menu.Arrange(insets, isLandscape);
             pages.Arrange(insets, isLandscape);
+            cover.Arrange(insets, isLandscape);
             licenses.Arrange(insets, isLandscape);
         }
 
@@ -465,7 +560,8 @@ namespace Heyaria.View
             if (session.Current == null) return new Rect(Vector2.zero, screenSize);
 
             var bottom = safeArea.yMin + PortraitBottomHeight / unitsPerPixel;
-            var top = safeArea.yMax - PortraitTopHeight / unitsPerPixel;
+            var wishes = PortraitTopHeight + Mathf.Max(0, session.Current.Wishes.Count - WishesInTopHeight) * WishHeight;
+            var top = safeArea.yMax - wishes / unitsPerPixel;
             return top - bottom < screenSize.y * MinAreaRatio ? new Rect(Vector2.zero, screenSize) : Rect.MinMaxRect(0f, bottom, screenSize.x, top);
         }
 
@@ -514,6 +610,8 @@ namespace Heyaria.View
                 }
             }
 
+            panel.AllowSteps(controller.CanUndo, controller.CanRedo);
+            panel.SetCovered(picker.IsShown || menu.IsShown);
             guide.Follow(controller.Layout, controller.DraggedId != null, !controller.Problems.IsEmpty);
             bar.ShowReady(guide.IsReady);
 

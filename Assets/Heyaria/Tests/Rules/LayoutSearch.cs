@@ -21,9 +21,12 @@ namespace Heyaria.Rules.Tests
             return Enumerable.Range(0, tries).Select(_ => Try(initial, countLeft, random)).FirstOrDefault(found => found != null);
         }
 
+        /// <summary>1 つを置き直す。選んだ色は残す。</summary>
         public static RoomLayout Replace(RoomLayout layout, PlacedFurniture changed)
         {
-            return new RoomLayout(layout.Room, layout.Placements.Select(item => item.Id == changed.Id ? changed : item), layout.Style);
+            var replaced = new RoomLayout(layout.Room, layout.Placements.Select(item => item.Id == changed.Id ? changed : item), layout.Style);
+            var before = layout.Get(changed.Id);
+            return before.IsPainted && !changed.IsPainted ? replaced.Paint(before.Id, before.Color.Id) : replaced;
         }
 
         private static RoomLayout Try(RoomLayout initial, Func<RoomLayout, int> countLeft, Random random)

@@ -15,12 +15,14 @@ namespace Heyaria.Rules
         /// <param name="isRequired">かなわないと引き渡せないか。</param>
         /// <param name="conditions">すべて満たすとかなう条件。2 つ以上なら、同じ家具についての条件にする。</param>
         /// <param name="thanks">かなえて引き渡したときのセリフ。置き方に合う、最初の 1 つを使う。</param>
-        public Wish(string id, string text, string hint, bool isRequired, IEnumerable<Condition> conditions, SpeechLines thanks)
+        /// <param name="from">だれの希望か。1 人で暮らすか、みんなの希望なら null。</param>
+        public Wish(string id, string text, string hint, bool isRequired, IEnumerable<Condition> conditions, SpeechLines thanks, string from = null)
         {
             Id = id;
             Text = text;
             Hint = hint;
             IsRequired = isRequired;
+            From = from;
             this.conditions = conditions.ToList();
             if (this.conditions.Count == 0) throw new RoomDataException($"希望 \"{id}\" の conditions を 1 つ以上書いてください", "conditions");
             if (!thanks.IsAlwaysFound) throw new RoomDataException($"希望 \"{id}\" の thanks の最後に、when の無いセリフを書いてください", "thanks");
@@ -34,6 +36,9 @@ namespace Heyaria.Rules
         public string Hint { get; }
 
         public bool IsRequired { get; }
+
+        /// <summary>希望した人の名前。1 人で暮らすか、みんなの希望なら null。</summary>
+        public string From { get; }
 
         internal SpeechLines Thanks { get; }
 

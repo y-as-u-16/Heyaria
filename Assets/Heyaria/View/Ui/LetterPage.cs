@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Heyaria.Rules;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -16,13 +18,15 @@ namespace Heyaria.View
         public event Action<ResidentRequest> Started;
 
         /// <param name="request">依頼。</param>
+        /// <param name="previous">つづきの依頼なら、前の依頼。最初の配置から始まるなら null。</param>
         /// <param name="isStarted">途中まで飾ってあるか。</param>
-        public void Show(ResidentRequest request, bool isStarted)
+        public void Show(ResidentRequest request, ResidentRequest previous, bool isStarted)
         {
             page.Body.Clear();
             UiParts.Add(page.Body, new Label(request.Title), "page-lead");
             UiParts.AddProse(page.Body, request.Letter, "page-speech");
-            foreach (var wish in request.Wishes) UiParts.Add(page.Body, new WishRow(wish));
+            if (previous == null) AddWishes(request, request.Wishes);
+            else AddWishesSince(previous, request);
             UiParts.AddProse(page.Body, "「必ず」の希望がかなうと、引き渡せます。迷ったら、飾っている間に希望をタップすると、ヒントが見られます。", "page-text");
             var start = UiParts.AddButton(page.Body, isStarted ? "つづきから飾る" : "この部屋を飾る", () => Started?.Invoke(request));
             start.AddToClassList("page-button");
@@ -35,5 +39,20 @@ namespace Heyaria.View
         /// <param name="insets">切り欠きやホームバーを避ける余白。x は左、y は下、z は右、w は上。</param>
         /// <param name="isLandscape">横向きか。</param>
         public void Arrange(Vector4 insets, bool isLandscape) => page.Arrange(insets, isLandscape);
+
+        private void AddWishesSince(ResidentRequest previous, ResidentRequest request)
+        {
+            UiParts.AddProse(page.Body, "前に引き渡した部屋から始まります。前の部屋も写真も、そのまま残ります。", "page-text");
+            var known = request.Wishes.Where(wish => previous.Wishes.Any(old => old.Id == wish.Id)).ToList();
+            UiParts.Add(page.Body, new Label("新しい希望"), "page-lead");
+            AddWishes(request, request.Wishes.Except(known));
+            UiParts.Add(page.Body, new Label("前からの希望"), "page-lead");
+            AddWishes(request, known);
+        }
+
+        private void AddWishes(ResidentRequest request, IEnumerable<Wish> wishes)
+        {
+            foreach (var wish in wishes) UiParts.Add(page.Body, new WishRow(wish, request.OwnerOf(wish)));
+        }
     }
 }

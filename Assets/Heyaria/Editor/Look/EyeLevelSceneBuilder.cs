@@ -29,7 +29,8 @@ namespace Heyaria.Editor
             var root = new GameObject(name).AddComponent<BakedRoom>();
             var finish = style.EyeLevel;
             var parts = EyeLevelParts.All(plan, finish);
-            Renderer AddPart(string part, LookMaterial material) => AddBaked(part, parts[part].ToMesh(part), material, root.transform);
+            // 梁の無い間取りもある
+            Renderer AddPart(string part, LookMaterial material) => parts[part].IsEmpty ? null : AddBaked(part, parts[part].ToMesh(part), material, root.transform);
 
             var floor = AddBaked("Floor", new RoomMeshes(plan).Floor(), style.Finish.Floor, root.transform, hasLightmapUv: true);
             var walls = AddPart(EyeLevelParts.Walls, style.Finish.Wall);

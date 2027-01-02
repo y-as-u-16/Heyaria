@@ -45,11 +45,26 @@
       "thanks": [
         { "say": "座ったまま、次の 1 冊に手がとどく。ひまな日は、わたしがいちばんの客になりそうです。" }
       ]
+    },
+    {
+      "id": "shop-color",
+      "text": "ランプ・いす・クッションに、同じ色がある",
+      "hint": "ランプとクッションも、小物の一覧から足せます。まわりの床に色が付いたものを選んで、3 種類を同じ色にしましょう。ランプには、くすみブルーがありません。いくつもあるときは、1 つずつ合えばかないます。",
+      "conditions": [{ "kind": "matching", "furniture": ["lamp", "chair", "cushion"] }],
+      "thanks": [
+        { "when": [{ "kind": "matching", "furniture": ["lamp", "chair", "cushion", "rug"] }], "say": "ランプもいすもクッションもラグも、同じ色。のれんが無くても、ひとつの店だと分かりますな。" },
+        { "say": "ランプといすとクッションがそろいの色。こういう小さなそろえ方が、店の顔になるのです。" }
+      ]
     }
+  ],
+  "stays": [
+    { "do": "look", "at": "shelf", "wish": "signboard" },
+    { "do": "sit", "at": "chair", "wish": "keeper" }
   ],
   "greeting": "ほう……。いい店になりそうだ。",
   "greetingForAll": "ほう……。これはもう、明日にでも店をひらけますな。",
   "remarks": [
+    { "when": [{ "kind": "colored", "color": "walnut", "count": 3 }], "say": "ウォルナットの木の色がそろうと、古い本屋のにおいがしてきそうですな。" },
     { "when": [{ "kind": "near", "what": "lamp", "to": "chair", "within": 1 }], "say": "いすのそばに明かり。日が暮れても、もう 1 章読めます。" },
     { "when": [{ "kind": "near", "what": "cushion", "to": "shelf", "within": 1 }], "say": "本棚のそばのクッションは、立ち読みならぬ、座り読みの席ですな。" },
     { "when": [{ "kind": "near", "what": "rug", "to": "shelf", "within": 0 }], "say": "本棚の前にラグがあると、子どもは勝手に寝そべって読みますよ。" },

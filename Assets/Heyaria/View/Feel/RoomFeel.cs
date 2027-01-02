@@ -47,6 +47,11 @@ namespace Heyaria.View
             controller.Turned += item => Play(SoundKind.Turn, PitchOf(item.Furniture));
             controller.TurnRefused += _ => Refuse();
             controller.AddRefused += Refuse;
+            controller.Restored += () =>
+            {
+                Play(SoundKind.Turn);
+                Play(HapticKind.Place);
+            };
         }
 
         internal void GrantWish()
@@ -76,7 +81,7 @@ namespace Heyaria.View
         private void ReceiveGifts(GiftArrival arrival, float delay)
         {
             if (arrival.Givers.Count > 0) Play(SoundKind.Gift, 1f, delay);
-            if (arrival.Opened.Count > 0) Play(SoundKind.Opened, 1f, arrival.Givers.Count > 0 ? delay + OpenedDelayAfterGift : delay);
+            if (arrival.Opened.Count > 0 || arrival.Letters.Count > 0) Play(SoundKind.Opened, 1f, arrival.Givers.Count > 0 ? delay + OpenedDelayAfterGift : delay);
         }
 
         private void Place(Furniture furniture)

@@ -51,6 +51,8 @@ namespace Heyaria.View
         /// <summary>音か振動を、入れるか切るかした。</summary>
         public event Action<Feel> FeelSwitched;
 
+        public bool IsShown => !root.ClassListContains(UiParts.HiddenClass);
+
         public void Show() => root.RemoveFromClassList(UiParts.HiddenClass);
 
         public void Hide() => root.AddToClassList(UiParts.HiddenClass);

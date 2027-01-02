@@ -18,16 +18,16 @@ namespace Heyaria.Editor
     /// </summary>
     public static class RoomLookBuilder
     {
-        private const string ScenePath = "Assets/Scenes/Room.unity";
+        internal const string ScenePath = "Assets/Scenes/Room.unity";
         private const string RoomPath = "Assets/Heyaria/Data/Rooms/1ldk-a.json";
-        private const string FurniturePath = "Assets/Heyaria/Data/furniture.json";
+        internal const string FurniturePath = "Assets/Heyaria/Data/furniture.json";
         private const string RoomFolder = LookAssets.Root + "/Rooms/1ldk-a";
         private const string RootName = "Baked Room";
         private const string LightName = "Furniture Light";
 
         // 家具だけを照らす光が、焼き込んだ床と壁を二重に照らさないように分ける
-        private const uint RoomLayer = 1u << 0;
-        private const uint FurnitureLayer = 1u << 1;
+        internal const uint RoomLayer = 1u << 0;
+        internal const uint FurnitureLayer = 1u << 1;
 
         [MenuItem("Heyaria/部屋の見た目を作り直す")]
         public static void Rebuild()
@@ -78,7 +78,7 @@ namespace Heyaria.Editor
         }
 
         /// <summary>書き間違いを、時間のかかる焼き込みの前に見つける。</summary>
-        private static RoomStyle LoadStyle(LookStyle style, FurnitureCatalog catalog)
+        internal static RoomStyle LoadStyle(LookStyle style, FurnitureCatalog catalog)
         {
             var loaded = RoomDataLoader.LoadStyle(LoadText(style.DataPath).text, catalog);
             return loaded.Id == style.Id ? loaded : throw new InvalidDataException($"{style.DataPath} の id を {style.Id} にしてください（今は {loaded.Id}）");
@@ -108,18 +108,20 @@ namespace Heyaria.Editor
 
         private static string FolderOf(LookStyle style) => $"{RoomFolder}/{style.Name}";
 
-        private static TextAsset LoadText(string path)
+        internal static TextAsset LoadText(string path)
         {
             var text = AssetDatabase.LoadAssetAtPath<TextAsset>(path);
             return text != null ? text : throw new FileNotFoundException("データのファイルがありません", path);
         }
 
-        private static Light FindFurnitureLight() => GameObject.Find(LightName).GetComponent<Light>();
+        internal static Light FindFurnitureLight() => GameObject.Find(LightName).GetComponent<Light>();
+
+        internal static string FurnitureModelsPathOf(LookStyle style) => $"{style.Folder}/Furniture/FurnitureModels.asset";
 
         private static FurnitureModelCatalog SaveFurniture(LookStyle style)
         {
             var prefabs = style.Furniture.Select(recipe => (recipe.FurnitureId, Model: SavePrefab(style, recipe))).ToList();
-            var catalog = LookAssets.Save(ScriptableObject.CreateInstance<FurnitureModelCatalog>(), $"{style.Folder}/Furniture/FurnitureModels.asset");
+            var catalog = LookAssets.Save(ScriptableObject.CreateInstance<FurnitureModelCatalog>(), FurnitureModelsPathOf(style));
             var serialized = new SerializedObject(catalog);
             serialized.FillArray("entries", prefabs, (entry, prefab) =>
             {

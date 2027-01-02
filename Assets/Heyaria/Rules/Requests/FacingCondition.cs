@@ -8,19 +8,22 @@ namespace Heyaria.Rules
     {
         private readonly Place who;
         private readonly Place to;
+        private readonly int count;
 
         /// <param name="who">向く家具。</param>
         /// <param name="to">すぐ前に要る場所。</param>
-        public FacingCondition(Place who, Place to)
+        /// <param name="count">同じ 1 つの場所に向いている家具の、要る数。</param>
+        public FacingCondition(Place who, Place to, int count = 1)
         {
             this.who = who;
             this.to = to;
+            this.count = count;
         }
 
         public override bool IsMet(RoomLayout layout)
         {
-            var wanted = new HashSet<GridPoint>(to.SpotsIn(layout).SelectMany(spot => spot.Cells));
-            return who.SpotsIn(layout).Any(spot => CellsBefore(spot).Any(wanted.Contains));
+            var fronts = who.SpotsIn(layout).Select(spot => CellsBefore(spot).ToList()).ToList();
+            return to.SpotsIn(layout).Any(target => fronts.Count(cells => cells.Any(target.Cells.Contains)) >= count);
         }
 
         public override HintMarks MarksIn(RoomLayout layout)

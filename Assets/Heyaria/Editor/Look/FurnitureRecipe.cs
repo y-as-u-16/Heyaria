@@ -47,6 +47,13 @@ namespace Heyaria.Editor
         /// <param name="profile">断面。軸からの距離と高さを、下から上へ渡す。</param>
         public void Lathe(int slot, Vector3 foot, params (float Radius, float Height)[] profile) => AddLathe(slot, foot, profile, LatheShape.DefaultSides);
 
+        /// <summary>手前を向いた丸い部品。</summary>
+        /// <param name="slot">マテリアルの番号。</param>
+        /// <param name="center">奥の面の中心。</param>
+        /// <param name="sides">一周の分け方。</param>
+        /// <param name="profile">断面。軸からの距離と手前への出方を、奥から手前へ渡す。</param>
+        public void Dial(int slot, Vector3 center, int sides, params (float Radius, float Height)[] profile) => AddLathe(slot, center, profile, sides, -90f);
+
         /// <summary>断面の点どうしのつなぎ目に段が見えない、なめらかな削り出し。</summary>
         /// <inheritdoc cref="Lathe(int, Vector3, (float, float)[])"/>
         public void SmoothLathe(int slot, Vector3 foot, params (float Radius, float Height)[] profile) => SmoothLathe(slot, foot, LatheShape.DefaultSides, profile);
@@ -116,9 +123,9 @@ namespace Heyaria.Editor
             new ReadyMadeShape(parts.Select(part => LookAssets.LoadModel(name, part)).ToList(), size).AddTo(draft);
         }
 
-        private void AddLathe(int slot, Vector3 foot, IEnumerable<(float Radius, float Height)> profile, int sides)
+        private void AddLathe(int slot, Vector3 foot, IEnumerable<(float Radius, float Height)> profile, int sides, float tilt = 0f)
         {
-            LatheShape.AddTo(draft, slot, Materials[slot].Pattern.Size, foot, profile.Select(point => new Vector2(point.Radius, point.Height)).ToList(), sides);
+            LatheShape.AddTo(draft, slot, Materials[slot].Pattern.Size, foot, profile.Select(point => new Vector2(point.Radius, point.Height)).ToList(), sides, tilt);
         }
     }
 }

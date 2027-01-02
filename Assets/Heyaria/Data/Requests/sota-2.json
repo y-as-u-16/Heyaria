@@ -1,0 +1,80 @@
+{
+  "id": "sota-2",
+  "name": "ソウタさん",
+  "title": "朝日で目を覚ます部屋",
+  "letter": "ソウタです。あの部屋で、昼でもぐっすり眠れました。じつは春から、昼の店をまかされたんです。今度は朝に起きる番なので、窓の光で目を覚ましたくて。新しいパンも考えたいのですが、作り方の本は、本棚ごとお渡ししたんでした。",
+  "opensAfter": ["sota", "aoi"],
+  "continues": {
+    "request": "sota",
+    "memories": [
+      { "furniture": "table", "is": "kept", "say": "テーブルは前と同じ所ですね。ここで食べると、帰ってきた気がします。" },
+      { "furniture": "fridge", "is": "kept", "say": "冷蔵庫は前のまま。暗くても、手がおぼえています。" },
+      { "furniture": "sofa", "is": "kept", "say": "ソファは動かさずにおいてくれたんですね。休みの日は、あそこで昼寝です。" },
+      { "furniture": "bed", "is": "kept", "say": "ベッドは前と同じ所なのに、もう朝の部屋に見えます。ふしぎだな。" },
+      { "furniture": "bed", "is": "moved", "say": "ベッドが引っこしている。昼に眠る部屋とは、もうお別れですね。" },
+      { "furniture": "table", "is": "moved", "say": "テーブルの場所が変わって、食べる時間まで新しくなった気がします。" },
+      { "furniture": "sofa", "is": "moved", "say": "ソファも動いたんですね。部屋が、昼の顔になりました。" },
+      { "furniture": "fridge", "is": "moved", "say": "冷蔵庫まで動かしてくれたんですか。新しい店みたいだ。" }
+    ]
+  },
+  "wishes": [
+    {
+      "id": "morning-sun",
+      "text": "ベッドが、窓から 1 マス以内にある",
+      "required": true,
+      "hint": "色の付いた床が、朝の光でまぶしい所です。ベッドが少しでもかかるとかないます。昼に眠るときは困った所が、今度は特等席です。窓の前の 1 マスは、人が通れるように空けておきましょう。",
+      "conditions": [{ "kind": "near", "what": "bed", "to": "window", "within": 1 }],
+      "thanks": [
+        { "when": [{ "kind": "near", "what": "bed", "to": "window:win1", "within": 1 }], "say": "寝室の窓の光が、ベッドまで届く。めざまし時計は、もう要りませんね。" },
+        { "when": [{ "kind": "near", "what": "bed", "to": "table", "within": 1 }], "say": "リビングの窓で目が覚めて、起き上がったらもうテーブル。朝ごはんまで 10 秒です。" },
+        { "say": "リビングの窓のそばにベッド。朝日と一緒に起きて、そのまま朝ごはんです。" }
+      ]
+    },
+    {
+      "id": "hidden-bed",
+      "text": "玄関から、ベッドが見えない",
+      "required": true,
+      "hint": "色の付いた床が、玄関に立つと見える所です。ベッドを、色の無い所に置きましょう。寝室の窓のそばは玄関から見えやすいので、リビングの窓か、本棚のかげも考えてみてください。",
+      "conditions": [{ "kind": "hidden", "from": "entrance", "to": "bed" }],
+      "thanks": [
+        { "when": [{ "kind": "near", "what": "shelf", "to": "bed", "within": 1 }], "say": "本棚がベッドのそばに立っていて、落ち着きます。玄関からも見えません。" },
+        { "say": "朝が明るくなっても、玄関からベッドが見えないのは変わらない。ほっとします。" }
+      ]
+    },
+    {
+      "id": "quick-meal",
+      "text": "冷蔵庫とテーブルが、1 マス以内にある",
+      "hint": "色の付いた床が、テーブルから 1 マス以内の所です。冷蔵庫が少しでもかかるとかないます。間に壁があるときは、近くても数えません。",
+      "conditions": [{ "kind": "near", "what": "fridge", "to": "table", "within": 1 }],
+      "thanks": [
+        { "when": [{ "kind": "near", "what": "fridge", "to": "table", "within": 0 }], "say": "冷蔵庫は、テーブルのすぐとなり。バターを取りに立たなくていいんです。" },
+        { "say": "冷蔵庫からテーブルまで一歩。店に出る前の朝ごはんも、これなら間に合います。" }
+      ]
+    },
+    {
+      "id": "recipes",
+      "text": "本棚が、テーブルのすぐとなりにある",
+      "required": true,
+      "hint": "本棚は、小物の一覧から足せます。色の付いた床が、テーブルのすぐとなりです。本棚が少しでもかかるとかないます。背が高いので、玄関からベッドをかくすついたてにもなります。",
+      "conditions": [{ "kind": "near", "what": "shelf", "to": "table", "within": 0 }],
+      "thanks": [
+        { "when": [{ "kind": "near", "what": "shelf", "to": "fridge", "within": 1 }, { "kind": "near", "what": "fridge", "to": "table", "within": 1 }], "say": "本棚とテーブルと冷蔵庫が、ひとかたまり。小さな研究室みたいです。" },
+        { "when": [{ "kind": "near", "what": "table", "to": "window", "within": 2 }], "say": "窓の明かりで本が読めますね。朝のうちに、新しいパンをひとつ考えます。" },
+        { "say": "テーブルのすぐとなりに本棚。もう覚えたと思っていたのに、読み返すと発見がありますね。" }
+      ]
+    }
+  ],
+  "stays": [
+    { "do": "look", "at": "fridge", "wish": "quick-meal" },
+    { "do": "look", "at": "shelf", "wish": "recipes" },
+    { "do": "sleep", "at": "bed" }
+  ],
+  "greeting": "おじゃまします。……ああ、朝の部屋だ。",
+  "greetingForAll": "おじゃまします。……今度も、頼んだことが全部かなってる。",
+  "remarks": [
+    { "when": [{ "kind": "near", "what": "sofa", "to": "window", "within": 1 }], "say": "ソファも窓のそばですね。休みの日は、日なたぼっこをしながら本が読めます。" },
+    { "when": [{ "kind": "near", "what": "shelf", "to": "sofa", "within": 1 }], "say": "ソファから手をのばせば、本棚です。読みながら寝てしまいそうだ。" },
+    { "when": [{ "kind": "near", "what": "fridge", "to": "entrance", "within": 4 }], "say": "玄関を入ると、すぐ冷蔵庫。買ってきたバターを、とけないうちにしまえます。" }
+  ],
+  "closing": "ありがとうございます。新しいパンができたら、いちばんに持っていきますね。おはようございます。"
+}

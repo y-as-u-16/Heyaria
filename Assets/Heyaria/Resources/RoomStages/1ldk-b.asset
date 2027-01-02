@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 85079d6f71a73481ccd79d55d965d610, type: 3}
+  m_Name: 1ldk-b
+  m_EditorClassIdentifier: Heyaria.View::Heyaria.View.RoomStage
+  aboveRoom: {fileID: 7405495488810704696, guid: 79618b112c8014856b73f7aec79af066, type: 3}
+  eyeLevelRoom: {fileID: 7017516626610367932, guid: 649d0c2a16f344c39a6b3910ed24b964, type: 3}
+  looks:
+  - {fileID: 11400000, guid: 798582fac027846058db5c8b77503db0, type: 2}
+  - {fileID: 11400000, guid: aeb732ef127ee44d0b324958e73eb1c5, type: 2}
+  - {fileID: 11400000, guid: ef2ed64e0f1714c39afb16060c6f9ce9, type: 2}

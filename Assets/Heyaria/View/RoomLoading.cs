@@ -45,20 +45,32 @@ namespace Heyaria.View
             return loaded.Count > 0;
         }
 
-        /// <summary>依頼を読む。読めないものは飛ばし、残りで遊べるようにする。</summary>
-        /// <param name="jsons">依頼ごとの JSON。</param>
-        /// <param name="room">依頼で飾る部屋。</param>
+        /// <summary>2 つ目からの間取りを読む。読めないものは飛ばし、残りで遊べるようにする。</summary>
+        /// <param name="jsons">間取りごとの JSON。</param>
         /// <param name="catalog">家具の一覧。</param>
         /// <param name="error">飛ばした理由。すべて使えれば空。</param>
-        public static IReadOnlyList<ResidentRequest> LoadRequests(IEnumerable<string> jsons, Room room, FurnitureCatalog catalog, out string error)
+        public static IReadOnlyList<RoomLayout> LoadRooms(IEnumerable<string> jsons, FurnitureCatalog catalog, out string error)
         {
-            var loaded = new List<ResidentRequest>();
+            return LoadAll(jsons, json => RoomDataLoader.LoadRoom(json, catalog), out error);
+        }
+
+        /// <summary>依頼を読む。読めないものは飛ばし、残りで遊べるようにする。</summary>
+        /// <param name="jsons">依頼ごとの JSON。</param>
+        /// <param name="rooms">依頼で飾れる部屋。</param>
+        /// <param name="catalog">家具の一覧。</param>
+        /// <param name="error">飛ばした理由。すべて使えれば空。</param>
+        public static IReadOnlyList<ResidentRequest> LoadRequests(IEnumerable<string> jsons, IReadOnlyList<Room> rooms, FurnitureCatalog catalog, out string error)
+        {
+            return LoadAll(jsons, json => RequestLoader.Load(json, rooms, catalog), out error);
+        }
+
+        private static IReadOnlyList<T> LoadAll<T>(IEnumerable<string> jsons, Func<string, T> load, out string error)
+        {
+            var loaded = new List<T>();
             var errors = new List<string>();
             foreach (var json in jsons)
             {
-                if (TryRead(() => loaded.Add(RequestLoader.Load(json, room, catalog)), out var reason, json)) continue;
-
-                errors.Add(reason);
+                if (!TryRead(() => loaded.Add(load(json)), out var reason, json)) errors.Add(reason);
             }
 
             error = string.Join("\n", errors);

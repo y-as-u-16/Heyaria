@@ -22,6 +22,7 @@ namespace Heyaria.View
 
         private readonly VisualElement root;
         private readonly VisualElement panel;
+        private readonly StepButtons steps;
         private readonly PageScroll tray;
         private readonly VisualElement row;
         private readonly VisualElement detail;
@@ -43,6 +44,9 @@ namespace Heyaria.View
             this.limitOf = limitOf;
             root = Add(parent, new VisualElement { pickingMode = PickingMode.Ignore }, "decor");
             message = Add(root, new Label { pickingMode = PickingMode.Ignore }, "decor-message", HiddenClass);
+            steps = Add(root, new StepButtons(), "decor-steps");
+            steps.UndoRequested += () => UndoRequested?.Invoke();
+            steps.RedoRequested += () => RedoRequested?.Invoke();
             panel = Add(root, new VisualElement(), "decor-panel");
             tray = Add(panel, new PageScroll(), "decor-tray");
             row = Add(tray, new VisualElement(), "decor-cards");
@@ -69,6 +73,10 @@ namespace Heyaria.View
 
         public event Action CloseRequested;
 
+        public event Action UndoRequested;
+
+        public event Action RedoRequested;
+
         public void Show(RoomLayout layout, string selectedId)
         {
             foreach (var card in cards) card.Show(AccessoryRules.CountOf(layout, card.Accessory), limitOf(card.Accessory));
@@ -78,8 +86,18 @@ namespace Heyaria.View
             if (selectedId != null) ShowDetail(layout.Get(selectedId));
         }
 
-        /// <summary>パネルを隠すか出す。知らせは、隠している間も出る。</summary>
-        public void SetShown(bool isShown) => panel.EnableInClassList(HiddenClass, !isShown);
+        public void AllowSteps(bool canUndo, bool canRedo) => steps.Allow(canUndo, canRedo);
+
+        /// <summary>パネルとボタンを隠すか出す。知らせは、隠している間も出る。</summary>
+        public void SetShown(bool isShown)
+        {
+            panel.EnableInClassList(HiddenClass, !isShown);
+            steps.EnableInClassList(HiddenClass, !isShown);
+        }
+
+        /// <summary>上にシートを重ねたか。横向きではシートの上からボタンがはみ出すので、重ねている間は見えなくする。</summary>
+        // visible で見せると、住む人の場面で親が隠しても残ってしまう
+        public void SetCovered(bool isCovered) => steps.style.visibility = isCovered ? Visibility.Hidden : new StyleEnum<Visibility>(StyleKeyword.Null);
 
         public void ShowMessage(string text)
         {
@@ -102,13 +120,13 @@ namespace Heyaria.View
         private void ShowDetail(PlacedFurniture item)
         {
             if (shownFurniture != item.Furniture) ShowFurniture(item.Furniture);
+            title.text = item.Color == null ? item.Furniture.Name : $"{item.Furniture.Name}の色: <nobr>{item.Color.Name}</nobr>";
             foreach (var pair in swatchById) pair.Value.EnableInClassList("chosen", pair.Key == item.Color?.Id);
         }
 
         private void ShowFurniture(Furniture furniture)
         {
             shownFurniture = furniture;
-            title.text = furniture.Colors.Count == 0 ? furniture.Name : $"{furniture.Name}の色";
             putAway.EnableInClassList(HiddenClass, !furniture.IsAccessory);
             swatches.EnableInClassList(HiddenClass, furniture.Colors.Count == 0);
             swatches.Clear();

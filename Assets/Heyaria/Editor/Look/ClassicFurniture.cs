@@ -32,7 +32,7 @@ namespace Heyaria.Editor
         private static readonly LookMaterial BookNavy = new LookMaterial("Book Navy", LookPattern.Plain, 0x35405A, 0.3f);
         private static readonly LookMaterial BookBrown = new LookMaterial("Book Brown", LookPattern.Plain, 0x8A6239, 0.3f);
 
-        public static IReadOnlyList<FurnitureRecipe> All() => new[] { Bed(), Sofa(), Table(), Fridge(), Desk(), Chair(), Shelf(), Rug(), Plant(), Lamp(), Cushion() };
+        public static IReadOnlyList<FurnitureRecipe> All() => new[] { Bed(), Sofa(), Table(), Fridge(), Desk(), Chair(), Shelf(), Rug(), Plant(), Lamp(), Cushion(), WasherShape.Create(FridgePaint, Brass, 0.16f) };
 
         /// <summary>四隅に削り出しの柱を立て、頭側の板は中央を高くする。</summary>
         private static FurnitureRecipe Bed()

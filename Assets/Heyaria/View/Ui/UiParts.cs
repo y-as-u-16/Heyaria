@@ -10,7 +10,7 @@ namespace Heyaria.View
     {
         public const string HiddenClass = "hidden";
         private const string LandscapeClass = "landscape";
-        private static readonly Regex BeforePunctuation = new Regex("[^。、！？」\\s][。、！？」]+");
+        private static readonly Regex NeverSplit = new Regex("「?[^。、！？」\\s][。、！？」]+|「[^。、！？」\\s]");
 
         public static T Add<T>(VisualElement parent, T child, params string[] classes) where T : VisualElement
         {
@@ -29,11 +29,11 @@ namespace Heyaria.View
         /// <summary>何行にもなる文。</summary>
         public static Label AddProse(VisualElement parent, string text, params string[] classes) => Add(parent, new Label(Prose(text)), classes);
 
-        /// <summary>行の頭に「。」や「、」が来ないようにした文。</summary>
+        /// <summary>行の頭に「。」や「、」が、行の終わりに「「」が来ないようにした文。</summary>
         public static string Prose(string text)
         {
             // PanelTextSettings の改行の決まりは効かない（6000.7.1f1 で確認）ので、前の文字とつなぐ。文の中の < は、飾りの指定として読ませない
-            return BeforePunctuation.Replace(text.Replace('<', '＜'), "<nobr>$0</nobr>");
+            return NeverSplit.Replace(text.Replace('<', '＜'), "<nobr>$0</nobr>");
         }
 
         /// <param name="root">画面いっぱいの部品。</param>

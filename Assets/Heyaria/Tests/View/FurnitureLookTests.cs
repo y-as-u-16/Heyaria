@@ -33,7 +33,7 @@ namespace Heyaria.View.Tests
             this.hasBedBackPanel = hasBedBackPanel;
         }
 
-        private static IEnumerable<Furniture> Kinds => SampleRoom.Catalog.Furniture.Where(kind => kind.Id != "washer");
+        private static IEnumerable<Furniture> Kinds => SampleRoom.Catalog.Furniture;
 
         [SetUp]
         public void SetUp() => models = LoadModels();
@@ -56,6 +56,7 @@ namespace Heyaria.View.Tests
         [TestCase("desk")]
         [TestCase("chair")]
         [TestCase("shelf")]
+        [TestCase("washer")]
         public void 家具の種類のIDから見た目を引ける(string id)
         {
             var model = models.Find(id);
@@ -129,6 +130,15 @@ namespace Heyaria.View.Tests
         [TestCase("table")]
         [TestCase("fridge")]
         public void 取っ手は手前にある(string id) => Assert.That(IsHandleInFront(MeshOf(id)), Is.True);
+
+        [Test]
+        public void 洗濯機の扉は手前にある()
+        {
+            var mesh = MeshOf("washer");
+            var vertices = mesh.vertices;
+
+            Assert.That(mesh.GetIndices(2).Max(index => vertices[index].z), Is.LessThan(-0.7f));
+        }
 
         [Test]
         public void 一覧の家具はすべて家具のデータにある()

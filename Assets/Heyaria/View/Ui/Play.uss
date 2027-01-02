@@ -174,6 +174,14 @@
     background-color: rgb(207, 224, 198);
 }
 
+.follow-up .home-badge {
+    background-color: rgb(214, 226, 238);
+}
+
+.follow-up.done .home-badge {
+    background-color: rgb(207, 224, 198);
+}
+
 .home-text {
     margin-top: 4px;
     white-space: normal;
@@ -213,6 +221,34 @@
     height: 240px;
 }
 
+/* 前の部屋と今の部屋を並べて見比べる */
+.story-pair {
+    flex-direction: row;
+    justify-content: center;
+}
+
+.story-side {
+    margin: 0 5px;
+}
+
+.story-pair .story-photo {
+    width: 156px;
+    height: 195px;
+    border-radius: 12px;
+}
+
+.landscape .story-pair .story-photo {
+    width: 192px;
+    height: 240px;
+}
+
+.story-caption {
+    margin-top: 4px;
+    font-size: 12px;
+    -unity-text-align: middle-center;
+    color: rgb(110, 101, 92);
+}
+
 .album-card {
     flex-direction: row;
     align-items: center;
@@ -250,6 +286,12 @@
     width: 212px;
     max-width: 212px;
     margin: 6px 0 0 6px;
+}
+
+.wishes,
+.wishes-list,
+.wishes-rows {
+    flex-shrink: 1;
 }
 
 .wishes {
@@ -295,6 +337,30 @@
     padding: 0;
     flex-grow: 1;
     flex-shrink: 1;
+    white-space: normal;
+}
+
+.wish-owned {
+    flex-shrink: 0;
+    margin-right: 6px;
+    align-items: center;
+}
+
+.wish-owned .wish-required {
+    margin: 2px 0 0;
+}
+
+.wish-from {
+    margin: 0;
+    padding: 1px 5px;
+    border-radius: 6px;
+    font-size: 10px;
+    -unity-font-style: bold;
+    background-color: rgb(214, 226, 232);
+}
+
+.wishes-title.shared {
+    font-size: 11px;
     white-space: normal;
 }
 
@@ -382,4 +448,32 @@
 
 .switch-state {
     -unity-font-style: bold;
+}
+
+/* 住む人の場面。visibility は子で見せ直せるので、部品ごとの出し入れを変えずに隠せる */
+.watching > * {
+    visibility: hidden;
+}
+
+.watching > .scene-cover {
+    visibility: visible;
+}
+
+.scene-cover {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.scene-skip {
+    margin-bottom: 28px;
+    padding: 8px 18px;
+    border-radius: 18px;
+    font-size: 13px;
+    color: rgb(59, 55, 51);
+    background-color: rgba(252, 250, 247, 0.85);
 }

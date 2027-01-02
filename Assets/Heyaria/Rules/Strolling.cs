@@ -50,6 +50,24 @@ namespace Heyaria.Rules
             if (previous.Count == 0) return Array.Empty<GridPoint>();
             if (!TryFindNearest(previous.Keys.Where(near => IsSameSide(near, x, y)), x, y, out var cell)) cell = from;
 
+            return Trace(previous, from, cell);
+        }
+
+        /// <summary>行き先のうち、いちばん少なく歩いて行けるマスまでの道順。</summary>
+        /// <param name="from">今いるマス。</param>
+        /// <param name="goals">行き先。立てないマスが混ざっていてもよい。</param>
+        /// <param name="avoided">通りも立ちもしないマス。</param>
+        /// <returns>先頭は今いるマス。どこにも行けなければ空。</returns>
+        internal IReadOnlyList<GridPoint> FindRouteToAny(GridPoint from, IEnumerable<GridPoint> goals, ICollection<GridPoint> avoided)
+        {
+            var wanted = new HashSet<GridPoint>(goals);
+            var previous = Explore(from, avoided);
+            var found = previous.Keys.Where(wanted.Contains).Take(1).ToList();
+            return found.Count == 0 ? Array.Empty<GridPoint>() : Trace(previous, from, found[0]);
+        }
+
+        private static IReadOnlyList<GridPoint> Trace(IReadOnlyDictionary<GridPoint, GridPoint> previous, GridPoint from, GridPoint cell)
+        {
             var route = new List<GridPoint> { cell };
             while (!cell.Equals(from))
             {
@@ -71,7 +89,7 @@ namespace Heyaria.Rules
         }
 
         /// <summary>歩いて行けるすべてのマスと、その 1 つ前のマス。近い順に並ぶ。</summary>
-        private Dictionary<GridPoint, GridPoint> Explore(GridPoint from)
+        private Dictionary<GridPoint, GridPoint> Explore(GridPoint from, ICollection<GridPoint> avoided = null)
         {
             var previous = new Dictionary<GridPoint, GridPoint>();
             if (!CanStandAt(from)) return previous;
@@ -84,7 +102,7 @@ namespace Heyaria.Rules
                 var cell = queue.Dequeue();
                 foreach (var next in new[] { cell.Offset(1, 0), cell.Offset(-1, 0), cell.Offset(0, 1), cell.Offset(0, -1) })
                 {
-                    if (previous.ContainsKey(next) || !CanStandAt(next)) continue;
+                    if (previous.ContainsKey(next) || !CanStandAt(next) || (avoided != null && avoided.Contains(next))) continue;
 
                     previous.Add(next, cell);
                     queue.Enqueue(next);

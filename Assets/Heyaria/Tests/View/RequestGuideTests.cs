@@ -45,15 +45,32 @@ namespace Heyaria.View.Tests
         [Test]
         public void かなった希望にだけ印を付け崩すと外す()
         {
-            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false }));
-            Assert.That(Title(), Does.EndWith("0 / 3"));
+            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false, false }));
+            Assert.That(Title(), Does.Contain("<nobr>0 / 4</nobr>"));
 
             guide.Follow(SampleRoom.ReadyForHaru, false, false);
-            Assert.That(Ticks(), Is.EqualTo(new[] { true, true, false }));
-            Assert.That(Title(), Does.EndWith("2 / 3"));
+            Assert.That(Ticks(), Is.EqualTo(new[] { true, true, false, false }));
+            Assert.That(Title(), Does.Contain("<nobr>2 / 4</nobr>"));
 
             guide.Follow(SampleRoom.Layout, false, false);
-            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false }));
+            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false, false }));
+        }
+
+        [Test]
+        public void 戻すとやり直すで印も合う()
+        {
+            var controller = new RoomController(SampleRoom.ReadyForHaru, new Vector2(1000f, 2000f));
+            controller.Reset(SampleRoom.Layout);
+            guide.Follow(controller.Layout, false, false);
+            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false, false }));
+
+            controller.Undo();
+            guide.Follow(controller.Layout, false, false);
+            Assert.That(Ticks(), Is.EqualTo(new[] { true, true, false, false }));
+
+            controller.Redo();
+            guide.Follow(controller.Layout, false, false);
+            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false, false }));
         }
 
         [Test]
@@ -80,12 +97,12 @@ namespace Heyaria.View.Tests
         {
             guide.Follow(SampleRoom.ReadyForHaru, true, false);
             Assert.That(grantedCount, Is.Zero, "通り過ぎただけでは知らせない");
-            Assert.That(Flashing(), Is.EqualTo(new[] { false, false, false }));
+            Assert.That(Flashing(), Is.EqualTo(new[] { false, false, false, false }));
 
             guide.Follow(SampleRoom.ReadyForHaru, false, false);
             guide.Follow(SampleRoom.ReadyForHaru, false, false);
             Assert.That(grantedCount, Is.EqualTo(1), "2 つ同時にかなっても、知らせは 1 回");
-            Assert.That(Flashing(), Is.EqualTo(new[] { true, true, false }));
+            Assert.That(Flashing(), Is.EqualTo(new[] { true, true, false, false }));
 
             guide.Follow(SampleRoom.Layout, false, false);
             Assert.That(grantedCount, Is.EqualTo(1), "崩したときは知らせない");
@@ -98,10 +115,21 @@ namespace Heyaria.View.Tests
         {
             guide.Follow(SampleRoom.ReadyForHaru, false, true);
             Assert.That(grantedCount, Is.Zero);
-            Assert.That(Flashing(), Is.EqualTo(new[] { false, false, false }));
+            Assert.That(Flashing(), Is.EqualTo(new[] { false, false, false, false }));
 
             guide.Follow(SampleRoom.ReadyForHaru, false, false);
             Assert.That(grantedCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void 色を替えるとその場で印が付いたり消えたりする()
+        {
+            var blue = new[] { "bed-1", "sofa-1", "fridge-1" }.Aggregate(SampleRoom.Layout, (layout, id) => layout.Paint(id, "blue"));
+            guide.Follow(blue, false, false);
+            Assert.That(Ticks()[3], Is.True);
+
+            guide.Follow(blue.Paint("sofa-1", "beige"), false, false);
+            Assert.That(Ticks()[3], Is.False);
         }
 
         [Test]
@@ -198,6 +226,25 @@ namespace Heyaria.View.Tests
         }
 
         [UnityTest]
+        public IEnumerator 二人の依頼では希望の持ち主とうれしい人が分かる()
+        {
+            const string pair = @"{ ""id"": ""pair"", ""name"": ""アとイ"", ""title"": ""部屋"", ""letter"": ""手紙"", ""room"": ""1ldk-b"",
+                ""residents"": [{ ""name"": ""ア"", ""happyGreeting"": ""ア"" }, { ""name"": ""イ"", ""happyGreeting"": ""イ"" }],
+                ""wishes"": [
+                    { ""id"": ""bed"", ""from"": ""ア"", ""text"": ""ベッドが窓のそば"", ""hint"": ""寄せる"", ""required"": true, ""conditions"": [{ ""kind"": ""near"", ""what"": ""bed"", ""to"": ""window"", ""within"": 1 }], ""thanks"": [{ ""say"": ""a"" }] },
+                    { ""id"": ""fridge"", ""from"": ""イ"", ""text"": ""冷蔵庫が窓のそば"", ""hint"": ""寄せる"", ""conditions"": [{ ""kind"": ""near"", ""what"": ""fridge"", ""to"": ""window"", ""within"": 1 }], ""thanks"": [{ ""say"": ""b"" }] }
+                ], ""greeting"": ""c"", ""greetingForAll"": ""d"", ""remarks"": [], ""closing"": ""e"" }";
+
+            guide.Show(RequestLoader.Load(pair, new[] { SampleRoom.LayoutB.Room }, SampleRoom.Catalog), SampleRoom.LayoutB);
+            yield return UiStage.WaitForLayout();
+
+            Assert.That(stage.Root.Query<Label>(className: "wish-from").ToList().Select(label => label.text), Is.EqualTo(new[] { "ア", "イ" }));
+            Assert.That(Title(), Does.Contain("ア うれしい").And.Contain("イ もう少し").And.Contain("<nobr>1 / 2</nobr>"));
+            UiStage.Click(Rows()[1]);
+            Assert.That(stage.ShownTexts(), Has.Some.Contains("イ: 冷蔵庫が窓のそば"));
+        }
+
+        [UnityTest]
         public IEnumerator どの大きさの画面でも希望とヒントが収まる([ValueSource(typeof(UiStage), nameof(UiStage.Phones))] (Vector2Int Size, Vector4 Insets) phone)
         {
             stage.Resize(phone.Size);
@@ -205,13 +252,16 @@ namespace Heyaria.View.Tests
             bar.Arrange(phone.Insets, isLandscape);
             foreach (var request in SampleRoom.Requests)
             {
-                guide.Show(request, SampleRoom.Layout);
+                guide.Show(request, request.Room.Id == "1ldk-b" ? SampleRoom.LayoutB : SampleRoom.Layout);
                 yield return UiStage.WaitForLayout();
-                AssertFits(phone, request.Name, isLandscape ? float.MaxValue : 210f);
+                AssertFits(phone, request.Name, isLandscape ? float.MaxValue : 210f + Mathf.Max(0, request.Wishes.Count - 4) * 40f);
+                Assert.That(Rows().Count(row => row.worldBound.yMax <= stage.Root.Q(className: "wishes").worldBound.yMax), Is.GreaterThanOrEqualTo(isLandscape ? 3 : request.Wishes.Count), "縦向きでは全部、横向きでも 3 つは、送らずに見える");
                 Assert.That(Rows().Select(row => row.worldBound.height), Is.All.GreaterThanOrEqualTo(39.5f), "指で押せる高さ");
 
                 for (var i = 0; i < request.Wishes.Count; i++)
                 {
+                    Rows()[i].GetFirstAncestorOfType<ScrollView>().ScrollTo(Rows()[i]);
+                    yield return UiStage.WaitForLayout();
                     UiStage.Click(Rows()[i]);
                     yield return UiStage.WaitForLayout();
                     AssertFits(phone, request.Wishes[i].Text, float.MaxValue);
@@ -235,7 +285,7 @@ namespace Heyaria.View.Tests
             foreach (var label in stage.Root.Q(className: "wishes").Query<Label>().ToList().Where(UiStage.IsShown))
             {
                 Assert.That(label.worldBound.xMax, Is.LessThanOrEqualTo(card.xMax), $"{what}: {label.text}");
-                Assert.That(label.worldBound.yMax, Is.LessThanOrEqualTo(card.yMax), $"{what}: {label.text}");
+                if (label.GetFirstAncestorOfType<ScrollView>() == null) Assert.That(label.worldBound.yMax, Is.LessThanOrEqualTo(card.yMax), $"{what}: {label.text}");
             }
         }
 

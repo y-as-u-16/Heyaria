@@ -10,6 +10,7 @@ namespace Heyaria.View
     {
         private readonly CoverPage page;
         private Texture2D photo;
+        private Texture2D earlierPhoto;
 
         public StoryPage(VisualElement parent) => page = new CoverPage(parent, "story", Hide);
 
@@ -18,17 +19,20 @@ namespace Heyaria.View
 
         /// <param name="entry">引き渡した記録。</param>
         /// <param name="newPhoto">写真。隠すときにこのページが捨てる。無ければ null。</param>
+        /// <param name="newEarlierPhoto">見比べる、前の部屋の写真。隠すときにこのページが捨てる。無ければ null。</param>
         /// <param name="isJustNow">引き渡した直後か。</param>
         /// <param name="notice">先に知らせること。無ければ空。</param>
         /// <param name="arrival">届いたお礼と、開いた依頼。</param>
-        public void Show(AlbumEntry entry, Texture2D newPhoto, bool isJustNow, string notice, GiftArrival arrival)
+        public void Show(AlbumEntry entry, Texture2D newPhoto, Texture2D newEarlierPhoto, bool isJustNow, string notice, GiftArrival arrival)
         {
             Clear();
             photo = newPhoto;
+            earlierPhoto = newEarlierPhoto;
             if (notice.Length > 0) UiParts.AddProse(page.Body, notice, "page-notice");
             GiftNews.AddTo(page.Body, arrival);
             if (photo == null) UiParts.Add(page.Body, new Label("写真はありません"), "page-text");
-            else UiParts.Add(page.Body, new VisualElement(), "story-photo").style.backgroundImage = photo;
+            else if (earlierPhoto == null) UiParts.Add(page.Body, new VisualElement(), "story-photo").style.backgroundImage = photo;
+            else AddComparison();
             var speech = UiParts.Add(page.Body, new VisualElement(), "page-speech");
             foreach (var line in entry.Speech) UiParts.AddProse(speech, line, "speech-line");
             UiParts.Add(page.Body, new Label($"かなえた希望（{entry.GrantedWishes.Count}）"), "page-lead");
@@ -47,6 +51,20 @@ namespace Heyaria.View
         /// <param name="insets">切り欠きやホームバーを避ける余白。x は左、y は下、z は右、w は上。</param>
         /// <param name="isLandscape">横向きか。</param>
         public void Arrange(Vector4 insets, bool isLandscape) => page.Arrange(insets, isLandscape);
+
+        private void AddComparison()
+        {
+            var pair = UiParts.Add(page.Body, new VisualElement(), "story-pair");
+            AddCaptioned(pair, earlierPhoto, "前の部屋");
+            AddCaptioned(pair, photo, "今の部屋");
+        }
+
+        private static void AddCaptioned(VisualElement parent, Texture2D picture, string caption)
+        {
+            var side = UiParts.Add(parent, new VisualElement(), "story-side");
+            UiParts.Add(side, new VisualElement(), "story-photo").style.backgroundImage = picture;
+            UiParts.Add(side, new Label(caption), "story-caption");
+        }
 
         private void AddGranted(string wish)
         {
@@ -71,7 +89,9 @@ namespace Heyaria.View
         {
             page.Body.Clear();
             if (photo != null) SceneObjects.Destroy(photo);
+            if (earlierPhoto != null) SceneObjects.Destroy(earlierPhoto);
             photo = null;
+            earlierPhoto = null;
         }
     }
 }

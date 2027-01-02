@@ -56,6 +56,12 @@ namespace Heyaria.View
 
         public Quaternion Rotation { get; }
 
+        /// <summary>別の部屋の全体が、同じ範囲に収まる位置から始め直す。</summary>
+        public OrbitCamera Facing(Bounds newRoom)
+        {
+            return new OrbitCamera(newRoom, screen, area, new Vector3(newRoom.center.x, 0f, newRoom.center.z), 0f, StartPitch, 1f);
+        }
+
         /// <param name="newScreen">画面の大きさ。</param>
         /// <param name="newArea">画面のうち、部屋を見せる範囲。左下が (0, 0)。</param>
         public OrbitCamera Resized(Vector2 newScreen, Rect newArea) => new OrbitCamera(room, newScreen, newArea, pivot, yaw, pitch, zoom);

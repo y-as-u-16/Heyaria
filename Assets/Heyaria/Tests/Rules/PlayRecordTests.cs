@@ -31,6 +31,17 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
+        public void 自由に飾る間取りは依頼を飾っても残り保存して戻る()
+        {
+            var record = PlayRecord.FromJson(PlayRecord.Empty.PlayingFreely("1ldk-b").Playing("sota").Add(Entry).Receive(new[] { "haru" }).AnnounceLetters(new[] { "mio-2" }).ToJson());
+
+            Assert.That(record.RequestId, Is.EqualTo("sota"));
+            Assert.That(record.FreeRoomId, Is.EqualTo("1ldk-b"));
+            Assert.That(PlayRecord.FromJson(record.PlayingFreely(null).ToJson()).FreeRoomId, Is.Null);
+            Assert.That(PlayRecord.FromJson("{\"version\":1,\"album\":[]}").FreeRoomId, Is.Null, "前の版の記録");
+        }
+
+        [Test]
         public void 引き渡した人だけが済みになり元の記録は変わらない()
         {
             var before = PlayRecord.Empty;
@@ -74,9 +85,28 @@ namespace Heyaria.Rules.Tests
             Assert.That(record.ReceivedFrom, Is.Empty);
         }
 
+        [Test]
+        public void 知らせたつづきの手紙が保存して戻り重ねて残さない()
+        {
+            var record = PlayRecord.FromJson(PlayRecord.Empty.AnnounceLetters(new[] { "mio-2" }).Receive(new[] { "haru" }).Playing("sota").Add(Entry).ToJson());
+
+            Assert.That(record.AnnouncedLetters, Is.EqualTo(new[] { "mio-2" }));
+            Assert.That(record.AnnounceLetters(new[] { "mio-2", "haru-2" }).AnnouncedLetters, Is.EqualTo(new[] { "mio-2", "haru-2" }));
+        }
+
+        [Test]
+        public void つづきの手紙が無かった前の版の記録はまだ知らせていないことになる()
+        {
+            var record = PlayRecord.FromJson("{\"version\":1,\"album\":[],\"received\":[\"haru\"]}");
+
+            Assert.That(record.ReceivedFrom, Is.EqualTo(new[] { "haru" }));
+            Assert.That(record.AnnouncedLetters, Is.Empty);
+        }
+
         [TestCase("")]
         [TestCase("{")]
         [TestCase("{\"version\":1,\"album\":[],\"received\":3}")]
+        [TestCase("{\"version\":1,\"album\":[],\"letters\":3}")]
         [TestCase("{\"album\":[]}")]
         [TestCase("{\"version\":2,\"album\":[]}")]
         [TestCase("{\"version\":1}")]

@@ -81,6 +81,21 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 戻したときとやり直したときに音と振動を出す()
+        {
+            Start(Layout(Place("a", Box, 2, 2)));
+            Drag("a", 1);
+            played.Clear();
+
+            controller.Undo();
+            controller.Redo();
+            controller.Redo();
+
+            Assert.That(played.Sounds, Is.EqualTo(new[] { SoundKind.Turn, SoundKind.Turn }));
+            Assert.That(played.Taps, Is.EqualTo(new[] { HapticKind.Place, HapticKind.Place }));
+        }
+
+        [Test]
         public void 途中で打ち切られたり別のボタンで手が離れたりしたら置く音を鳴らさない()
         {
             Start(Layout(Place("a", Box, 2, 2)));
@@ -219,6 +234,14 @@ namespace Heyaria.View.Tests
             Assert.That(played.Sounds, Is.Empty);
 
             feel.ReceiveGifts(new GiftArrival(new ResidentRequest[0], new[] { SampleRoom.Requests[3] }));
+            Assert.That(played.Sounds, Is.EqualTo(new[] { SoundKind.Opened }));
+        }
+
+        [Test]
+        public void つづきの手紙だけが届いたときも音が鳴る()
+        {
+            feel.ReceiveGifts(new GiftArrival(new ResidentRequest[0], new ResidentRequest[0], new[] { SampleRoom.Requests[5] }));
+
             Assert.That(played.Sounds, Is.EqualTo(new[] { SoundKind.Opened }));
         }
 

@@ -76,12 +76,13 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
-        public void 置いていない家具は近くも遠くもなくかなわないのは近さだけ()
+        public void 置いていない家具は近くも遠くもない()
         {
             var empty = Layout(Open);
 
             Assert.That(new NearCondition(Place.Of(Box), Place.AnyWindow, 9).IsMet(empty), Is.False);
-            Assert.That(new FarCondition(Place.Of(Box), Place.AnyWindow, 1).IsMet(empty), Is.True);
+            Assert.That(new FarCondition(Place.Of(Box), Place.AnyWindow, 1).IsMet(empty), Is.False, "何もしないうちに印が付かない");
+            Assert.That(new FarCondition(Place.AnyWindow, Place.Of(Box), 1).IsMet(empty), Is.False, "どちらの家具が無くても同じ");
         }
 
         [TestCase(Rotation.Deg0, true, TestName = "ソファの向き_手前を向くと手前の窓が見える")]
@@ -202,6 +203,26 @@ namespace Heyaria.Rules.Tests
             Assert.That(marks.Cells, Is.EqualTo(new[] { new GridPoint(5, 4) }), "壁の中には付けない");
         }
 
+        [Test]
+        public void 数を書くとその数だけ同じ家具に向かっている()
+        {
+            var two = new FacingCondition(Place.Of(Box), Place.Of(Sofa), count: 2);
+            var sofa = Place("s", Sofa, 4, 5);
+            var facing = Place("a", Box, 4, 4);
+
+            Assert.That(two.IsMet(Layout(Open, sofa, facing)), Is.False, "1 つだけ");
+            Assert.That(two.IsMet(Layout(Open, sofa, facing, Place("b", Box, 5, 4, Rotation.Deg180))), Is.False, "片方は背を向けている");
+            Assert.That(two.IsMet(Layout(Open, sofa, facing, Place("b", Box, 5, 6, Rotation.Deg180))), Is.True, "向かい合わせ");
+        }
+
+        [Test]
+        public void 二つの家具に一つずつ向かっていても同じ家具に二つとは数えない()
+        {
+            var two = new FacingCondition(Place.Of(Box), Place.Of(Sofa), count: 2);
+
+            Assert.That(two.IsMet(Layout(Open, Place("s", Sofa, 1, 2), Place("t", Sofa, 6, 2), Place("a", Box, 1, 1), Place("b", Box, 6, 1))), Is.False);
+        }
+
         [TestCase(9, 9, true, TestName = "空き_部屋いっぱい")]
         [TestCase(10, 9, false, TestName = "空き_壁までの長さより1マス長い")]
         public void 空きは床の広さまで(int width, int depth, bool expected)
@@ -245,6 +266,37 @@ namespace Heyaria.Rules.Tests
 
             Assert.That(condition.IsMet(Layout(Open)), Is.True);
             Assert.That(condition.IsMet(Layout(Open, Place("a", Box, 9, 9))), Is.False, "ほかの所は空いている");
+        }
+
+        [TestCase(5, 5, true, TestName = "家具のとなりの空き_となり")]
+        [TestCase(4, 5, false, TestName = "家具のとなりの空き_間に1マスある")]
+        [TestCase(5, 3, false, TestName = "家具のとなりの空き_ななめに触れるだけ")]
+        public void 家具に面した空きはすぐとなりから始まる(int x, int y, bool expected)
+        {
+            // 4×4 マスは、右下の (6, 4) から (9, 9) の中だけで空く
+            var shelf = new Furniture("shelf", "棚", 4, 1);
+            var half = new Furniture("half", "幅 5 の箱", 5, 4);
+            var layout = Layout(Open, Place("s", shelf, 1, 3), Place("t", shelf, 6, 3), Place("h", half, 1, 6), Place("a", Box, x, y));
+
+            Assert.That(new OpenFloorCondition(4, 4, Place.Of(Box)).IsMet(layout), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void 家具に面した空きはその家具を置いていなければかなわない()
+        {
+            var condition = new OpenFloorCondition(2, 2, Place.Of(Box));
+
+            Assert.That(condition.IsMet(Layout(Open)), Is.False);
+            Assert.That(condition.MarksIn(Layout(Open)).Cells, Is.Empty);
+        }
+
+        [Test]
+        public void 家具に面した空きの目印はその家具を含まない()
+        {
+            var marks = new OpenFloorCondition(9, 8, Place.Of(Box)).MarksIn(Layout(Open, Place("a", Box, 1, 9))).Cells;
+
+            Assert.That(marks.Count, Is.EqualTo(72));
+            Assert.That(marks, Has.No.Member(new GridPoint(1, 9)));
         }
 
         [Test]

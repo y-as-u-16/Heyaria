@@ -70,7 +70,7 @@ namespace Heyaria.View
         public string WhatIsLeft(RoomLayout layout)
         {
             var left = request.Wishes.FirstOrDefault(wish => wish.IsRequired && !wish.IsGranted(layout));
-            return left == null ? "赤くなっている所を直すと、引き渡せます" : $"「{left.Text}」がかなうと、引き渡せます";
+            return left == null ? "赤くなっている所を直すと、引き渡せます" : $"「{request.TextOf(left)}」がかなうと、引き渡せます";
         }
 
         /// <summary>床の目印を隠すか出す。</summary>

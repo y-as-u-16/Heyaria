@@ -20,4 +20,6 @@
 Sofa 03・Wooden Table 02 を除く家具・壁・床の形は、`Assets/Heyaria/Editor/Look/` のコードで作った自作のものです。
 窓の外の景色の絵（`outside_garden.jpg`・`outside_city.jpg`）、葉の絵（`broad_leaf_*.jpg`）、寝具と北欧風のラグの縁に使う布の織り目（`bed_linen_*.jpg`）も、コードで描いた自作のものです。
 
+引き渡したあとに入ってくる人の形と動きも、`Assets/Heyaria/View/Residents/` のコードで作った自作のものです。実在の人には似せていません。
+
 効果音と曲（`Assets/Heyaria/Sounds/`）は、すべて `design/sounds/` のコードで合成した自作のものです。録音や外部の音は使っていません。

@@ -53,12 +53,12 @@ namespace Heyaria.View.Tests
             }
         }
 
-        [TestCase(EyeLevelParts.Baseboards)]
-        [TestCase(EyeLevelParts.Trims)]
-        [TestCase(EyeLevelParts.Curtains)]
-        [TestCase(EyeLevelParts.WindowFrames)]
-        public void 壁ぎわの家具の胴に刺さらない(string name)
+        [Test]
+        public void 壁ぎわの家具の胴に刺さらない([Values(EyeLevelParts.Baseboards, EyeLevelParts.Trims, EyeLevelParts.Curtains, EyeLevelParts.WindowFrames)] string name, [Values] bool isSecondRoom)
         {
+            if (isSecondRoom) plan = new RoomPlan(SampleRoom.LayoutB.Room);
+            parts = EyeLevelParts.All(plan, LookStyle.All()[0].EyeLevel);
+
             Assert.That(MeshOf(name).vertices.Where(ReachesFurniture), Is.Empty);
         }
 

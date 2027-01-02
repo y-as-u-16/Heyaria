@@ -30,7 +30,7 @@ namespace Heyaria.Editor
         private static readonly LookMaterial BookTan = new LookMaterial("Book Tan", LookPattern.Plain, 0xA98B68, 0.25f);
         private static readonly LookMaterial BookNavy = new LookMaterial("Book Navy", LookPattern.Plain, 0x37424F, 0.25f);
 
-        public static IReadOnlyList<FurnitureRecipe> All() => new[] { Bed(), Sofa(), Table(), Fridge(), Desk(), Chair(), Shelf(), Rug(), Plant(), Lamp(), Cushion() };
+        public static IReadOnlyList<FurnitureRecipe> All() => new[] { Bed(), Sofa(), Table(), Fridge(), Desk(), Chair(), Shelf(), Rug(), Plant(), Lamp(), Cushion(), WasherShape.Create(FridgePaint, Brass, 0.04f) };
 
         /// <summary>縦に割った布張りの背もたれと、足元に掛けた布。色替えは、掛け布と小さい枕に効く。</summary>
         private static FurnitureRecipe Bed()
