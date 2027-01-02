@@ -36,14 +36,16 @@ namespace Heyaria.Rules
         /// <param name="closing">最後のセリフ。</param>
         /// <param name="gift">初めて引き渡したときのお礼。無ければ null。</param>
         /// <param name="opensAfter">この依頼が開く前に、引き渡しておく依頼の ID。省くと最初から開いている。</param>
+        /// <param name="continues">前に引き渡した部屋から始まるなら、そのつながり。最初の配置から始まるなら null。</param>
         public ResidentRequest(string id, string name, string title, string letter, IEnumerable<Wish> wishes,
-            string greeting, string greetingForAll, SpeechLines remarks, string closing, Gift gift = null, IEnumerable<string> opensAfter = null)
+            string greeting, string greetingForAll, SpeechLines remarks, string closing, Gift gift = null, IEnumerable<string> opensAfter = null, FollowUp continues = null)
         {
             Id = id;
             Name = name;
             Title = title;
             Letter = letter;
             Wishes = wishes.ToList().AsReadOnly();
+            if (continues?.RequestId == id) throw new RoomDataException("自分より前の依頼を書いてください", "continues.request");
             UniqueIds.ToDictionary(Wishes, wish => wish.Id, "wishes");
             if (!Wishes.Any(wish => wish.IsRequired)) throw new RoomDataException("required が true の希望を 1 つ以上書いてください", "wishes");
             this.greeting = greeting;
@@ -52,6 +54,7 @@ namespace Heyaria.Rules
             this.closing = closing;
             Gift = gift;
             OpensAfter = (opensAfter ?? Enumerable.Empty<string>()).ToList().AsReadOnly();
+            Continues = continues;
         }
 
         public string Id { get; }
@@ -70,6 +73,9 @@ namespace Heyaria.Rules
         /// <summary>この依頼が開く前に、引き渡しておく依頼の ID。</summary>
         public IReadOnlyList<string> OpensAfter { get; }
 
+        /// <summary>前に引き渡した部屋とのつながり。最初の配置から始まる依頼なら null。</summary>
+        public FollowUp Continues { get; }
+
         public IReadOnlyList<Wish> GrantedIn(RoomLayout layout) => Wishes.Where(wish => wish.IsGranted(layout)).ToList();
 
         public HandOverState HandOverStateOf(RoomLayout layout)
@@ -81,10 +87,14 @@ namespace Heyaria.Rules
         }
 
         /// <summary>引き渡したときのセリフ。かなえた希望と、実際の置き方で変わる。</summary>
-        public IReadOnlyList<string> SpeechFor(RoomLayout layout)
+        /// <param name="layout">引き渡す配置。</param>
+        /// <param name="before">つづきの依頼なら、始めたときの配置。分からなければ null。</param>
+        public IReadOnlyList<string> SpeechFor(RoomLayout layout, RoomLayout before = null)
         {
             var granted = GrantedIn(layout);
+            var memories = Continues == null || before == null ? Enumerable.Empty<string>() : Continues.WordsFor(layout, before);
             return new[] { granted.Count == Wishes.Count ? greetingForAll : greeting }
+                .Concat(memories)
                 .Concat(granted.Select(wish => wish.Thanks.Matching(layout).First()))
                 .Concat(remarks.Matching(layout).Take(MaxRemarks))
                 .Append(closing)

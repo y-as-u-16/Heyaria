@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using static Heyaria.Rules.Tests.TestRooms;
@@ -26,6 +27,11 @@ namespace Heyaria.Rules.Tests
             ""closing"": ""では"" }";
 
         private const string GiftJson = "\"gift\": { \"furniture\": \"plant\", \"say\": \"どうぞ\" }, ";
+
+        private const string ContinuesJson = "\"continues\": { \"request\": \"haru\", \"memories\": [" +
+            "{ \"furniture\": \"box\", \"is\": \"kept\", \"say\": \"箱はそのまま\" }," +
+            "{ \"furniture\": \"sofa\", \"is\": \"kept\", \"say\": \"ソファはそのまま\" }," +
+            "{ \"furniture\": \"box\", \"is\": \"moved\", \"say\": \"箱が動いた\" }] }, ";
 
         private static readonly Furniture Plant = new Furniture("plant", "植物", 1, 1, limit: 3);
 
@@ -80,6 +86,42 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
+        public void つづきの依頼は前の依頼と残した所と変えた所のセリフを読める()
+        {
+            var request = RequestLoader.Load(WithExtra(ContinuesJson), Room, Catalog);
+            var before = Layout(Room, Place("a", Box, 3, 3), Place("b", Sofa, 1, 1));
+
+            Assert.That(RequestLoader.Load(Json, Room, Catalog).Continues, Is.Null);
+            Assert.That(request.Continues.RequestId, Is.EqualTo("haru"));
+            Assert.That(MemoriesOf(request, before, before), Is.EqualTo(new[] { "箱はそのまま" }), "同じ種類のセリフは 1 つだけ");
+            Assert.That(MemoriesOf(request, before.Move("a", new GridPoint(3, 4)), before), Is.EqualTo(new[] { "ソファはそのまま", "箱が動いた" }));
+            Assert.That(MemoriesOf(request, before.Turn("a", TurnDirection.Clockwise), before), Does.Contain("箱が動いた"), "向きだけ変えた");
+            Assert.That(MemoriesOf(request, before.Move("b", new GridPoint(1, 2)), before), Is.EqualTo(new[] { "箱はそのまま" }), "セリフの無い変え方には触れない");
+        }
+
+        [Test]
+        public void 前の部屋が分からなければ変えた所にはふれない()
+        {
+            var request = RequestLoader.Load(WithExtra(ContinuesJson), Room, Catalog);
+            var layout = Layout(Room, Place("a", Box, 3, 3));
+
+            Assert.That(request.SpeechFor(layout), Is.EqualTo(RequestLoader.Load(Json, Room, Catalog).SpeechFor(layout)));
+        }
+
+        [TestCase("\"request\": \"haru\"", "\"request\": \"test\"", "request")]
+        [TestCase("\"is\": \"moved\"", "\"is\": \"gone\"", "is")]
+        [TestCase("\"furniture\": \"sofa\"", "\"furniture\": \"plant\"", "plant")]
+        [TestCase("\"furniture\": \"sofa\"", "\"furniture\": \"piano\"", "piano")]
+        public void つづきの書き間違いは場所が分かる(string before, string after, string expected)
+        {
+            Assert.That(ContinuesJson, Does.Contain(before));
+
+            var error = Assert.Throws<RoomDataException>(() => RequestLoader.Load(WithExtra(ContinuesJson.Replace(before, after)), Room, Catalog));
+
+            Assert.That(error.Message, Does.Contain("continues").And.Contain(expected));
+        }
+
+        [Test]
         public void 必須がかなって赤い所が無ければ引き渡せる()
         {
             var request = RequestLoader.Load(Json, Room, Catalog);
@@ -111,6 +153,9 @@ namespace Heyaria.Rules.Tests
 
             Assert.That(error.Message, Does.Contain(expected));
         }
+
+        /// <summary>前の部屋があるときだけ言うセリフ。</summary>
+        private static IEnumerable<string> MemoriesOf(ResidentRequest request, RoomLayout layout, RoomLayout before) => request.SpeechFor(layout, before).Except(request.SpeechFor(layout));
 
         private static string WithExtra(string fields) => Json.Replace("\"greeting\": ", fields + "\"greeting\": ");
     }
