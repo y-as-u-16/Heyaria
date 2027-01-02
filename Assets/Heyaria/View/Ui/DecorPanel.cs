@@ -119,7 +119,7 @@ namespace Heyaria.View
         private void ShowDetail(PlacedFurniture item)
         {
             if (shownFurniture != item.Furniture) ShowFurniture(item.Furniture);
-            title.text = item.Color == null ? item.Furniture.Name : $"{item.Furniture.Name}の色: {item.Color.Name}";
+            title.text = item.Color == null ? item.Furniture.Name : $"{item.Furniture.Name}の色: <nobr>{item.Color.Name}</nobr>";
             foreach (var pair in swatchById) pair.Value.EnableInClassList("chosen", pair.Key == item.Color?.Id);
         }
 

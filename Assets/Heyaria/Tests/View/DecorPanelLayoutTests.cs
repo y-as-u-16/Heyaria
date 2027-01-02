@@ -95,7 +95,7 @@ namespace Heyaria.View.Tests
             yield return UiStage.WaitForLayout();
 
             var title = stage.Root.Q<Label>(className: "decor-title");
-            Assert.That(title.text, Is.EqualTo("クッションの色: くすみブルー"));
+            Assert.That(title.text, Is.EqualTo("クッションの色: <nobr>くすみブルー</nobr>"));
             var needed = title.MeasureTextSize(title.text, title.contentRect.width, VisualElement.MeasureMode.AtMost, 0f, VisualElement.MeasureMode.Undefined);
             Assert.That(needed.y, Is.LessThanOrEqualTo(title.contentRect.height + 0.5f));
             Assert.That(title.worldBound.Overlaps(stage.Root.Q(className: "decor-close").worldBound), Is.False);
