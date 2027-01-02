@@ -82,6 +82,7 @@ namespace Heyaria.Rules.Tests
 
             Assert.That(new NearCondition(Place.Of(Box), Place.AnyWindow, 9).IsMet(empty), Is.False);
             Assert.That(new FarCondition(Place.Of(Box), Place.AnyWindow, 1).IsMet(empty), Is.False, "何もしないうちに印が付かない");
+            Assert.That(new FarCondition(Place.AnyWindow, Place.Of(Box), 1).IsMet(empty), Is.False, "どちらの家具が無くても同じ");
         }
 
         [TestCase(Rotation.Deg0, true, TestName = "ソファの向き_手前を向くと手前の窓が見える")]

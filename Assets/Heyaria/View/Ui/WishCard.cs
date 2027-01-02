@@ -60,7 +60,7 @@ namespace Heyaria.View
         {
             if (request == null) return;
 
-            title.text = $"{(request.Residents.Count == 0 ? $"{request.Name}の希望" : MoodsOf(granted))}　{granted.Count} / {rows.Count}";
+            title.text = $"{(request.Residents.Count == 0 ? $"{request.Name}の希望" : MoodsOf(granted))}　<nobr>{granted.Count} / {rows.Count}</nobr>";
             foreach (var row in rows) row.IsGranted = granted.Contains(row.Wish);
             ShowHintTick();
         }
