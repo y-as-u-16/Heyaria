@@ -124,6 +124,25 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void ベッドには脚を上げてから乗る()
+        {
+            var layout = Layout(Place("b", Bed, 2, 2));
+            const float scale = 0.76f;
+            var timeline = new ResidentTimeline(StayPlanner.Plan(Request(new StayWish(StayKind.Sleep, Bed)), layout).Single(), new Strolling(layout), scale);
+
+            var end = timeline.Plan(0f, 3f);
+
+            for (var time = 0f; time < end; time += Frame)
+            {
+                var moment = timeline.At(time);
+                var hip = moment.Position + moment.Rotation * Vector3.up * (moment.Pose.Hip * scale);
+                var isOnBed = layout.Placements[0].Footprint.Contains(BoardSpace.ToCell(hip));
+                var legSlope = moment.Pose.LeftLeg.Swing - Vector3.Angle(moment.Rotation * Vector3.up, Vector3.up);
+                if (isOnBed && (moment.Rotation * Vector3.up).y > 0.99f) Assert.That(legSlope, Is.GreaterThan(75f), $"{time} 秒");
+            }
+        }
+
+        [Test]
         public void 二人が離れても二人とも画面に入るまで引く()
         {
             var layout = SampleRoom.LayoutB;

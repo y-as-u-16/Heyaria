@@ -22,16 +22,14 @@ namespace Heyaria.View
 
         public ResidentPose Pose { get; }
 
-        public static ResidentMoment Lerp(ResidentMoment from, ResidentMoment to, float t)
+        /// <param name="poseSpeed">体の形を変える速さ。1 なら移動と同時に終わり、2 なら半分の所で終わる。</param>
+        public static ResidentMoment Lerp(ResidentMoment from, ResidentMoment to, float t, float poseSpeed)
         {
             var eased = Mathf.SmoothStep(0f, 1f, t);
             var position = Vector3.Lerp(from.Position, to.Position, eased);
-            // ベッドの横を突き抜けないように、上がるときは先に上がり、下りるときはあとから下りる
-            var rise = to.Position.y > from.Position.y ? Mathf.Clamp01(eased * 2.5f) : Mathf.Clamp01(eased * 2.5f - 1.5f);
-            position.y = Mathf.Lerp(from.Position.y, to.Position.y, rise);
-            // 脚は、ベッドのふちに着く前に上げきる
-            var pose = ResidentPose.Lerp(from.Pose, to.Pose, to.Position.y > 0f ? Mathf.Clamp01(eased * 2f) : eased);
-            return new ResidentMoment(position, Quaternion.Slerp(from.Rotation, to.Rotation, eased), pose);
+            // ベッドのふちを突き抜けないように、低くなるのはあとにする
+            position.y = Mathf.Lerp(from.Position.y, to.Position.y, Mathf.Clamp01(eased * 2.5f - 1.5f));
+            return new ResidentMoment(position, Quaternion.Slerp(from.Rotation, to.Rotation, eased), ResidentPose.Lerp(from.Pose, to.Pose, Mathf.Clamp01(eased * poseSpeed)));
         }
     }
 
@@ -41,6 +39,8 @@ namespace Heyaria.View
         private const float TurnSeconds = 0.4f;
         private const float SettleSeconds = 0.9f;
         private const float ReclineSeconds = 1f;
+        // ベッドのふちに着く前に、脚を上げきる速さ
+        private const float LegsUpSpeed = 4f;
         private const float EarlierStaySeconds = 2.6f;
         // 歩き始めと歩き終わりで、足の振りを大きくしたり小さくしたりする長さ
         private const float StrideCells = 0.6f;
@@ -91,11 +91,15 @@ namespace Heyaria.View
                 var arrived = WalkingAt(path, path.Length);
                 var facing = new ResidentMoment(arrived.Position, stay.Kind == StayKind.Sleep ? arrived.Rotation : Facing(stay), arrived.Pose);
                 time = AddChange(time, TurnSeconds, arrived, _ => facing);
-                time = AddChange(time, SettleSeconds, facing, later => stay.Kind == StayKind.Sleep ? OnBed(stay, 0f, 0f) : Resting(stay, later));
                 if (stay.Kind == StayKind.Sleep)
                 {
+                    time = AddChange(time, SettleSeconds, facing, _ => OnBed(stay, 0f, 0f), LegsUpSpeed);
                     parts.Add((time, later => OnBed(stay, 0f, Mathf.SmoothStep(0f, 1f, later / ReclineSeconds))));
                     time += ReclineSeconds;
+                }
+                else
+                {
+                    time = AddChange(time, SettleSeconds, facing, later => Resting(stay, later));
                 }
 
                 parts.Add((time, later => Resting(stay, later)));
@@ -125,9 +129,9 @@ namespace Heyaria.View
             return start + path.Length / speed;
         }
 
-        private float AddChange(float start, float seconds, ResidentMoment from, Func<float, ResidentMoment> to)
+        private float AddChange(float start, float seconds, ResidentMoment from, Func<float, ResidentMoment> to, float poseSpeed = 1f)
         {
-            parts.Add((start, time => ResidentMoment.Lerp(from, to(0f), Mathf.Clamp01(time / seconds))));
+            parts.Add((start, time => ResidentMoment.Lerp(from, to(0f), Mathf.Clamp01(time / seconds), poseSpeed)));
             return start + seconds;
         }
 

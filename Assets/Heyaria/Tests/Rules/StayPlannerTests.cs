@@ -184,6 +184,19 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
+        public void 先の人がいるマスへ足が出るいすには座らない()
+        {
+            // 先の人は (9, 9) の窓辺に立つ
+            var layout = Layout(Open, Place("c", Chair, 8, 9, Rotation.Deg270));
+
+            var people = StayPlanner.Plan(PairOf(new StayWish(StayKind.Look, null, who: "ア"), new StayWish(StayKind.Sit, Chair, who: "イ")), layout);
+            var alone = StayPlanner.Plan(PairOf(new StayWish(StayKind.Yoga, null, who: "ア"), new StayWish(StayKind.Sit, Chair, who: "イ")), layout);
+
+            Assert.That(people[1].Stays.Single().Kind, Is.Not.EqualTo(StayKind.Sit));
+            Assert.That(alone[1].Stays.Single().Kind, Is.EqualTo(StayKind.Sit));
+        }
+
+        [Test]
         public void 先の人が玄関から動けなければあとの人は入らない()
         {
             var shut = Layout(Open, Place("a", Box, 2, 1), Place("b", Box, 1, 2));
