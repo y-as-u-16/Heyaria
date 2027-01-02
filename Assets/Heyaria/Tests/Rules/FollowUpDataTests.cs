@@ -40,11 +40,11 @@ namespace Heyaria.Rules.Tests
         {
             var request = Load(id);
             var before = WithAccessoriesFor(request);
-            var moved = before.Placements.Where(item => !item.Furniture.IsAccessory).Aggregate(before, (layout, item) => layout.Turn(item.Id, TurnDirection.Clockwise));
+            var moved = before.Placements.Where(item => !item.Furniture.IsAccessory).Aggregate(before, (layout, item) => Nudged(layout, item));
 
             foreach (var item in before.Placements.Where(item => !item.Furniture.IsAccessory))
             {
-                Assert.That(MemoryCount(request, before.Turn(item.Id, TurnDirection.Clockwise), before), Is.EqualTo(2), $"{item.Furniture.Name}だけ動かした");
+                Assert.That(MemoryCount(request, Nudged(before, item), before), Is.EqualTo(2), $"{item.Furniture.Name}だけ動かした");
                 Assert.That(MemoryCount(request, LayoutSearch.Replace(moved, item), before), Is.EqualTo(2), $"{item.Furniture.Name}だけ残した");
             }
         }
@@ -75,6 +75,8 @@ namespace Heyaria.Rules.Tests
             Assert.That(said, Is.Not.Empty, "このセリフを言う置き方が無い");
             Assert.That(said.Where(layout => !layout.Get(furniture).Footprint.Cells().Any(cell => windows.Any(window => System.Math.Abs(window.X - cell.X) <= 2 && System.Math.Abs(window.Y - cell.Y) <= 2))), Is.Empty);
         }
+
+        private static RoomLayout Nudged(RoomLayout layout, PlacedFurniture item) => layout.Move(item.Id, new GridPoint(item.Position.X + 1, item.Position.Y));
 
         private static int MemoryCount(ResidentRequest request, RoomLayout layout, RoomLayout before) => request.SpeechFor(layout, before).Count - request.SpeechFor(layout).Count;
     }

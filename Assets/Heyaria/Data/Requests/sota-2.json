@@ -58,7 +58,7 @@
       "hint": "本棚は、小物の一覧から足せます。色の付いた床が、テーブルのすぐとなりです。本棚が少しでもかかるとかないます。背が高いので、玄関からベッドをかくすついたてにもなります。",
       "conditions": [{ "kind": "near", "what": "shelf", "to": "table", "within": 0 }],
       "thanks": [
-        { "when": [{ "kind": "near", "what": "shelf", "to": "fridge", "within": 1 }], "say": "本棚とテーブルと冷蔵庫が、ひとかたまり。小さな研究室みたいです。" },
+        { "when": [{ "kind": "near", "what": "shelf", "to": "fridge", "within": 1 }, { "kind": "near", "what": "fridge", "to": "table", "within": 1 }], "say": "本棚とテーブルと冷蔵庫が、ひとかたまり。小さな研究室みたいです。" },
         { "when": [{ "kind": "near", "what": "table", "to": "window", "within": 2 }], "say": "窓の明かりで本が読めますね。朝のうちに、新しいパンをひとつ考えます。" },
         { "say": "テーブルのすぐとなりに本棚。もう覚えたと思っていたのに、読み返すと発見がありますね。" }
       ]
@@ -66,5 +66,10 @@
   ],
   "greeting": "おじゃまします。……ああ、朝の部屋だ。",
   "greetingForAll": "おじゃまします。……今度も、頼んだことが全部かなってる。",
+  "remarks": [
+    { "when": [{ "kind": "near", "what": "sofa", "to": "window", "within": 1 }], "say": "ソファも窓のそばですね。休みの日は、日なたぼっこをしながら本が読めます。" },
+    { "when": [{ "kind": "near", "what": "shelf", "to": "sofa", "within": 1 }], "say": "ソファから手をのばせば、本棚です。読みながら寝てしまいそうだ。" },
+    { "when": [{ "kind": "near", "what": "fridge", "to": "entrance", "within": 4 }], "say": "玄関を入ると、すぐ冷蔵庫。買ってきたバターを、とけないうちにしまえます。" }
+  ],
   "closing": "ありがとうございます。新しいパンができたら、いちばんに持っていきますね。おはようございます。"
 }

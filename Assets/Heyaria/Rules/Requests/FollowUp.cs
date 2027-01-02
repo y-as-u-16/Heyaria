@@ -33,9 +33,9 @@ namespace Heyaria.Rules
             return SpotsOf(layout, furniture).SetEquals(SpotsOf(before, furniture));
         }
 
-        private static HashSet<(GridPoint, Rotation)> SpotsOf(RoomLayout layout, Furniture furniture)
+        private static HashSet<(GridPoint, int, int)> SpotsOf(RoomLayout layout, Furniture furniture)
         {
-            return new HashSet<(GridPoint, Rotation)>(layout.Placements.Where(item => item.Furniture.Id == furniture.Id).Select(item => (item.Position, item.Rotation)));
+            return new HashSet<(GridPoint, int, int)>(layout.Placements.Where(item => item.Furniture.Id == furniture.Id).Select(item => (item.Position, item.Footprint.Width, item.Footprint.Depth)));
         }
     }
 
@@ -43,7 +43,7 @@ namespace Heyaria.Rules
     public sealed class Memory
     {
         /// <param name="furniture">比べる家具。しまえる小物は、数が変わるので使えない。</param>
-        /// <param name="isKept">前と同じ所にあるときに言うか。false なら、場所か向きが変わったときに言う。</param>
+        /// <param name="isKept">前と同じマスにあるときに言うか。false なら、変わったときに言う。</param>
         /// <param name="words">セリフ。</param>
         public Memory(Furniture furniture, bool isKept, string words)
         {

@@ -95,7 +95,7 @@ namespace Heyaria.Rules.Tests
             Assert.That(request.Continues.RequestId, Is.EqualTo("haru"));
             Assert.That(MemoriesOf(request, before, before), Is.EqualTo(new[] { "箱はそのまま" }), "同じ種類のセリフは 1 つだけ");
             Assert.That(MemoriesOf(request, before.Move("a", new GridPoint(3, 4)), before), Is.EqualTo(new[] { "ソファはそのまま", "箱が動いた" }));
-            Assert.That(MemoriesOf(request, before.Turn("a", TurnDirection.Clockwise), before), Does.Contain("箱が動いた"), "向きだけ変えた");
+            Assert.That(MemoriesOf(request, before.Turn("a", TurnDirection.Clockwise), before), Is.EqualTo(new[] { "箱はそのまま" }), "その場で回しただけ");
             Assert.That(MemoriesOf(request, before.Move("b", new GridPoint(1, 2)), before), Is.EqualTo(new[] { "箱はそのまま" }), "セリフの無い変え方には触れない");
         }
 
