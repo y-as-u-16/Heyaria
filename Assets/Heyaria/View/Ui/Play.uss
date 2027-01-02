@@ -288,6 +288,12 @@
     margin: 6px 0 0 6px;
 }
 
+.wishes,
+.wishes-list,
+.wishes-rows {
+    flex-shrink: 1;
+}
+
 .wishes {
     padding: 8px 8px 4px 10px;
     border-radius: 16px;
@@ -334,9 +340,18 @@
     white-space: normal;
 }
 
-.wish-from {
+.wish-owned {
     flex-shrink: 0;
-    margin: 0 5px 0 0;
+    margin-right: 6px;
+    align-items: center;
+}
+
+.wish-owned .wish-required {
+    margin: 2px 0 0;
+}
+
+.wish-from {
+    margin: 0;
     padding: 1px 5px;
     border-radius: 6px;
     font-size: 10px;
@@ -344,10 +359,9 @@
     background-color: rgb(214, 226, 232);
 }
 
-.wishes-moods {
-    margin-bottom: 2px;
-    padding: 0;
-    font-size: 12px;
+.wishes-title.shared {
+    font-size: 11px;
+    white-space: normal;
 }
 
 .wish-required {

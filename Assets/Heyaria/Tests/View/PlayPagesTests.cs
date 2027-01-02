@@ -179,7 +179,7 @@ namespace Heyaria.View.Tests
             var entry = HandOver(mio);
 
             pages.ShowHandedOver(entry, true, session.ReceiveGifts());
-            Assert.That(stage.ShownTexts(), Does.Contain("ミオさんのお礼: いす").And.Contain(mio.Gift.Words).And.Contain("新しい依頼が開きました: アオイさん"));
+            Assert.That(stage.ShownTexts(), Does.Contain("ミオさんのお礼: いす").And.Contain(mio.Gift.Words).And.Contain("新しい依頼が開きました: アオイさん、カホさんとリクさん"));
 
             pages.ShowHandedOver(HandOver(mio), true, session.ReceiveGifts());
             Assert.That(stage.Root.Query(className: "page-news").ToList(), Is.Empty);

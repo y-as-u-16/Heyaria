@@ -41,9 +41,9 @@ namespace Heyaria.View.Tests
             return isLoaded ? layout : throw new System.InvalidOperationException(error);
         }
 
-        /// <summary>ハルさん、ソウタさん、ミオさん、アオイさん、ゲンさんと、つづきの手紙のミオさん、ソウタさん、ハルさんの順。</summary>
-        public static IReadOnlyList<ResidentRequest> Requests { get; } = new[] { "haru", "sota", "mio", "aoi", "gen", "mio-2", "sota-2", "haru-2" }
-            .Select(id => RequestLoader.Load(TextAt($"Assets/Heyaria/Data/Requests/{id}.json"), Layout.Room, Catalog)).ToList();
+        /// <summary>ハルさん、ソウタさん、ミオさん、アオイさん、ゲンさんと、つづきの手紙のミオさん、ソウタさん、ハルさんと、2 人で暮らす 2 組の順。</summary>
+        public static IReadOnlyList<ResidentRequest> Requests { get; } = new[] { "haru", "sota", "mio", "aoi", "gen", "mio-2", "sota-2", "haru-2", "kaho-riku", "tome-mao" }
+            .Select(id => RequestLoader.Load(TextAt($"Assets/Heyaria/Data/Requests/{id}.json"), new[] { Layout.Room, LayoutB.Room }, Catalog)).ToList();
 
         /// <summary>ハルさんに引き渡せる配置。植物が無いので、できればの希望だけが残っている。</summary>
         public static RoomLayout ReadyForHaru => Replace(Layout,

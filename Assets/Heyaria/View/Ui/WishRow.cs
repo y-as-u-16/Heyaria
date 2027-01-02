@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace Heyaria.View
 {
-    /// <summary>希望 1 つの行。印と文と、必ずかなえるものなら札を並べる。</summary>
+    /// <summary>希望 1 つの行。印と文と、必ずかなえるものなら札を並べる。2 人の依頼では、文を広く使えるように、札を名前の下に重ねる。</summary>
     internal sealed class WishRow : VisualElement
     {
         private readonly WishTick tick;
@@ -18,9 +18,10 @@ namespace Heyaria.View
             name = wish.Id;
             AddToClassList("wish");
             tick = UiParts.Add(this, new WishTick());
-            if (owner != null) UiParts.Add(this, new Label(owner) { pickingMode = PickingMode.Ignore }, "wish-from");
+            var owned = owner == null ? null : UiParts.Add(this, new VisualElement { pickingMode = PickingMode.Ignore }, "wish-owned");
+            if (owned != null) UiParts.Add(owned, new Label(owner) { pickingMode = PickingMode.Ignore }, "wish-from");
             UiParts.Add(this, new Label(wish.Text) { pickingMode = PickingMode.Ignore }, "wish-text");
-            if (wish.IsRequired) UiParts.Add(this, new Label("必ず") { pickingMode = PickingMode.Ignore }, "wish-required");
+            if (wish.IsRequired) UiParts.Add(owned ?? this, new Label("必ず") { pickingMode = PickingMode.Ignore }, "wish-required");
             if (onClick != null) this.AddManipulator(new Clickable(onClick));
         }
 

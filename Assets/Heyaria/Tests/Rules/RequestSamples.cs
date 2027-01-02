@@ -24,11 +24,19 @@ namespace Heyaria.Rules.Tests
 
         public static readonly string[] FollowUps = { "mio-2", "sota-2", "haru-2" };
 
-        public static readonly string[] All = FirstLetters.Concat(FollowUps).ToArray();
+        /// <summary>1LDK B で 2 人が暮らす依頼。</summary>
+        public static readonly string[] Pairs = { "kaho-riku", "tome-mao" };
+
+        /// <summary>最初の配置から始まる依頼。</summary>
+        public static readonly string[] Openings = FirstLetters.Concat(Pairs).ToArray();
+
+        public static readonly string[] All = FirstLetters.Concat(FollowUps).Concat(Pairs).ToArray();
 
         public static readonly FurnitureCatalog Catalog = RoomDataLoader.LoadCatalog(ReadData("furniture.json"));
 
         public static readonly RoomLayout Initial = RoomDataLoader.LoadRoom(ReadData("Rooms/1ldk-a.json"), Catalog);
+
+        private static readonly RoomLayout InitialB = RoomDataLoader.LoadRoom(ReadData("Rooms/1ldk-b.json"), Catalog);
 
         public static readonly GridPoint NearCenter = new GridPoint(8, 9);
 
@@ -36,7 +44,10 @@ namespace Heyaria.Rules.Tests
 
         private static readonly Dictionary<(string Request, string Wishes, int Seed), RoomLayout> Found = new Dictionary<(string Request, string Wishes, int Seed), RoomLayout>();
 
-        public static ResidentRequest Load(string id) => RequestLoader.Load(ReadData($"Requests/{id}.json"), Initial.Room, Catalog);
+        public static ResidentRequest Load(string id) => RequestLoader.Load(ReadData($"Requests/{id}.json"), new[] { Initial.Room, InitialB.Room }, Catalog);
+
+        /// <summary>この依頼の間取りの、最初の配置。</summary>
+        public static RoomLayout InitialOf(ResidentRequest request) => request.Room == InitialB.Room ? InitialB : Initial;
 
         /// <summary>必須をすべてかなえる、いろいろな置き方。探すのに時間がかかるので、テストの間で使い回す。</summary>
         public static IReadOnlyList<RoomLayout> SolutionsOf(ResidentRequest request)
@@ -66,7 +77,7 @@ namespace Heyaria.Rules.Tests
         /// <summary>始まりの配置に、希望に要る小物を足したもの。つづきの依頼は、前の希望をすべてかなえた部屋から始まる。</summary>
         public static RoomLayout WithAccessoriesFor(ResidentRequest request)
         {
-            var start = request.Continues == null ? Initial : FindGrantingAll(Load(request.Continues.RequestId));
+            var start = request.Continues == null ? InitialOf(request) : FindGrantingAll(Load(request.Continues.RequestId));
             return WithAccessories(start, NearCenter, NeededFor(request));
         }
 
@@ -81,6 +92,8 @@ namespace Heyaria.Rules.Tests
                 case "mio-2": return new[] { "desk" };
                 case "sota-2": return new[] { "shelf" };
                 case "haru-2": return new[] { "chair", "chair" };
+                case "kaho-riku": return new[] { "desk", "chair" };
+                case "tome-mao": return new[] { "desk" };
                 default: return new string[0];
             }
         }

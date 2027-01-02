@@ -24,6 +24,8 @@ namespace Heyaria.View
 
         // 縦向きの依頼では、上の希望の一覧と下のパネルの間に部屋を収める
         private const float PortraitTopHeight = 210f;
+        private const int WishesInTopHeight = 4;
+        private const float WishHeight = 40f;
         private const float PortraitBottomHeight = 190f;
 
         [SerializeField] private TextAsset furnitureData;
@@ -509,7 +511,8 @@ namespace Heyaria.View
             if (session.Current == null) return new Rect(Vector2.zero, screenSize);
 
             var bottom = safeArea.yMin + PortraitBottomHeight / unitsPerPixel;
-            var top = safeArea.yMax - PortraitTopHeight / unitsPerPixel;
+            var wishes = PortraitTopHeight + Mathf.Max(0, session.Current.Wishes.Count - WishesInTopHeight) * WishHeight;
+            var top = safeArea.yMax - wishes / unitsPerPixel;
             return top - bottom < screenSize.y * MinAreaRatio ? new Rect(Vector2.zero, screenSize) : Rect.MinMaxRect(0f, bottom, screenSize.x, top);
         }
 

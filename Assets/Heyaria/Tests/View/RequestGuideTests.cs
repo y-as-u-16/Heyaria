@@ -207,11 +207,14 @@ namespace Heyaria.View.Tests
             {
                 guide.Show(request, SampleRoom.Layout);
                 yield return UiStage.WaitForLayout();
-                AssertFits(phone, request.Name, isLandscape ? float.MaxValue : 210f);
+                AssertFits(phone, $"{request.Name} 行の高さ: {string.Join(", ", Rows().Select(row => row.worldBound.height))}、見出し: {stage.Root.Q(className: "wishes-title").worldBound.height}", isLandscape ? float.MaxValue : 210f + Mathf.Max(0, request.Wishes.Count - 4) * 40f);
+                Assert.That(Rows().Count(row => row.worldBound.center.y < stage.Root.Q(className: "wishes").worldBound.yMax), Is.GreaterThanOrEqualTo(isLandscape ? 3 : request.Wishes.Count), "縦向きでは全部、横向きでも 3 つは、送らずに見える");
                 Assert.That(Rows().Select(row => row.worldBound.height), Is.All.GreaterThanOrEqualTo(39.5f), "指で押せる高さ");
 
                 for (var i = 0; i < request.Wishes.Count; i++)
                 {
+                    Rows()[i].GetFirstAncestorOfType<ScrollView>().ScrollTo(Rows()[i]);
+                    yield return UiStage.WaitForLayout();
                     UiStage.Click(Rows()[i]);
                     yield return UiStage.WaitForLayout();
                     AssertFits(phone, request.Wishes[i].Text, float.MaxValue);
@@ -235,7 +238,7 @@ namespace Heyaria.View.Tests
             foreach (var label in stage.Root.Q(className: "wishes").Query<Label>().ToList().Where(UiStage.IsShown))
             {
                 Assert.That(label.worldBound.xMax, Is.LessThanOrEqualTo(card.xMax), $"{what}: {label.text}");
-                Assert.That(label.worldBound.yMax, Is.LessThanOrEqualTo(card.yMax), $"{what}: {label.text}");
+                if (label.GetFirstAncestorOfType<ScrollView>() == null) Assert.That(label.worldBound.yMax, Is.LessThanOrEqualTo(card.yMax), $"{what}: {label.text}");
             }
         }
 

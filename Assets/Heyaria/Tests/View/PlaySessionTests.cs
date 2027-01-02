@@ -19,6 +19,8 @@ namespace Heyaria.View.Tests
         private static readonly ResidentRequest MioAgain = SampleRoom.Requests[5];
         private static readonly ResidentRequest SotaAgain = SampleRoom.Requests[6];
         private static readonly ResidentRequest HaruAgain = SampleRoom.Requests[7];
+        private static readonly ResidentRequest KahoAndRiku = SampleRoom.Requests[8];
+        private static readonly ResidentRequest TomeAndMao = SampleRoom.Requests[9];
 
         private string folder;
 
@@ -279,7 +281,7 @@ namespace Heyaria.View.Tests
             var arrival = session.ReceiveGifts();
 
             Assert.That(arrival.Givers, Is.EqualTo(new[] { Haru }));
-            Assert.That(arrival.Opened, Is.Empty);
+            Assert.That(arrival.Opened, Is.EqualTo(new[] { TomeAndMao }));
             Assert.That(session.LimitOf(Desk), Is.EqualTo(1));
             HandOver(session, Haru, layout);
             Assert.That(session.ReceiveGifts().IsEmpty, Is.True, "引き渡し直しても増えない");
@@ -300,7 +302,7 @@ namespace Heyaria.View.Tests
             Assert.That(session.WaitingFor(Aoi), Is.EqualTo(new[] { Mio }));
 
             HandOver(session, Mio, layout);
-            Assert.That(session.ReceiveGifts().Opened, Is.EqualTo(new[] { Aoi }));
+            Assert.That(session.ReceiveGifts().Opened, Is.EqualTo(new[] { Aoi, KahoAndRiku }));
             Assert.That(session.WaitingFor(Aoi), Is.Empty);
             Assert.That(session.WaitingFor(Gen), Is.EqualTo(new[] { Sota }));
         }
@@ -319,7 +321,7 @@ namespace Heyaria.View.Tests
             Assert.That(session.Current, Is.SameAs(Mio));
             Assert.That(session.Album.Count, Is.EqualTo(3));
             Assert.That(arrival.Givers, Is.EqualTo(new[] { Haru, Sota, Mio }));
-            Assert.That(arrival.Opened, Is.EqualTo(new[] { Aoi, Gen }));
+            Assert.That(arrival.Opened, Is.EqualTo(new[] { Aoi, Gen, KahoAndRiku, TomeAndMao }));
             Assert.That(new[] { Haru, Sota, Mio }.Select(request => session.LimitOf(request.Gift.Furniture)), Is.All.EqualTo(1));
         }
 

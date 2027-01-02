@@ -563,6 +563,8 @@ MonoBehaviour:
   - {fileID: 4900000, guid: 67707d5281704ce3a571d4e43ff430b0, type: 3}
   - {fileID: 4900000, guid: d44a12ac12664c8fa8bacc8c40b5e946, type: 3}
   - {fileID: 4900000, guid: 20713b2fff2b4067ad1218e18a571449, type: 3}
+  - {fileID: 4900000, guid: dcc5c331575409e4978cc3d99824fc13, type: 3}
+  - {fileID: 4900000, guid: c807a52232cabfbb22cfdd33740e2e0b, type: 3}
   viewCamera: {fileID: 330585545}
   cube: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
   blockMaterial: {fileID: 2100000, guid: bd160fe6c03444340be3bab4c087bba3, type: 2}

@@ -15,8 +15,7 @@ namespace Heyaria.View
         private readonly VisualElement root;
         private readonly VisualElement list;
         private readonly Label title;
-        private readonly Label moods;
-        private readonly VisualElement rowArea;
+        private readonly PageScroll rowArea;
         private readonly VisualElement hint;
         private readonly VisualElement hintHeader;
         private readonly Label hintTitle;
@@ -28,10 +27,9 @@ namespace Heyaria.View
         public WishCard(VisualElement parent)
         {
             root = UiParts.Add(parent, new VisualElement(), "wishes", UiParts.HiddenClass);
-            list = UiParts.Add(root, new VisualElement());
+            list = UiParts.Add(root, new VisualElement(), "wishes-list");
             title = UiParts.Add(list, new Label(), "wishes-title");
-            moods = UiParts.Add(list, new Label(), "wishes-moods", UiParts.HiddenClass);
-            rowArea = UiParts.Add(list, new VisualElement());
+            rowArea = UiParts.Add(list, new PageScroll(), "wishes-rows");
             hint = UiParts.Add(root, new VisualElement(), UiParts.HiddenClass);
             hintHeader = UiParts.Add(hint, new VisualElement(), "wish");
             hintTick = UiParts.Add(hintHeader, new WishTick());
@@ -49,7 +47,8 @@ namespace Heyaria.View
             request = newRequest;
             CloseHint();
             root.EnableInClassList(UiParts.HiddenClass, request == null);
-            moods.EnableInClassList(UiParts.HiddenClass, request == null || request.Residents.Count == 0);
+            title.EnableInClassList("shared", request != null && request.Residents.Count > 0);
+            rowArea.ToTop();
             rowArea.Clear();
             rows = request == null
                 ? Array.Empty<WishRow>()
@@ -61,8 +60,7 @@ namespace Heyaria.View
         {
             if (request == null) return;
 
-            title.text = $"{request.Name}の希望　{granted.Count} / {rows.Count}";
-            moods.text = string.Join("　", request.Residents.Select(resident => $"{resident.Name}: {(request.IsHappy(resident, granted) ? "うれしい" : "もう少し")}"));
+            title.text = $"{(request.Residents.Count == 0 ? $"{request.Name}の希望" : MoodsOf(granted))}　{granted.Count} / {rows.Count}";
             foreach (var row in rows) row.IsGranted = granted.Contains(row.Wish);
             ShowHintTick();
         }
@@ -75,6 +73,11 @@ namespace Heyaria.View
         }
 
         public void CloseHint() => OpenHint(null);
+
+        private string MoodsOf(IReadOnlyList<Wish> granted)
+        {
+            return string.Join("・", request.Residents.Select(resident => $"{resident.Name} {(request.IsHappy(resident, granted) ? "うれしい" : "もう少し")}"));
+        }
 
         private static void Flash(VisualElement row)
         {

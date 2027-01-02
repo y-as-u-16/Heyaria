@@ -9,13 +9,13 @@ namespace Heyaria.Rules.Tests
     public class RequestDataTests
     {
         [TestCaseSource(typeof(RequestSamples), nameof(All))]
-        public void 依頼は必須が2つか3つで希望は3つか4つ(string id)
+        public void 依頼は必須が2つか3つで希望は3つから5つ(string id)
         {
             var request = Load(id);
 
             Assert.That(request.Id, Is.EqualTo(id), "ファイル名と id をそろえる");
             Assert.That(request.Wishes.Count(wish => wish.IsRequired), Is.InRange(2, 3));
-            Assert.That(request.Wishes.Count, Is.InRange(3, 4));
+            Assert.That(request.Wishes.Count, Is.InRange(3, 5));
         }
 
         [TestCaseSource(typeof(RequestSamples), nameof(FirstLetters))]
@@ -25,6 +25,40 @@ namespace Heyaria.Rules.Tests
 
             Assert.That(request.GrantedIn(Initial).Where(wish => wish.IsRequired), Is.Empty);
             Assert.That(request.HandOverStateOf(Initial), Is.EqualTo(HandOverState.WishesLeft));
+        }
+
+        [TestCaseSource(typeof(RequestSamples), nameof(Pairs))]
+        public void ふたりの依頼は最初の配置でも家具を足しただけでも必須がまずそろわない(string id)
+        {
+            var request = Load(id);
+            var start = InitialOf(request);
+
+            Assert.That(request.HandOverStateOf(start), Is.EqualTo(HandOverState.WishesLeft));
+
+            var added = Cells(start).Select(near => WithAccessories(start, near, NeededFor(request))).ToList();
+            var ready = added.Count(layout => request.HandOverStateOf(layout) == HandOverState.Ready);
+            Assert.That((double)ready / added.Count, Is.LessThan(0.05), "見ている場所によっては、考えずに引き渡せてしまう");
+        }
+
+        [TestCaseSource(typeof(RequestSamples), nameof(Pairs))]
+        public void ふたりの依頼ではどちらか片方だけがうれしい引き渡し方がある(string id)
+        {
+            var request = Load(id);
+            var ready = ReadyLayouts(request).ToList();
+
+            foreach (var resident in request.Residents)
+            {
+                var other = request.Residents.Single(candidate => candidate != resident);
+                var wanted = request.Wishes.Where(wish => wish.IsRequired || wish.From == resident.Name).ToList();
+                int CountLeft(RoomLayout layout) => wanted.Count(wish => !wish.IsGranted(layout)) + (request.IsHappy(other, request.GrantedIn(layout)) ? 1 : 0);
+
+                // 組によって見つけやすい探し方が違うので、両方で探す
+                var found = ready.FirstOrDefault(layout => CountLeft(layout) == 0) ?? LayoutSearch.Find(WithAccessoriesFor(request), CountLeft, 30);
+
+                Assert.That(found, Is.Not.Null, resident.Name);
+                Assert.That(request.HandOverStateOf(found), Is.EqualTo(HandOverState.Ready));
+                Assert.That(request.SpeechFor(found).First(), Does.StartWith($"{resident.Name}「"));
+            }
         }
 
         [TestCase("aoi", "desk", "chair")]
@@ -39,7 +73,7 @@ namespace Heyaria.Rules.Tests
             Assert.That((double)ready / added.Count, Is.LessThan(0.05), "見ている場所によっては、考えずに引き渡せてしまう");
         }
 
-        [TestCaseSource(typeof(RequestSamples), nameof(FirstLetters))]
+        [TestCaseSource(typeof(RequestSamples), nameof(Openings))]
         public void 家具を1つ動かすだけでは必須がそろわない(string id)
         {
             var request = Load(id);
@@ -61,7 +95,7 @@ namespace Heyaria.Rules.Tests
             Assert.That(request.HandOverStateOf(found), Is.EqualTo(HandOverState.Ready));
         }
 
-        [TestCaseSource(typeof(RequestSamples), nameof(FirstLetters))]
+        [TestCaseSource(typeof(RequestSamples), nameof(Openings))]
         public void 置き方が違えば引き渡しのセリフも違う(string id)
         {
             var request = Load(id);
