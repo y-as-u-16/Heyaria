@@ -146,6 +146,9 @@ namespace Heyaria.View
             return room.HasRoom ? room.Load(starts.Of(request), catalog, styles, out _) : null;
         }
 
+        /// <summary>依頼の始まりの雰囲気。</summary>
+        public RoomStyle StartStyleOf(ResidentRequest request) => starts.Of(request).Style;
+
         /// <summary>自由に飾るこの間取りに、手を付けたことがあるか。</summary>
         public bool HasFreeRoom(Room room) => KeeperAt(FreePathOf(room)).HasRoom;
 

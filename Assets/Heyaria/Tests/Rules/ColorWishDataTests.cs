@@ -60,7 +60,7 @@ namespace Heyaria.Rules.Tests
             // 1 つだけ塗り残して希望が外れるものが、替えなければならないもの
             var left = unpainted.Placements.Where(item => item.Color != null && !wish.IsGranted(painted.Paint(item.Id, item.Color.Id))).ToList();
 
-            Assert.That(wish.MarksIn(unpainted).Cells, Is.SupersetOf(left.SelectMany(item => item.Footprint.Cells())));
+            Assert.That(wish.MarksIn(unpainted).Cells, Is.SupersetOf(left.SelectMany(item => item.Footprint.Cells()).Distinct()));
             if (wished.Key == "aoi") Assert.That(left.Select(item => item.Furniture.Id), Is.SupersetOf(new[] { "bed", "sofa", "rug" }));
         }
 

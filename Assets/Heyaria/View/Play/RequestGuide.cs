@@ -18,6 +18,7 @@ namespace Heyaria.View
         private IReadOnlyList<Wish> granted = Array.Empty<Wish>();
         private IReadOnlyList<Wish> knownGranted = Array.Empty<Wish>();
         private bool wasReady;
+        private bool isInvited;
 
         /// <param name="wishArea">希望の一覧を入れる所。</param>
         /// <param name="cube">1 辺が 1 の立方体。</param>
@@ -42,6 +43,7 @@ namespace Heyaria.View
         public void Show(ResidentRequest newRequest, RoomLayout layout)
         {
             request = newRequest;
+            isInvited = false;
             card.Show(request);
             Check(layout);
             wasReady = IsReady;
@@ -72,6 +74,15 @@ namespace Heyaria.View
         {
             var left = request.Wishes.FirstOrDefault(wish => wish.IsRequired && !granted.Contains(wish));
             return left == null || (trouble != null && trouble.IsOverlap) ? trouble?.Text : $"「{request.TextOf(left)}」がかなうと、引き渡せます";
+        }
+
+        /// <summary>もう少し飾るかを誘う言葉を取り出す。しつこくならないように、部屋を開くたびに 1 回だけ。誘わないときは null。</summary>
+        public string TakeInvitation()
+        {
+            if (isInvited || request?.Mood == null || granted.Contains(request.Mood)) return null;
+
+            isInvited = true;
+            return request.Mood.Mood.Invite;
         }
 
         /// <summary>床の目印を隠すか出す。</summary>

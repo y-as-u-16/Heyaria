@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 namespace Heyaria.View
 {
     /// <summary>
-    /// 画面の上（横向きでは左上）の、よく使うボタン。自由に飾るときはお題と「共有」、依頼では希望の一覧と「引き渡す」を出す。
+    /// 画面の上（横向きでは左上）の、よく使うボタン。自由に飾るときはお題と「共有」、依頼では希望の一覧と「引き渡す」「雰囲気」を出す。
     /// </summary>
     internal sealed class RoomBar
     {
@@ -20,6 +20,7 @@ namespace Heyaria.View
         private readonly VisualElement share;
         private readonly VisualElement handOver;
         private readonly VisualElement enter;
+        private readonly VisualElement styles;
         private readonly VisualElement leave;
         private bool hasRequest;
         private bool isInside;
@@ -28,7 +29,7 @@ namespace Heyaria.View
         {
             root = UiParts.Add(parent, new VisualElement { pickingMode = PickingMode.Ignore }, "bar");
             card = UiParts.Add(root, new VisualElement(), "bar-theme");
-            card.AddManipulator(new Clickable(() => ThemePressed?.Invoke()));
+            card.AddManipulator(new Clickable(() => StylePressed?.Invoke()));
             UiParts.Add(card, new Label("お題 ›") { pickingMode = PickingMode.Ignore }, "bar-theme-label");
             themeName = UiParts.Add(card, new Label { pickingMode = PickingMode.Ignore }, "bar-theme-name");
             WishArea = UiParts.Add(root, new VisualElement { pickingMode = PickingMode.Ignore }, "bar-wishes", UiParts.HiddenClass);
@@ -44,11 +45,14 @@ namespace Heyaria.View
             handOver.AddToClassList(UiParts.HiddenClass);
             enter = UiParts.AddButton(actions, "中から見る", () => EnterRequested?.Invoke());
             enter.AddToClassList("bar-other");
+            styles = UiParts.AddButton(actions, "雰囲気", () => StylePressed?.Invoke());
+            styles.AddToClassList("bar-other");
+            styles.AddToClassList(UiParts.HiddenClass);
             UiParts.AddButton(actions, "メニュー", () => MenuRequested?.Invoke()).AddToClassList("bar-other");
         }
 
-        /// <summary>お題を押した。</summary>
-        public event Action ThemePressed;
+        /// <summary>お題か「雰囲気」を押した。</summary>
+        public event Action StylePressed;
 
         public event Action ShareRequested;
 
@@ -78,6 +82,7 @@ namespace Heyaria.View
             root.EnableInClassList("requested", isRequest);
             share.EnableInClassList(UiParts.HiddenClass, isRequest);
             handOver.EnableInClassList(UiParts.HiddenClass, !isRequest);
+            styles.EnableInClassList(UiParts.HiddenClass, !isRequest);
             ShowCards();
         }
 

@@ -18,7 +18,8 @@ namespace Heyaria.Rules
     /// <summary>部屋 1 つの依頼。</summary>
     public sealed class ResidentRequest
     {
-        private const int MaxRemarks = 2;
+        private const int MaxRemarks = 3;
+        private const int MaxMoodThanks = 2;
         private const int MaxResidents = 2;
         private const string Everyone = "ふたり";
 
@@ -42,9 +43,10 @@ namespace Heyaria.Rules
         /// <param name="room">飾る部屋。</param>
         /// <param name="residents">2 人以上で暮らすなら、その人たち。1 人なら空。</param>
         /// <param name="stays">引き渡したあとに見せたい過ごし方。先に書いたものから見せる。</param>
+        /// <param name="styleId">始まりの雰囲気の ID。省くと、一覧の先頭の雰囲気になる。</param>
         public ResidentRequest(string id, string name, string title, string letter, IEnumerable<Wish> wishes,
             string greeting, string greetingForAll, SpeechLines remarks, string closing, Gift gift = null, IEnumerable<string> opensAfter = null, FollowUp continues = null,
-            Room room = null, IEnumerable<Resident> residents = null, IEnumerable<StayWish> stays = null)
+            Room room = null, IEnumerable<Resident> residents = null, IEnumerable<StayWish> stays = null, string styleId = null)
         {
             Id = id;
             Name = name;
@@ -65,6 +67,10 @@ namespace Heyaria.Rules
             Room = room;
             Residents = (residents ?? Enumerable.Empty<Resident>()).ToList().AsReadOnly();
             Stays = (stays ?? Enumerable.Empty<StayWish>()).ToList().AsReadOnly();
+            StyleId = styleId;
+            Mood = Wishes.FirstOrDefault(wish => wish.Mood != null);
+            if (Wishes.Count(wish => wish.Mood != null) > 1) throw new RoomDataException("「おまかせ」の希望は 1 つまでにしてください", "wishes");
+            if (continues != null && styleId != null) throw new RoomDataException("つづきの依頼は前の部屋の雰囲気で始まるので、書かないでください", "style");
             RequireEveryoneWishes();
             RequireKnownStays();
         }
@@ -96,6 +102,12 @@ namespace Heyaria.Rules
 
         /// <summary>引き渡したあとに見せたい過ごし方。</summary>
         public IReadOnlyList<StayWish> Stays { get; }
+
+        /// <summary>始まりの雰囲気の ID。決めていなければ null。</summary>
+        public string StyleId { get; }
+
+        /// <summary>「おまかせ」の希望。無ければ null。</summary>
+        public Wish Mood { get; }
 
         /// <summary>だれの希望か。1 人で暮らす依頼なら null。</summary>
         public string OwnerOf(Wish wish) => wish.From ?? (Residents.Count > 0 ? Everyone : null);
@@ -136,7 +148,8 @@ namespace Heyaria.Rules
             var memories = Continues == null || before == null ? Enumerable.Empty<string>() : Continues.WordsFor(layout, before);
             return new[] { GreetingFor(granted) }
                 .Concat(memories)
-                .Concat(granted.Select(wish => wish.Thanks.Matching(layout).First()))
+                .Concat(granted.SelectMany(wish => wish.Thanks.Matching(layout).Take(wish.Mood == null ? 1 : MaxMoodThanks)))
+                .Concat(Mood == null || granted.Contains(Mood) ? Enumerable.Empty<string>() : new[] { Mood.Mood.Unmet })
                 .Concat(remarks.Matching(layout).Take(MaxRemarks))
                 .Append(closing)
                 .ToList().AsReadOnly();

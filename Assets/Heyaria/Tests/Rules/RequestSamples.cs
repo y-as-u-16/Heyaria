@@ -52,7 +52,7 @@ namespace Heyaria.Rules.Tests
 
         private static readonly Dictionary<(string Request, string Wishes, int Seed), RoomLayout> Found = new Dictionary<(string Request, string Wishes, int Seed), RoomLayout>();
 
-        public static ResidentRequest Load(string id) => RequestLoader.Load(ReadData($"Requests/{id}.json"), new[] { Initial.Room, InitialB.Room }, Catalog);
+        public static ResidentRequest Load(string id) => RequestLoader.Load(ReadRequest(id), new[] { Initial.Room, InitialB.Room }, Catalog);
 
         /// <summary>この依頼の間取りの、最初の配置。</summary>
         public static RoomLayout InitialOf(ResidentRequest request) => request.Room == InitialB.Room ? InitialB : Initial;
@@ -80,7 +80,7 @@ namespace Heyaria.Rules.Tests
         }
 
         /// <summary>希望をすべてかなえる置き方。見つからなければ null。</summary>
-        public static RoomLayout FindGrantingAll(ResidentRequest request, int seed = 1) => FindGranting(request, request.Wishes, Painted(request, WithAccessories(WithAccessoriesFor(request), NearCenter, AccessoriesToMatch(request))), seed);
+        public static RoomLayout FindGrantingAll(ResidentRequest request, int seed = 1) => Decorated(request, FindGranting(request, request.Wishes.Where(wish => wish.Mood == null).ToList(), Painted(request, WithAccessories(WithAccessoriesFor(request), NearCenter, AccessoriesToMatch(request))), seed));
 
         /// <summary>色の希望に合うように塗る。色の希望が無ければ、そのまま返す。</summary>
         public static RoomLayout Painted(ResidentRequest request, RoomLayout layout)
@@ -90,10 +90,10 @@ namespace Heyaria.Rules.Tests
                 : layout;
         }
 
-        private static RoomLayout WithoutAccessoriesToMatch(ResidentRequest request)
+        /// <summary>色と「おまかせ」の希望にだけ要る小物を、置かなかった部屋。</summary>
+        public static RoomLayout Undecorated(ResidentRequest request, RoomLayout granted)
         {
-            var granted = FindGrantingAll(request);
-            return new RoomLayout(granted.Room, granted.Placements.Where(item => !AccessoriesToMatch(request).Contains(item.Furniture.Id)), granted.Style);
+            return new RoomLayout(granted.Room, granted.Placements.Where(item => !AccessoriesToMatch(request).Concat(AccessoriesForMood(request)).Contains(item.Furniture.Id)), granted.Style);
         }
 
         /// <summary>色の希望にだけ要る小物。</summary>
@@ -108,11 +108,43 @@ namespace Heyaria.Rules.Tests
             }
         }
 
-        /// <summary>始まりの配置に、希望に要る小物を足したもの。つづきの依頼は、前の希望をすべてかなえた部屋から始まる。探すのが遅くなるので、色の希望だけに要る小物は除く。</summary>
+        /// <summary>「おまかせ」の希望にだけ要る小物。どの雰囲気でもかなう数にする。</summary>
+        private static string[] AccessoriesForMood(ResidentRequest request)
+        {
+            switch (request.Id)
+            {
+                case "aoi": return new[] { "cushion", "plant", "lamp" };
+                case "gen": return new[] { "rug", "cushion", "plant" };
+                case "haru": return new[] { "rug", "cushion" };
+                case "haru-2": return new[] { "rug", "cushion", "lamp" };
+                case "sota": return new[] { "rug", "cushion", "lamp" };
+                case "sota-2": return new[] { "rug", "cushion", "plant", "plant", "plant" };
+                case "mio-2": return new[] { "rug", "plant", "lamp", "lamp" };
+                default: return new[] { "rug", "cushion", "plant" };
+            }
+        }
+
+        private static RoomLayout UndecoratedStartOf(ResidentRequest previous) => Undecorated(previous, FindGrantingAll(previous));
+
+        /// <summary>始まりの配置に、希望に要る小物を足したもの。つづきの依頼は、前の希望をすべてかなえた部屋から始まる。探すのが遅くなるので、色と「おまかせ」の希望だけに要る小物は除く。</summary>
         public static RoomLayout WithAccessoriesFor(ResidentRequest request)
         {
-            var start = request.Continues == null ? InitialOf(request) : WithoutAccessoriesToMatch(Load(request.Continues.RequestId));
+            var start = request.Continues == null ? InitialOf(request) : UndecoratedStartOf(Load(request.Continues.RequestId));
             return WithAccessories(start, NearCenter, NeededFor(request));
+        }
+
+        /// <summary>ほかの希望を崩さない所をさがして、「おまかせ」の希望に要る小物を足す。一緒に探すと、なかなか見つからない。</summary>
+        private static RoomLayout Decorated(ResidentRequest request, RoomLayout found)
+        {
+            if (found == null) return null;
+
+            var kept = request.GrantedIn(found);
+            return Painted(request, AccessoriesForMood(request).Aggregate(found, (layout, id) =>
+            {
+                Catalog.TryGet(id, out var accessory);
+                return Cells(layout).Select(near => AccessoryRules.Add(layout, accessory, near)).Where(added => added.Outcome == AddOutcome.Added)
+                    .Select(added => added.Layout).First(added => kept.Except(request.GrantedIn(Painted(request, added))).All(wish => wish.Mood != null) && request.HandOverStateOf(added) == HandOverState.Ready);
+            }));
         }
 
         /// <summary>希望に要る小物。</summary>
@@ -170,6 +202,9 @@ namespace Heyaria.Rules.Tests
 
             return LayoutSearch.Find(start, CountLeft, request.Continues == null ? SearchTries : FollowUpSearchTries, seed);
         }
+
+        /// <summary>依頼の JSON をそのまま読む。</summary>
+        public static string ReadRequest(string id) => ReadData($"Requests/{id}.json");
 
         private static string ReadData(string name, [CallerFilePath] string thisFile = "")
         {

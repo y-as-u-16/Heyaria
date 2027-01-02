@@ -45,15 +45,15 @@ namespace Heyaria.View.Tests
         [Test]
         public void かなった希望にだけ印を付け崩すと外す()
         {
-            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false, false }));
-            Assert.That(Title(), Does.Contain("<nobr>0 / 4</nobr>"));
+            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false, false, false }));
+            Assert.That(Title(), Does.Contain("<nobr>0 / 5</nobr>"));
 
             guide.Follow(SampleRoom.ReadyForHaru, false, false);
-            Assert.That(Ticks(), Is.EqualTo(new[] { true, true, false, false }));
-            Assert.That(Title(), Does.Contain("<nobr>2 / 4</nobr>"));
+            Assert.That(Ticks(), Is.EqualTo(new[] { true, true, false, false, false }));
+            Assert.That(Title(), Does.Contain("<nobr>2 / 5</nobr>"));
 
             guide.Follow(SampleRoom.Layout, false, false);
-            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false, false }));
+            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false, false, false }));
         }
 
         [Test]
@@ -62,15 +62,15 @@ namespace Heyaria.View.Tests
             var controller = new RoomController(SampleRoom.ReadyForHaru, new Vector2(1000f, 2000f));
             controller.Reset(SampleRoom.Layout);
             guide.Follow(controller.Layout, false, false);
-            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false, false }));
+            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false, false, false }));
 
             controller.Undo();
             guide.Follow(controller.Layout, false, false);
-            Assert.That(Ticks(), Is.EqualTo(new[] { true, true, false, false }));
+            Assert.That(Ticks(), Is.EqualTo(new[] { true, true, false, false, false }));
 
             controller.Redo();
             guide.Follow(controller.Layout, false, false);
-            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false, false }));
+            Assert.That(Ticks(), Is.EqualTo(new[] { false, false, false, false, false }));
         }
 
         [Test]
@@ -97,12 +97,12 @@ namespace Heyaria.View.Tests
         {
             guide.Follow(SampleRoom.ReadyForHaru, true, false);
             Assert.That(grantedCount, Is.Zero, "通り過ぎただけでは知らせない");
-            Assert.That(Flashing(), Is.EqualTo(new[] { false, false, false, false }));
+            Assert.That(Flashing(), Is.EqualTo(new[] { false, false, false, false, false }));
 
             guide.Follow(SampleRoom.ReadyForHaru, false, false);
             guide.Follow(SampleRoom.ReadyForHaru, false, false);
             Assert.That(grantedCount, Is.EqualTo(1), "2 つ同時にかなっても、知らせは 1 回");
-            Assert.That(Flashing(), Is.EqualTo(new[] { true, true, false, false }));
+            Assert.That(Flashing(), Is.EqualTo(new[] { true, true, false, false, false }));
 
             guide.Follow(SampleRoom.Layout, false, false);
             Assert.That(grantedCount, Is.EqualTo(1), "崩したときは知らせない");
@@ -115,7 +115,7 @@ namespace Heyaria.View.Tests
         {
             guide.Follow(SampleRoom.ReadyForHaru, false, true);
             Assert.That(grantedCount, Is.Zero);
-            Assert.That(Flashing(), Is.EqualTo(new[] { false, false, false, false }));
+            Assert.That(Flashing(), Is.EqualTo(new[] { false, false, false, false, false }));
 
             guide.Follow(SampleRoom.ReadyForHaru, false, false);
             Assert.That(grantedCount, Is.EqualTo(1));
@@ -181,6 +181,34 @@ namespace Heyaria.View.Tests
             Assert.That(guide.IsReady, Is.True);
             Assert.That(readyCount, Is.Zero);
             Assert.That(grantedCount, Is.Zero);
+        }
+
+        [Test]
+        public void 飾らずに引き渡せるときだけもう少し飾るかを誘う()
+        {
+            guide.Follow(SampleRoom.ReadyForHaru, false, false);
+            Assert.That(guide.IsReady, Is.True, "飾らなくても引き渡せる");
+            Assert.That(guide.TakeInvitation(), Is.EqualTo(Haru.Mood.Mood.Invite));
+            Assert.That(guide.TakeInvitation(), Is.Null, "誘うのは 1 回だけ");
+            guide.Show(Haru, SampleRoom.ReadyForHaru);
+            Assert.That(guide.TakeInvitation(), Is.EqualTo(Haru.Mood.Mood.Invite), "部屋を開き直したら、また誘う");
+            guide.Show(Haru, SampleRoom.ReadyForHaru);
+
+            var decorated = new[] { "rug", "cushion" }.Aggregate(SampleRoom.ReadyForHaru, (layout, id) => AccessoryRules.Add(layout, SampleRoom.Catalog.Furniture.Single(item => item.Id == id), new GridPoint(8, 9)).Layout);
+            guide.Follow(decorated, false, false);
+            Assert.That(guide.TakeInvitation(), Is.Null);
+            Assert.That(Ticks()[4], Is.True);
+
+            guide.Show(null, decorated);
+            Assert.That(guide.TakeInvitation(), Is.Null, "自由に飾る部屋では誘わない");
+        }
+
+        [Test]
+        public void 決まった答えの無い希望だけにおまかせの札が付く()
+        {
+            var marked = Rows().Where(row => row.Query<Label>().ToList().Any(label => label.text == "おまかせ")).Select(row => row.name);
+
+            Assert.That(marked, Is.EqualTo(new[] { Haru.Mood.Id }));
         }
 
         [Test]

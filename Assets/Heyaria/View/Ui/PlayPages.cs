@@ -26,7 +26,7 @@ namespace Heyaria.View
             letter = new LetterPage(parent);
             album = new AlbumPage(parent, entry => session.LoadPhoto(entry, ThumbnailWidth));
             story = new StoryPage(parent);
-            home.RequestPicked += request => letter.Show(request, session.PreviousOf(request), session.Peek(request) != null);
+            home.RequestPicked += request => letter.Show(request, session.PreviousOf(request), session.Peek(request) != null, session.StartStyleOf(request));
             home.FreePicked += room => Open(() => FreeRoomPicked?.Invoke(room));
             home.AlbumPicked += ShowAlbum;
             letter.Started += request => Open(() => RequestPicked?.Invoke(request));

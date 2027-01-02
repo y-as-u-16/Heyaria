@@ -8,7 +8,7 @@ namespace Heyaria.View
     internal sealed class RoomMenu
     {
         private readonly VisualElement root;
-        private readonly VisualElement confirmation;
+        private readonly ConfirmDialog confirmation;
         private readonly FeelSettings settings;
 
         /// <param name="parent">画面いっぱいの部品。下のパネルを覆うため、そのあとに作る。</param>
@@ -26,13 +26,14 @@ namespace Heyaria.View
             AddItem(items, "アルバム", () => AlbumRequested?.Invoke());
             AddItem(items, "お題と雰囲気", () => StylesRequested?.Invoke());
             AddItem(items, "画像を共有", () => ShareRequested?.Invoke());
-            AddItem(items, "最初に戻す", () => ShowConfirmation(true));
+            AddItem(items, "最初に戻す", () => confirmation.Show("この部屋を最初に戻しますか？", "動かした家具、変えた色、\n置いた小物が、すべて元に戻ります。"));
             AddItem(items, "ライセンス", () => LicensesRequested?.Invoke());
             var switches = UiParts.Add(sheet, new VisualElement(), "menu-switches");
             AddSwitch(switches, "効果音", Feel.Sound);
             AddSwitch(switches, "曲", Feel.Music);
             AddSwitch(switches, "振動", Feel.Haptics);
-            confirmation = CreateConfirmation(parent);
+            confirmation = new ConfirmDialog(parent, "やめる", "戻す", "confirm-reset");
+            confirmation.Accepted += () => ResetRequested?.Invoke();
         }
 
         public event Action RequestsRequested;
@@ -89,27 +90,6 @@ namespace Heyaria.View
                 state.text = isOn ? "オン" : "オフ";
                 button.EnableInClassList("off", !isOn);
             }
-        }
-
-        /// <summary>画面全体を覆い、答えるまでほかの操作をさせない。</summary>
-        private VisualElement CreateConfirmation(VisualElement parent)
-        {
-            var cover = UiParts.Add(parent, new VisualElement(), "confirm", UiParts.HiddenClass);
-            var dialog = UiParts.Add(cover, new VisualElement(), "confirm-dialog");
-            UiParts.Add(dialog, new Label("この部屋を最初に戻しますか？"), "confirm-title");
-            UiParts.Add(dialog, new Label("動かした家具、変えた色、\n置いた小物が、すべて元に戻ります。"), "confirm-text");
-            var answers = UiParts.Add(dialog, new VisualElement(), "decor-actions");
-            UiParts.AddButton(answers, "やめる", () => ShowConfirmation(false));
-            UiParts.AddButton(answers, "戻す", Confirm).AddToClassList("confirm-reset");
-            return cover;
-        }
-
-        private void ShowConfirmation(bool isShown) => confirmation.EnableInClassList(UiParts.HiddenClass, !isShown);
-
-        private void Confirm()
-        {
-            ShowConfirmation(false);
-            ResetRequested?.Invoke();
         }
     }
 }

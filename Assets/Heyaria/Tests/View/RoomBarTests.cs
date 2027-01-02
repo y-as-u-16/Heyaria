@@ -16,7 +16,7 @@ namespace Heyaria.View.Tests
         private GameObject gameObject;
         private VisualElement root;
         private int shares;
-        private int themePresses;
+        private int stylePresses;
         private RoomBar bar;
 
         [UnitySetUp]
@@ -31,10 +31,10 @@ namespace Heyaria.View.Tests
             document.panelSettings = settings;
             root = document.rootVisualElement;
             shares = 0;
-            themePresses = 0;
+            stylePresses = 0;
             bar = new RoomBar(root);
             bar.Show(new Theme("test", "テストのお題"));
-            bar.ThemePressed += () => themePresses++;
+            bar.StylePressed += () => stylePresses++;
             bar.ShareRequested += () => shares++;
             yield return WaitForLayout();
         }
@@ -66,7 +66,7 @@ namespace Heyaria.View.Tests
         {
             Click(root.Q(className: "bar-theme"));
 
-            Assert.That(themePresses, Is.EqualTo(1));
+            Assert.That(stylePresses, Is.EqualTo(1));
             Assert.That(shares, Is.Zero);
         }
 
@@ -121,9 +121,12 @@ namespace Heyaria.View.Tests
             bar.ShowReady(false);
             yield return WaitForLayout();
 
-            Assert.That(ShownButtons(), Is.EqualTo(new[] { "引き渡す", "中から見る", "メニュー" }));
+            Assert.That(ShownButtons(), Is.EqualTo(new[] { "引き渡す", "中から見る", "雰囲気", "メニュー" }));
             Assert.That(root.Q(className: "bar-theme").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
             Assert.That(root.Q(className: "bar-wishes").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+
+            Click("雰囲気");
+            Assert.That(stylePresses, Is.EqualTo(1), "飾る画面から 1 回で選べる");
 
             Click("引き渡す");
             Assert.That(handOvers, Is.EqualTo(1), "まだ引き渡せなくても、理由を知らせられるように押せる");

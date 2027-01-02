@@ -9,13 +9,13 @@ namespace Heyaria.Rules.Tests
     public class RequestDataTests
     {
         [TestCaseSource(typeof(RequestSamples), nameof(All))]
-        public void 依頼は必須が2つか3つで希望は3つから5つ(string id)
+        public void 依頼は必須が2つか3つで希望はおまかせを除いて3つから5つ(string id)
         {
             var request = Load(id);
 
             Assert.That(request.Id, Is.EqualTo(id), "ファイル名と id をそろえる");
             Assert.That(request.Wishes.Count(wish => wish.IsRequired), Is.InRange(2, 3));
-            Assert.That(request.Wishes.Count, Is.InRange(3, 5));
+            Assert.That(request.Wishes.Count(wish => wish.Mood == null), Is.InRange(3, 5));
         }
 
         [TestCaseSource(typeof(RequestSamples), nameof(FirstLetters))]

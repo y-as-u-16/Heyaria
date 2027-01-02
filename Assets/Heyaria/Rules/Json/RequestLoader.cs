@@ -64,7 +64,7 @@ namespace Heyaria.Rules
 
             public ResidentRequest Read(JsonObjectReader root)
             {
-                root.RejectUnknown("id", "name", "title", "letter", "wishes", "greeting", "greetingForAll", "remarks", "closing", "gift", "opensAfter", "continues", "room", "residents", "stays");
+                root.RejectUnknown("id", "name", "title", "letter", "wishes", "greeting", "greetingForAll", "remarks", "closing", "gift", "opensAfter", "continues", "room", "residents", "stays", "style");
                 var id = root.Text("id");
                 if (!IdPattern.IsMatch(id)) throw root.Error("id", "小文字の英数字と - だけで書いてください");
 
@@ -81,7 +81,8 @@ namespace Heyaria.Rules
                 var residents = root.OptionalObjects("residents").Select(ReadResident).ToList();
                 var stays = root.OptionalObjects("stays").Select(ReadStay).ToList();
                 var continues = root.Has("continues") ? ReadFollowUp(root.Object("continues")) : null;
-                return root.Build(() => new ResidentRequest(id, name, title, letter, wishes, greeting, greetingForAll, remarks, closing, gift, opensAfter, continues, room, residents, stays));
+                var styleId = root.OptionalText("style");
+                return root.Build(() => new ResidentRequest(id, name, title, letter, wishes, greeting, greetingForAll, remarks, closing, gift, opensAfter, continues, room, residents, stays, styleId));
             }
 
             private static Resident ReadResident(JsonObjectReader item)
@@ -135,7 +136,7 @@ namespace Heyaria.Rules
 
             private Wish ReadWish(JsonObjectReader item)
             {
-                item.RejectUnknown("id", "text", "hint", "required", "conditions", "thanks", "from");
+                item.RejectUnknown("id", "text", "hint", "required", "conditions", "thanks", "from", "mood");
                 var id = item.Text("id");
                 var text = item.Text("text");
                 var hint = item.Text("hint");
@@ -143,7 +144,14 @@ namespace Heyaria.Rules
                 var conditions = item.Objects("conditions").Select(ReadCondition).ToList();
                 var thanks = ReadLines(item.Objects("thanks"));
                 var from = item.OptionalText("from");
-                return item.Build(() => new Wish(id, text, hint, isRequired, conditions, thanks, from));
+                var mood = item.Has("mood") ? ReadMood(item.Object("mood")) : null;
+                return item.Build(() => new Wish(id, text, hint, isRequired, conditions, thanks, from, mood));
+            }
+
+            private static Mood ReadMood(JsonObjectReader item)
+            {
+                item.RejectUnknown("invite", "unmet");
+                return new Mood(item.Text("invite"), item.Text("unmet"));
             }
 
             private SpeechLines ReadLines(IEnumerable<JsonObjectReader> items)
@@ -186,9 +194,27 @@ namespace Heyaria.Rules
                     case "palette":
                         item.RejectUnknown("kind", "furniture", "atMost", "needs");
                         return ReadPalette(item);
+                    case "has":
+                        item.RejectUnknown("kind", "what", "count");
+                        return new HasCondition(ReadFurniture(item, "what"), ReadCount(item));
+                    case "style":
+                        item.RejectUnknown("kind", "style");
+                        return new StyleCondition(item.Text("style"));
+                    case "any":
+                        item.RejectUnknown("kind", "of", "atLeast");
+                        return ReadAny(item);
                     default:
-                        throw item.Error("kind", "near、far、sees、hidden、open、faces、colored、matching、palette のどれかにしてください");
+                        throw item.Error("kind", "near、far、sees、hidden、open、faces、colored、matching、palette、has、style、any のどれかにしてください");
                 }
+            }
+
+            private AnyCondition ReadAny(JsonObjectReader item)
+            {
+                var choices = item.Objects("of").Select(ReadCondition).ToList();
+                var atLeast = AtLeast(item, "atLeast", 1);
+                if (atLeast >= choices.Count) throw item.Error("atLeast", $"選べるように、of の数（{choices.Count}）より少なくしてください（今の値: {atLeast}）");
+
+                return new AnyCondition(choices, atLeast);
             }
 
             private Place ReadPlace(JsonObjectReader item, string field)

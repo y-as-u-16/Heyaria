@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace Heyaria.View
 {
-    /// <summary>お題と雰囲気を選ぶシート。下のパネル（横向きでは右のパネル）の上に重ね、選んだ部屋を見比べられるようにする。</summary>
+    /// <summary>雰囲気を選ぶシート。下のパネル（横向きでは右のパネル）の上に重ね、選んだ部屋を見比べられるようにする。</summary>
     internal sealed class StylePicker
     {
         private readonly VisualElement root;
@@ -18,7 +18,7 @@ namespace Heyaria.View
             root = UiParts.Add(parent, new VisualElement { pickingMode = PickingMode.Ignore }, "decor", UiParts.HiddenClass);
             var sheet = UiParts.Add(root, new VisualElement(), "decor-panel", "style-sheet");
             var header = UiParts.Add(sheet, new VisualElement(), "decor-header");
-            UiParts.Add(header, new Label("お題を選ぶ"), "decor-title");
+            UiParts.Add(header, new Label("雰囲気を選ぶ"), "decor-title");
             UiParts.AddButton(header, "×", Hide).AddToClassList("decor-close");
             cards = UiParts.Add(sheet, new VisualElement(), "style-cards");
         }

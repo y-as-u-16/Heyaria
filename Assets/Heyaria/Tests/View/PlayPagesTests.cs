@@ -54,11 +54,38 @@ namespace Heyaria.View.Tests
             yield return UiStage.WaitForLayout();
             Assert.That(picked, Is.Empty, "選んだだけでは始めない");
             Assert.That(stage.ShownTexts(), Does.Contain(Haru.Letter));
+            Assert.That(stage.ShownTexts().Any(text => text.Contains("北欧風")), Is.True, "始まりの雰囲気と、変え方");
 
             stage.Click("この部屋を飾る");
 
             Assert.That(picked, Is.EqualTo(new[] { Haru }));
             Assert.That(stage.ShownTexts(), Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator 手紙はその依頼の始まりの雰囲気とおまかせを説明する()
+        {
+            pages.ShowHome(true);
+            yield return UiStage.WaitForLayout();
+            yield return ClickCard("sota");
+            yield return UiStage.WaitForLayout();
+
+            Assert.That(stage.ShownTexts().Any(text => text.Contains("ホテル風")), Is.True);
+            Assert.That(stage.ShownTexts().Any(text => text.Contains("決まった答えがありません")), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator 飾りかけの部屋の手紙では始まりの雰囲気を話さない()
+        {
+            session.SwitchTo(Haru, SampleRoom.Layout.WithStyle(SampleRoom.Styles[0]), out _);
+            session.Keep(SampleRoom.ReadyForHaru.WithStyle(SampleRoom.Styles[2]));
+            pages.ShowHome(true);
+            yield return UiStage.WaitForLayout();
+            yield return ClickCard("haru");
+            yield return UiStage.WaitForLayout();
+
+            Assert.That(stage.ShownTexts(), Does.Contain(Haru.Letter));
+            Assert.That(stage.ShownTexts().Any(text => text.Contains("北欧風")), Is.False);
         }
 
         [UnityTest]
@@ -97,7 +124,7 @@ namespace Heyaria.View.Tests
 
             session.Keep(SampleRoom.ReadyForHaru.WithStyle(SampleRoom.Styles[0]));
             pages.ShowHome(true);
-            Assert.That(stage.ShownTexts(), Does.Contain("とちゅう 2 / 4"));
+            Assert.That(stage.ShownTexts(), Does.Contain("とちゅう 2 / 5"));
 
             HandOver();
             pages.ShowHome(true);
