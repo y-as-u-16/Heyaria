@@ -43,8 +43,13 @@ namespace Heyaria.View
 
         public bool IsOver => isSkipped || time >= Seconds;
 
-        /// <summary>住む人の足元。だれも来られないとき以外は、1 人以上いる。</summary>
-        public IReadOnlyList<Vector3> Spots => actors.Where(actor => time >= actor.Start).Select(actor => actor.Timeline.At(time).Position).ToList();
+        /// <summary>住む人の体の真ん中。寝ていると、足元から離れる。だれも来られないとき以外は、1 人以上いる。</summary>
+        public IReadOnlyList<Vector3> Middles => Moments.Select(actor => actor.Moment.Position + actor.Moment.Rotation * Vector3.up * (ResidentPose.StandingHip * actor.Scale)).ToList();
+
+        /// <summary>住む人の足元。</summary>
+        internal IEnumerable<Vector3> Spots => Moments.Select(actor => actor.Moment.Position);
+
+        private IEnumerable<(ResidentMoment Moment, float Scale)> Moments => actors.Where(actor => time >= actor.Start).Select(actor => (actor.Timeline.At(time), actor.Body.Scale));
 
         public void Skip() => isSkipped = true;
 

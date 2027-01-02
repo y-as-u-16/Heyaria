@@ -8,7 +8,7 @@ namespace Heyaria.View
     internal sealed class SceneCamera
     {
         private const float MostZoom = 1.45f;
-        // 寝ている人の頭まで入るように、足元からこれだけ広く見せる
+        // 寝ている人の頭まで入るように、体の真ん中からこれだけ広く見せる
         private const float Margin = 2f;
         // 部屋のどこにいるかが分かるように、住む人を真ん中に置ききらない
         private const float FollowRatio = 0.6f;
@@ -32,7 +32,7 @@ namespace Heyaria.View
 
         public Quaternion Rotation { get; private set; }
 
-        /// <param name="spots">住む人がいる所。1 つ以上。</param>
+        /// <param name="spots">住む人の体の真ん中。1 つ以上。</param>
         /// <param name="whole">部屋全体が収まるカメラ。画面を回すと変わる。</param>
         /// <param name="deltaTime">前のフレームからの秒数。</param>
         public void Follow(IReadOnlyList<Vector3> spots, OrbitCamera whole, float deltaTime)

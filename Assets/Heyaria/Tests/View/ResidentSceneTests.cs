@@ -121,6 +121,7 @@ namespace Heyaria.View.Tests
             Assert.That(Vector3.Angle(body.localRotation * Vector3.back, Vector3.up), Is.LessThan(1f), "顔は上");
             Assert.That(Vector3.Dot(head - center, new Vector3(x, 0f, z)), Is.InRange(1.5f, 2f), "枕の上");
             Assert.That(head.y, Is.GreaterThan(1f));
+            Assert.That(Vector3.Distance(scene.Middles.Single(), HipOf(body)), Is.LessThan(0.01f), "カメラは体の真ん中を追う");
         }
 
         [Test]
