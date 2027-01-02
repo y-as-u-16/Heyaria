@@ -15,10 +15,12 @@ namespace Heyaria.Rules
         RoomInTrouble,
     }
 
-    /// <summary>住む人 1 人の依頼。</summary>
+    /// <summary>部屋 1 つの依頼。</summary>
     public sealed class ResidentRequest
     {
         private const int MaxRemarks = 2;
+        private const int MaxResidents = 2;
+        private const string Everyone = "ふたり";
 
         private readonly string greeting;
         private readonly string greetingForAll;
@@ -37,8 +39,11 @@ namespace Heyaria.Rules
         /// <param name="gift">初めて引き渡したときのお礼。無ければ null。</param>
         /// <param name="opensAfter">この依頼が開く前に、引き渡しておく依頼の ID。省くと最初から開いている。</param>
         /// <param name="continues">前に引き渡した部屋から始まるなら、そのつながり。最初の配置から始まるなら null。</param>
+        /// <param name="room">飾る部屋。</param>
+        /// <param name="residents">2 人以上で暮らすなら、その人たち。1 人なら空。</param>
         public ResidentRequest(string id, string name, string title, string letter, IEnumerable<Wish> wishes,
-            string greeting, string greetingForAll, SpeechLines remarks, string closing, Gift gift = null, IEnumerable<string> opensAfter = null, FollowUp continues = null)
+            string greeting, string greetingForAll, SpeechLines remarks, string closing, Gift gift = null, IEnumerable<string> opensAfter = null, FollowUp continues = null,
+            Room room = null, IEnumerable<Resident> residents = null)
         {
             Id = id;
             Name = name;
@@ -56,6 +61,9 @@ namespace Heyaria.Rules
             Gift = gift;
             OpensAfter = (opensAfter ?? Enumerable.Empty<string>()).ToList().AsReadOnly();
             Continues = continues;
+            Room = room;
+            Residents = (residents ?? Enumerable.Empty<Resident>()).ToList().AsReadOnly();
+            RequireEveryoneWishes();
         }
 
         public string Id { get; }
@@ -77,6 +85,27 @@ namespace Heyaria.Rules
         /// <summary>前に引き渡した部屋とのつながり。最初の配置から始まる依頼なら null。</summary>
         public FollowUp Continues { get; }
 
+        /// <summary>飾る部屋。</summary>
+        public Room Room { get; }
+
+        /// <summary>いっしょに暮らす人たち。1 人で暮らすなら空。</summary>
+        public IReadOnlyList<Resident> Residents { get; }
+
+        /// <summary>だれの希望か。1 人で暮らす依頼なら null。</summary>
+        public string OwnerOf(Wish wish) => wish.From ?? (Residents.Count > 0 ? Everyone : null);
+
+        /// <summary>希望の文。2 人で暮らすなら、だれの希望かを前に付ける。</summary>
+        public string TextOf(Wish wish)
+        {
+            var owner = OwnerOf(wish);
+            return owner == null ? wish.Text : $"{owner}: {wish.Text}";
+        }
+
+        /// <summary>この人だけの希望が、すべてかなっているか。</summary>
+        /// <param name="resident">いっしょに暮らす人。</param>
+        /// <param name="granted">かなった希望。</param>
+        public bool IsHappy(Resident resident, IReadOnlyList<Wish> granted) => Wishes.Where(wish => wish.From == resident.Name).All(granted.Contains);
+
         public IReadOnlyList<Wish> GrantedIn(RoomLayout layout) => Wishes.Where(wish => wish.IsGranted(layout)).ToList();
 
         public HandOverState HandOverStateOf(RoomLayout layout)
@@ -94,12 +123,32 @@ namespace Heyaria.Rules
         {
             var granted = GrantedIn(layout);
             var memories = Continues == null || before == null ? Enumerable.Empty<string>() : Continues.WordsFor(layout, before);
-            return new[] { granted.Count == Wishes.Count ? greetingForAll : greeting }
+            return new[] { GreetingFor(granted) }
                 .Concat(memories)
                 .Concat(granted.Select(wish => wish.Thanks.Matching(layout).First()))
                 .Concat(remarks.Matching(layout).Take(MaxRemarks))
                 .Append(closing)
                 .ToList().AsReadOnly();
+        }
+
+        private string GreetingFor(IReadOnlyList<Wish> granted)
+        {
+            if (granted.Count == Wishes.Count) return greetingForAll;
+
+            var happy = Residents.Where(resident => IsHappy(resident, granted)).ToList();
+            return happy.Count == 1 ? happy[0].HappyGreeting : greeting;
+        }
+
+        private void RequireEveryoneWishes()
+        {
+            if (Residents.Count != 0 && Residents.Count != MaxResidents) throw new RoomDataException($"いっしょに暮らす人は {MaxResidents} 人にしてください", "residents");
+
+            UniqueIds.ToDictionary(Residents, resident => resident.Name, "residents", "name");
+            var stranger = Wishes.FirstOrDefault(wish => wish.From != null && Residents.All(resident => resident.Name != wish.From));
+            if (stranger != null) throw new RoomDataException($"希望 \"{stranger.Id}\" の from は、residents の名前にしてください（今の値: {stranger.From}）", "wishes");
+
+            var silent = Residents.FirstOrDefault(resident => Wishes.All(wish => wish.From != resident.Name));
+            if (silent != null) throw new RoomDataException($"{silent.Name} の希望を 1 つ以上書いてください", "wishes");
         }
     }
 }

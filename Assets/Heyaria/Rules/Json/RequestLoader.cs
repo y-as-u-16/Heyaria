@@ -22,9 +22,28 @@ namespace Heyaria.Rules
         public static ResidentRequest Load(string json, Room room, FurnitureCatalog catalog)
         {
             if (room == null) throw new ArgumentNullException(nameof(room));
+
+            return Load(json, new[] { room }, catalog);
+        }
+
+        /// <param name="json">依頼 1 つの JSON。</param>
+        /// <param name="rooms">選べる部屋。JSON に room が無ければ、先頭の部屋にする。</param>
+        /// <param name="catalog">家具の一覧。</param>
+        /// <exception cref="RoomDataException">JSON が壊れているか、値がおかしい。</exception>
+        public static ResidentRequest Load(string json, IReadOnlyList<Room> rooms, FurnitureCatalog catalog)
+        {
             if (catalog == null) throw new ArgumentNullException(nameof(catalog));
 
-            return new Reader(room, catalog).Read(JsonObjectReader.Parse(json));
+            var root = JsonObjectReader.Parse(json);
+            return new Reader(ReadRoom(root, rooms), catalog).Read(root);
+        }
+
+        private static Room ReadRoom(JsonObjectReader root, IReadOnlyList<Room> rooms)
+        {
+            var id = root.OptionalText("room");
+            if (id == null) return rooms[0];
+
+            return rooms.FirstOrDefault(room => room.Id == id) ?? throw root.Error("room", $"知らない部屋の ID \"{id}\" です");
         }
 
         private sealed class Reader
@@ -40,7 +59,7 @@ namespace Heyaria.Rules
 
             public ResidentRequest Read(JsonObjectReader root)
             {
-                root.RejectUnknown("id", "name", "title", "letter", "wishes", "greeting", "greetingForAll", "remarks", "closing", "gift", "opensAfter", "continues");
+                root.RejectUnknown("id", "name", "title", "letter", "wishes", "greeting", "greetingForAll", "remarks", "closing", "gift", "opensAfter", "continues", "room", "residents");
                 var id = root.Text("id");
                 if (!IdPattern.IsMatch(id)) throw root.Error("id", "小文字の英数字と - だけで書いてください");
 
@@ -54,8 +73,15 @@ namespace Heyaria.Rules
                 var closing = root.Text("closing");
                 var gift = root.Has("gift") ? ReadGift(root.Object("gift")) : null;
                 var opensAfter = root.OptionalRows("opensAfter");
+                var residents = root.OptionalObjects("residents").Select(ReadResident).ToList();
                 var continues = root.Has("continues") ? ReadFollowUp(root.Object("continues")) : null;
-                return root.Build(() => new ResidentRequest(id, name, title, letter, wishes, greeting, greetingForAll, remarks, closing, gift, opensAfter, continues));
+                return root.Build(() => new ResidentRequest(id, name, title, letter, wishes, greeting, greetingForAll, remarks, closing, gift, opensAfter, continues, room, residents));
+            }
+
+            private static Resident ReadResident(JsonObjectReader item)
+            {
+                item.RejectUnknown("name", "happyGreeting");
+                return new Resident(item.Text("name"), item.Text("happyGreeting"));
             }
 
             private Gift ReadGift(JsonObjectReader item)
@@ -91,14 +117,15 @@ namespace Heyaria.Rules
 
             private Wish ReadWish(JsonObjectReader item)
             {
-                item.RejectUnknown("id", "text", "hint", "required", "conditions", "thanks");
+                item.RejectUnknown("id", "text", "hint", "required", "conditions", "thanks", "from");
                 var id = item.Text("id");
                 var text = item.Text("text");
                 var hint = item.Text("hint");
                 var isRequired = item.Flag("required");
                 var conditions = item.Objects("conditions").Select(ReadCondition).ToList();
                 var thanks = ReadLines(item.Objects("thanks"));
-                return item.Build(() => new Wish(id, text, hint, isRequired, conditions, thanks));
+                var from = item.OptionalText("from");
+                return item.Build(() => new Wish(id, text, hint, isRequired, conditions, thanks, from));
             }
 
             private SpeechLines ReadLines(IEnumerable<JsonObjectReader> items)

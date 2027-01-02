@@ -31,6 +31,17 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
+        public void 自由に飾る間取りは依頼を飾っても残り保存して戻る()
+        {
+            var record = PlayRecord.FromJson(PlayRecord.Empty.PlayingFreely("1ldk-b").Playing("sota").Add(Entry).Receive(new[] { "haru" }).AnnounceLetters(new[] { "mio-2" }).ToJson());
+
+            Assert.That(record.RequestId, Is.EqualTo("sota"));
+            Assert.That(record.FreeRoomId, Is.EqualTo("1ldk-b"));
+            Assert.That(PlayRecord.FromJson(record.PlayingFreely(null).ToJson()).FreeRoomId, Is.Null);
+            Assert.That(PlayRecord.FromJson("{\"version\":1,\"album\":[]}").FreeRoomId, Is.Null, "前の版の記録");
+        }
+
+        [Test]
         public void 引き渡した人だけが済みになり元の記録は変わらない()
         {
             var before = PlayRecord.Empty;
