@@ -127,6 +127,26 @@ namespace Heyaria.View.Tests
         }
 
         [Test]
+        public void 二人の依頼は自分の間取りで開き引き渡すとだれの希望かが残る()
+        {
+            var session = Start(out var free);
+            var layout = session.SwitchTo(KahoAndRiku, free, out _);
+            Assert.That(layout.Room.Id, Is.EqualTo("1ldk-b"));
+            var moved = layout.Move("table-1", layout.Get("table-1").Position.Offset(0, 1));
+            session.Keep(moved);
+
+            var restarted = Start(out var reopened);
+            Assert.That(restarted.Current, Is.SameAs(KahoAndRiku));
+            Assert.That(reopened.Room.Id, Is.EqualTo("1ldk-b"));
+            Assert.That(reopened.Get("table-1").Position, Is.EqualTo(moved.Get("table-1").Position));
+
+            var entry = restarted.HandOver(reopened, Today, Jpg(), out var isKept);
+            Assert.That(isKept, Is.True);
+            Assert.That(entry.GrantedWishes, Has.Some.StartsWith("カホ: "));
+            Assert.That(Start(out _).Album.Single().GrantedWishes, Is.EqualTo(entry.GrantedWishes));
+        }
+
+        [Test]
         public void 依頼を飾っても自由に飾る間取りは変わらない()
         {
             var session = Start(out var layout);

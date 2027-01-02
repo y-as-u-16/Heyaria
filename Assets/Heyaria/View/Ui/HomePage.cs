@@ -88,7 +88,7 @@ namespace Heyaria.View
 
         private void AddFree(Room room, bool isStarted)
         {
-            AddCard($"free-{room.Id}", $"自由に飾る　{room.Name}", "依頼なしで、好きなように飾る", isStarted ? "つづきから" : null, () => FreePicked?.Invoke(room)).AddToClassList("home-free");
+            AddCard($"free-{room.Id}", $"自由に飾る　{room.Name}", $"依頼なしで、好きなように飾る。窓が {room.Goals.Count} つの間取り", isStarted ? "つづきから" : null, () => FreePicked?.Invoke(room)).AddToClassList("home-free");
         }
 
         private static string GiftTextOf(RequestStatus status)

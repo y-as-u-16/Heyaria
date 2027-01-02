@@ -65,10 +65,26 @@ namespace Heyaria.Rules.Tests
             Assert.That(Load(Json).SpeechFor(layout).First(), Is.EqualTo(expected));
         }
 
+        [Test]
+        public void どちらもうれしくなければいつもの挨拶で始まる()
+        {
+            Assert.That(Load(Json).SpeechFor(Layout(Second)).First(), Is.EqualTo("どうも"));
+        }
+
+        [Test]
+        public void 二人ともうれしくてもふたりの希望が残ればいつもの挨拶で始まる()
+        {
+            var request = Load(Json);
+            var crowded = Layout(Second, Place("a", Box, 4, 4), Place("b", Sofa, 1, 2), Place("c", Sofa, 1, 4), Place("d", Sofa, 4, 1, Rotation.Deg90));
+
+            Assert.That(request.GrantedIn(crowded).Select(wish => wish.Id), Is.EqualTo(new[] { "near", "far" }));
+            Assert.That(request.SpeechFor(crowded).First(), Is.EqualTo("どうも"));
+        }
+
         [TestCase(@"""from"": ""ア""", @"""from"": ""ウ""", "ウ")]
         [TestCase(@"""from"": ""イ""", @"""from"": ""ア""", "イ")]
-        [TestCase(@"{ ""name"": ""ア"", ""happyGreeting"": ""アだけ"" }, ", "", "residents")]
-        [TestCase(@"{ ""name"": ""イ""", @"{ ""name"": ""ア""", "residents")]
+        [TestCase(@"{ ""name"": ""ア"", ""happyGreeting"": ""アだけ"" }, ", "", "2 人")]
+        [TestCase(@"{ ""name"": ""イ""", @"{ ""name"": ""ア""", "重複")]
         [TestCase("happyGreeting", "happy", "happy")]
         public void 住む人の書き間違いは場所が分かる(string before, string after, string expected)
         {

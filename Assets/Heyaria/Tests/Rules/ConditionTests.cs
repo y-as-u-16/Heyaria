@@ -76,12 +76,12 @@ namespace Heyaria.Rules.Tests
         }
 
         [Test]
-        public void 置いていない家具は近くも遠くもなくかなわないのは近さだけ()
+        public void 置いていない家具は近くも遠くもない()
         {
             var empty = Layout(Open);
 
             Assert.That(new NearCondition(Place.Of(Box), Place.AnyWindow, 9).IsMet(empty), Is.False);
-            Assert.That(new FarCondition(Place.Of(Box), Place.AnyWindow, 1).IsMet(empty), Is.True);
+            Assert.That(new FarCondition(Place.Of(Box), Place.AnyWindow, 1).IsMet(empty), Is.False, "何もしないうちに印が付かない");
         }
 
         [TestCase(Rotation.Deg0, true, TestName = "ソファの向き_手前を向くと手前の窓が見える")]

@@ -110,16 +110,36 @@ namespace Heyaria.Rules.Tests
         [TestCase("sota", "リビングの奥", "bed-1", false)]
         [TestCase("sota", "部屋のすみの", "bed-1", false)]
         [TestCase("mio", "奥の部屋にお茶のテーブル", "table-1", true)]
+        [TestCase("kaho-riku", "寝室の窓の光で", "bed-1", true)]
+        [TestCase("kaho-riku", "寝室のベッドが、玄関からは見えない", "bed-1", true)]
+        [TestCase("tome-mao", "ドアのむこうの、寝室の窓", "sofa-1", false)]
         public void セリフに出る場所と家具のある部屋が合っている(string id, string phrase, string furniture, bool isInBedroom)
         {
             var request = Load(id);
-            var bedroom = new CellRect(new GridPoint(1, 1), 7, 6);
+            var bedroom = request.Room.Id == "1ldk-b" ? new CellRect(new GridPoint(9, 1), 6, 6) : new CellRect(new GridPoint(1, 1), 7, 6);
 
             var said = ReadyLayouts(request).Where(layout => request.SpeechFor(layout).Any(line => line.Contains(phrase))).ToList();
 
             Assert.That(said, Is.Not.Empty, "このセリフを言う置き方が無い");
             Assert.That(said.Where(layout => layout.Get(furniture).Footprint.Cells().Any(bedroom.Contains) != isInBedroom)
                 .Select(layout => $"{layout.Get(furniture).Footprint}"), Is.Empty);
+        }
+
+        [Test]
+        public void 机を足していないうちはリクの希望に印が付かない()
+        {
+            var request = Load("kaho-riku");
+
+            Assert.That(request.GrantedIn(InitialOf(request)).Where(wish => wish.Id.StartsWith("night")), Is.Empty);
+        }
+
+        [Test]
+        public void つづきの依頼は前の依頼と同じ間取りで飾る()
+        {
+            foreach (var request in All.Select(Load).Where(request => request.Continues != null))
+            {
+                Assert.That(request.Room.Id, Is.EqualTo(Load(request.Continues.RequestId).Room.Id), request.Id);
+            }
         }
 
         [Test]

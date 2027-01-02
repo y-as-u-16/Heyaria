@@ -48,9 +48,11 @@ namespace Heyaria.Rules
         private static int GapBetween(GridPoint a, GridPoint b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y)) - 1;
     }
 
-    /// <summary>2 つの間が、決めたマス数以上空いているか。壁で仕切られていれば、離れていることにする。</summary>
+    /// <summary>2 つの間が、決めたマス数以上空いているか。壁で仕切られていれば、離れていることにする。どちらかの家具を置いていなければ、かなわない。</summary>
     public sealed class FarCondition : Condition
     {
+        private readonly Place what;
+        private readonly Place from;
         private readonly NearCondition tooNear;
 
         /// <param name="what">離すもの。</param>
@@ -58,10 +60,12 @@ namespace Heyaria.Rules
         /// <param name="atLeast">間に要るマス数。1 以上。</param>
         public FarCondition(Place what, Place from, int atLeast)
         {
+            this.what = what;
+            this.from = from;
             tooNear = new NearCondition(what, from, atLeast - 1);
         }
 
-        public override bool IsMet(RoomLayout layout) => !tooNear.IsMet(layout);
+        public override bool IsMet(RoomLayout layout) => what.SpotsIn(layout).Any() && from.SpotsIn(layout).Any() && !tooNear.IsMet(layout);
 
         public override HintMarks MarksIn(RoomLayout layout) => new HintMarks(tooNear.CellsAround(layout), isToAvoid: true);
     }

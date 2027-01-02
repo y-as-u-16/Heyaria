@@ -198,6 +198,25 @@ namespace Heyaria.View.Tests
         }
 
         [UnityTest]
+        public IEnumerator 二人の依頼では希望の持ち主とうれしい人が分かる()
+        {
+            const string pair = @"{ ""id"": ""pair"", ""name"": ""アとイ"", ""title"": ""部屋"", ""letter"": ""手紙"", ""room"": ""1ldk-b"",
+                ""residents"": [{ ""name"": ""ア"", ""happyGreeting"": ""ア"" }, { ""name"": ""イ"", ""happyGreeting"": ""イ"" }],
+                ""wishes"": [
+                    { ""id"": ""bed"", ""from"": ""ア"", ""text"": ""ベッドが窓のそば"", ""hint"": ""寄せる"", ""required"": true, ""conditions"": [{ ""kind"": ""near"", ""what"": ""bed"", ""to"": ""window"", ""within"": 1 }], ""thanks"": [{ ""say"": ""a"" }] },
+                    { ""id"": ""fridge"", ""from"": ""イ"", ""text"": ""冷蔵庫が窓のそば"", ""hint"": ""寄せる"", ""conditions"": [{ ""kind"": ""near"", ""what"": ""fridge"", ""to"": ""window"", ""within"": 1 }], ""thanks"": [{ ""say"": ""b"" }] }
+                ], ""greeting"": ""c"", ""greetingForAll"": ""d"", ""remarks"": [], ""closing"": ""e"" }";
+
+            guide.Show(RequestLoader.Load(pair, new[] { SampleRoom.LayoutB.Room }, SampleRoom.Catalog), SampleRoom.LayoutB);
+            yield return UiStage.WaitForLayout();
+
+            Assert.That(stage.Root.Query<Label>(className: "wish-from").ToList().Select(label => label.text), Is.EqualTo(new[] { "ア", "イ" }));
+            Assert.That(Title(), Does.Contain("ア うれしい").And.Contain("イ もう少し").And.EndWith("1 / 2"));
+            UiStage.Click(Rows()[1]);
+            Assert.That(stage.ShownTexts(), Has.Some.Contains("イ: 冷蔵庫が窓のそば"));
+        }
+
+        [UnityTest]
         public IEnumerator どの大きさの画面でも希望とヒントが収まる([ValueSource(typeof(UiStage), nameof(UiStage.Phones))] (Vector2Int Size, Vector4 Insets) phone)
         {
             stage.Resize(phone.Size);
@@ -205,10 +224,10 @@ namespace Heyaria.View.Tests
             bar.Arrange(phone.Insets, isLandscape);
             foreach (var request in SampleRoom.Requests)
             {
-                guide.Show(request, SampleRoom.Layout);
+                guide.Show(request, request.Room.Id == "1ldk-b" ? SampleRoom.LayoutB : SampleRoom.Layout);
                 yield return UiStage.WaitForLayout();
-                AssertFits(phone, $"{request.Name} 行の高さ: {string.Join(", ", Rows().Select(row => row.worldBound.height))}、見出し: {stage.Root.Q(className: "wishes-title").worldBound.height}", isLandscape ? float.MaxValue : 210f + Mathf.Max(0, request.Wishes.Count - 4) * 40f);
-                Assert.That(Rows().Count(row => row.worldBound.center.y < stage.Root.Q(className: "wishes").worldBound.yMax), Is.GreaterThanOrEqualTo(isLandscape ? 3 : request.Wishes.Count), "縦向きでは全部、横向きでも 3 つは、送らずに見える");
+                AssertFits(phone, request.Name, isLandscape ? float.MaxValue : 210f + Mathf.Max(0, request.Wishes.Count - 4) * 40f);
+                Assert.That(Rows().Count(row => row.worldBound.yMax <= stage.Root.Q(className: "wishes").worldBound.yMax), Is.GreaterThanOrEqualTo(isLandscape ? 3 : request.Wishes.Count), "縦向きでは全部、横向きでも 3 つは、送らずに見える");
                 Assert.That(Rows().Select(row => row.worldBound.height), Is.All.GreaterThanOrEqualTo(39.5f), "指で押せる高さ");
 
                 for (var i = 0; i < request.Wishes.Count; i++)

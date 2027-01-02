@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Heyaria.Editor;
+using Heyaria.Rules;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -162,7 +163,7 @@ namespace Heyaria.View.Tests
         [Test]
         public void 天井の照明は天井に付いた丸い形で真下から縁へ模様が進む()
         {
-            foreach (var lamp in EyeLevelLamp.For("1ldk-a"))
+            foreach (var lamp in Lamps())
             {
                 var draft = new MeshDraft();
                 lamp.AddTo(draft);
@@ -185,14 +186,21 @@ namespace Heyaria.View.Tests
         [Test]
         public void 天井の照明は部屋より十分に小さく大きさが違っても光の量は変わらない()
         {
-            foreach (var lamp in EyeLevelLamp.For("1ldk-a"))
+            foreach (var lamp in Lamps())
             {
                 Assert.That(lamp.Radius * 2f, Is.LessThan(EyeLevelMeshes.CeilingHeight / 4f), "大きすぎると部屋が小さく見える");
                 Assert.That(lamp.Boost * lamp.Radius * lamp.Radius, Is.EqualTo(lamp.Radius > 0.3f ? 0.56f : 0.32f).Within(Tolerance));
             }
 
-            Assert.That(EyeLevelLamp.For("1ldk-a").Count(lamp => lamp.Radius > 0.3f), Is.EqualTo(3), "寝室・リビング・ダイニング");
+            foreach (var layout in new[] { SampleRoom.Layout, SampleRoom.LayoutB })
+            {
+                var lamps = EyeLevelLamp.For(layout.Room.Id);
+                Assert.That(lamps.Count(lamp => lamp.Radius > 0.3f), Is.EqualTo(3), "寝室・リビング・ダイニング");
+                Assert.That(lamps.Select(lamp => new GridPoint(Mathf.FloorToInt(lamp.Center.x), Mathf.FloorToInt(-lamp.Center.z))).Where(cell => !layout.Room.Map.IsFloorAt(cell)), Is.Empty, "部屋の外や壁の上の照明");
+            }
         }
+
+        private static IEnumerable<EyeLevelLamp> Lamps() => EyeLevelLamp.For("1ldk-a").Concat(EyeLevelLamp.For("1ldk-b"));
 
         [TestCaseSource(nameof(StyleIds))]
         public void 保存した照明の絵は中心から縁へ暗くなる(string styleId)
