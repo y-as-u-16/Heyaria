@@ -12,6 +12,9 @@ namespace Heyaria.Rules.Tests
         private const int SearchTries = 30;
         private const int FewestSolutions = 4;
 
+        // 2 人の依頼は 1 つ探すのに時間がかかり、全部探すと Unity のテストの時間切れ（3 分）にかかる
+        private const int EnoughForPair = 6;
+
         // 希望がぶつかるように作ってあるので、1 つ探すのに時間がかかる
         private const int FollowUpSearchTries = 60;
         private static readonly int[] FirstLetterSeeds = Enumerable.Range(1, 12).ToArray();
@@ -63,7 +66,7 @@ namespace Heyaria.Rules.Tests
                 var start = request.Id == "haru" ? Initial : WithAccessoriesFor(request);
                 var required = request.Wishes.Where(wish => wish.IsRequired).ToList();
                 Solutions[request.Id] = (request.Continues == null ? FirstLetterSeeds : FollowUpSeeds)
-                    .Select(seed => FindGranting(request, required, start, seed)).Where(found => found != null).ToList();
+                    .Select(seed => FindGranting(request, required, start, seed)).Where(found => found != null).Take(Pairs.Contains(request.Id) ? EnoughForPair : int.MaxValue).ToList();
                 Assert.That(Solutions[request.Id].Count, Is.GreaterThanOrEqualTo(FewestSolutions), "確かめるのに足りる数の置き方が見つからない");
             }
 
